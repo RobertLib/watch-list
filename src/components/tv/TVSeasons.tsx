@@ -293,21 +293,24 @@ function SeasonRow({
           bar and overview are read as text rather than folded into the button's
           name. */}
       <div className="relative w-full flex gap-4 p-3 hover:bg-gray-750 transition-colors text-left">
-        <div className="relative w-14 h-20 shrink-0 rounded overflow-hidden">
+        {/* Hidden from the accessibility tree, because the heading beside it
+            already says which season this is – but the image itself is named:
+            a crawler reads `alt` whether or not anything announces it, and
+            Bing reports an empty one as missing. */}
+        <div
+          className="relative w-14 h-20 shrink-0 rounded overflow-hidden"
+          aria-hidden="true"
+        >
           {season.poster_path ? (
-            // 56px wide, so w154 still covers a 2x screen. Unnamed, because
-            // the heading beside it already says which season this is.
+            // 56px wide, so w154 still covers a 2x screen.
             <Image
               src={getImageUrl(season.poster_path, "w154")}
-              alt=""
+              alt={`${show.name} – ${season.name}`}
               fill
               className="object-cover"
             />
           ) : (
-            <div
-              className="w-full h-full bg-gray-700 flex items-center justify-center"
-              aria-hidden="true"
-            >
+            <div className="w-full h-full bg-gray-700 flex items-center justify-center">
               <span className="text-gray-500 text-xs text-center px-1">
                 {t("No image", "Bez obrázku")}
               </span>

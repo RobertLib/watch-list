@@ -15,6 +15,7 @@
 import type { Metadata } from "next";
 import { OG_LOCALE, t, type Locale } from "@/i18n/locale";
 import { absoluteUrl, localizeHref } from "./routes";
+import { fitsWithSiteName } from "./page-title";
 
 /**
  * The one social card image the site has.
@@ -105,7 +106,10 @@ export function languageAlternates(
 }
 
 interface PageMetadataOptions {
-  /** Slotted into the root layout's `%s | WatchList` template. */
+  /**
+   * Slotted into the root layout's `%s | WatchList` template – or used as it
+   * is, where the two together would be too long a title (`page-title.ts`).
+   */
   title: string;
   description: string;
   /**
@@ -160,7 +164,9 @@ export function pageMetadata({
       ? languageAlternates(path, languages || {})
       : {};
   return {
-    title,
+    // Through the root layout's `%s | WatchList` template where the result
+    // still fits, and on its own where it would not (`page-title.ts`).
+    title: fitsWithSiteName(title) ? title : { absolute: title },
     description,
     ...(canonical
       ? {

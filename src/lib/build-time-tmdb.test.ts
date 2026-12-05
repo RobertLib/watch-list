@@ -5,16 +5,25 @@ const api = vi.hoisted(() => ({
   getTVShowDetails: vi.fn(),
 }));
 const people = vi.hoisted(() => ({ loadPopularPeople: vi.fn() }));
+const homeRows = vi.hoisted(() => ({ loadHomeRow: vi.fn() }));
 
 vi.mock("./tmdb", () => ({ tmdbApi: api }));
+vi.mock("./home-rows", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./home-rows")>()),
+  loadHomeRow: homeRows.loadHomeRow,
+}));
 vi.mock("./listing-sections", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./listing-sections")>()),
   loadPopularPeople: people.loadPopularPeople,
 }));
 
-const { getMovieSnapshot, getPeopleSnapshot, getTVSnapshot } = await import(
-  "./build-time-tmdb"
-);
+const {
+  HOME_SNAPSHOT_ROW_LENGTH,
+  getHomeSnapshot,
+  getMovieSnapshot,
+  getPeopleSnapshot,
+  getTVSnapshot,
+} = await import("./build-time-tmdb");
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -66,5 +75,26 @@ describe("build-time snapshots", () => {
 
     await expect(getMovieSnapshot(4)).resolves.toBeNull();
     expect(api.getMovieDetails).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * Eight rows of twenty cards made the prerendered home page over a megabyte,
+ * which Bing reports as too long. The browser loads every row whole anyway;
+ * the HTML carries the start of each.
+ */
+describe("the home page snapshot", () => {
+  it("keeps the start of each row", async () => {
+    homeRows.loadHomeRow.mockImplementation(async (row: string) =>
+      Array.from({ length: 20 }, (_, i) => ({ id: i, title: `${row} ${i}` })),
+    );
+
+    const rows = await getHomeSnapshot();
+
+    expect(rows).not.toBeNull();
+    for (const items of Object.values(rows!)) {
+      expect(items).toHaveLength(HOME_SNAPSHOT_ROW_LENGTH);
+      expect(items[0]).toMatchObject({ id: 0 });
+    }
   });
 });

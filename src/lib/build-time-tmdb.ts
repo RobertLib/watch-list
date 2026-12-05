@@ -255,7 +255,18 @@ export const getMoodSnapshot = cache(
   },
 );
 
-/** Page one of every row on the home page, keyed by row. */
+/**
+ * How many of each home row's titles the prerendered page carries.
+ *
+ * Page one is twenty, and eight rows of twenty cards made the home page over
+ * a megabyte of HTML – which Bing reports as too long, and past which it may
+ * not cache all of it. Ten still fill a row on a wide screen and give a crawler
+ * eighty links; the browser loads each row whole for the visitor's own region
+ * a moment later, as it always did, and the rest of the row arrives with it.
+ */
+export const HOME_SNAPSHOT_ROW_LENGTH = 10;
+
+/** The start of page one of every row on the home page, keyed by row. */
 export async function getHomeSnapshot(
   locale: Locale = "en",
 ): Promise<Record<HomeRow, MediaItem[]> | null> {
@@ -263,7 +274,13 @@ export async function getHomeSnapshot(
     "the home page rows",
     async () => {
       const rows = await Promise.all(
-        HOME_ROWS.map(async (row) => [row, await loadHomeRow(row)] as const),
+        HOME_ROWS.map(
+          async (row) =>
+            [
+              row,
+              (await loadHomeRow(row)).slice(0, HOME_SNAPSHOT_ROW_LENGTH),
+            ] as const,
+        ),
       );
       return Object.fromEntries(rows) as Record<HomeRow, MediaItem[]>;
     },

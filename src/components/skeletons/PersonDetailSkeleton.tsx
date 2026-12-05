@@ -1,5 +1,8 @@
-/** The person page while it is still loading. */
-export function PersonDetailSkeleton() {
+/**
+ * The person page while it is still loading. `heading` is its `<h1>` until the
+ * name replaces it – see `MediaDetailSkeleton` for why there is one at all.
+ */
+export function PersonDetailSkeleton({ heading }: { heading: string }) {
   return (
     <div className="min-h-screen bg-gray-900 text-white">
       <div className="container mx-auto px-4 py-8 max-w-6xl">
@@ -23,7 +26,9 @@ export function PersonDetailSkeleton() {
 
           {/* Main content */}
           <div className="md:col-span-2">
-            <div className="h-12 bg-gray-700 rounded w-3/4 mb-4 animate-pulse" />
+            <h1 className="h-12 bg-gray-700 rounded w-3/4 mb-4 animate-pulse">
+              <span className="sr-only">{heading}</span>
+            </h1>
             <div className="space-y-2 mb-8">
               {[90, 100, 95, 88, 100, 92].map((w, i) => (
                 <div

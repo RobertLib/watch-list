@@ -3,8 +3,14 @@
  *
  * One skeleton for films and series: the pages differ by a metadata chip and a
  * crew row, which is not worth two near-identical files of placeholder divs.
+ *
+ * `heading` is the page's `<h1>` until the title's name replaces it – read
+ * out, not shown. It is also all the query-string pages (`/movie?id=`) have in
+ * their HTML: those are built without knowing which title they will show, so
+ * this skeleton is what a crawler gets, and without a heading in it Bing
+ * reports every one of them as missing its `<h1>`.
  */
-export function MediaDetailSkeleton() {
+export function MediaDetailSkeleton({ heading }: { heading: string }) {
   return (
     <div className="min-h-screen bg-gray-900 text-white">
       {/* Hero Section Skeleton */}
@@ -25,7 +31,9 @@ export function MediaDetailSkeleton() {
             {/* Title block */}
             <div className="md:col-span-2 text-white">
               {/* Title */}
-              <div className="h-12 md:h-14 bg-gray-700 rounded w-3/4 mb-2 animate-pulse"></div>
+              <h1 className="h-12 md:h-14 bg-gray-700 rounded w-3/4 mb-2 animate-pulse">
+                <span className="sr-only">{heading}</span>
+              </h1>
 
               {/* Tagline */}
               <div className="h-6 bg-gray-700 rounded w-1/2 mb-4 animate-pulse"></div>

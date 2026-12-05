@@ -31,11 +31,16 @@ export function SearchContent() {
 }
 
 function SearchSkeleton() {
+  const t = useT();
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="mb-8 space-y-2">
         <div className="h-4 w-28 bg-gray-800 rounded animate-pulse" />
-        <div className="h-9 w-64 bg-gray-700 rounded animate-pulse" />
+        {/* The heading's place, and its name until the query replaces it –
+            the HTML is built without a query, so this is what a crawler gets. */}
+        <h1 className="h-9 w-64 bg-gray-700 rounded animate-pulse">
+          <span className="sr-only">{t("Search", "Hledání")}</span>
+        </h1>
       </div>
       <LoadingSection count={18} />
     </div>

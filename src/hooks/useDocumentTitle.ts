@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-
-const SUFFIX = "WatchList";
+import { documentTitle } from "@/lib/page-title";
 
 /**
  * Set the browser tab's title.
@@ -19,7 +18,9 @@ export function useDocumentTitle(title: string | null): void {
     if (!title) return;
 
     const previous = document.title;
-    const applied = title === SUFFIX ? title : `${title} | ${SUFFIX}`;
+    // The same rule the build's metadata follows: the site's name after the
+    // page's title where the two fit, the page's alone where they do not.
+    const applied = documentTitle(title);
     document.title = applied;
 
     return () => {

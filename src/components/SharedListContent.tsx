@@ -42,8 +42,19 @@ const LOADED_TITLES: PluralForms = {
  * stored anywhere, which is what lets one exist without an account.
  */
 export function SharedListContent() {
+  const t = useT();
   return (
-    <Suspense fallback={<div className="container mx-auto px-4 py-8" />}>
+    // A heading even before the link is read: the HTML is built without its
+    // query string, so this fallback is all a crawler ever finds here.
+    <Suspense
+      fallback={
+        <div className="container mx-auto px-4 py-8">
+          <h1 className="sr-only">
+            {t("A shared watchlist", "Sdílený seznam ke zhlédnutí")}
+          </h1>
+        </div>
+      }
+    >
       <SharedList />
     </Suspense>
   );

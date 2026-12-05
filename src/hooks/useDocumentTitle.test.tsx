@@ -23,6 +23,18 @@ describe("useDocumentTitle", () => {
     expect(document.title).toBe("Fight Club (1999) | WatchList");
   });
 
+  // The same rule as the build's metadata, or the tab and the crawled HTML
+  // would disagree about the title of every long-named film.
+  it("leaves the suffix off a title it would make too long", () => {
+    renderHook(() =>
+      useDocumentTitle("The Hunger Games: Mockingjay - Part 1 (2014) – Where to Watch"),
+    );
+
+    expect(document.title).toBe(
+      "The Hunger Games: Mockingjay - Part 1 (2014) – Where to Watch",
+    );
+  });
+
   // Otherwise the home page reads "WatchList | WatchList".
   it("does not append the suffix to the suffix", () => {
     renderHook(() => useDocumentTitle("WatchList"));

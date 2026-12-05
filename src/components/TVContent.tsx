@@ -100,10 +100,11 @@ export function TVContent({
   slug?: string;
   snapshot?: TVShowDetails | null;
 } = {}) {
+  const t = useT();
   if (slug !== undefined) return <TVDetail slug={slug} snapshot={snapshot} />;
 
   return (
-    <Suspense fallback={<MediaDetailSkeleton />}>
+    <Suspense fallback={<MediaDetailSkeleton heading={t("TV show details", "Detail seriálu")} />}>
       <TVDetailFromQuery />
     </Suspense>
   );
@@ -149,7 +150,7 @@ function TVDetail({
     data ? absoluteMediaUrl("tv", createSlug(data.name, data.id), locale) : null,
   );
 
-  if (isLoading) return <MediaDetailSkeleton />;
+  if (isLoading) return <MediaDetailSkeleton heading={t("TV show details", "Detail seriálu")} />;
 
   // A miss and a failure are different pages. TMDB answering 404 means the
   // title is not there; TMDB not answering – a rate limit, a timeout, an

@@ -68,9 +68,14 @@ export function legacyMoodQueryTarget(params: URLSearchParams): string | null {
 
 export function LegacyGenreQueryRedirect({ mediaType }: { mediaType: MediaType }) {
   const t = useT();
+  const heading =
+    mediaType === "movie"
+      ? t("Movies by genre", "Filmy podle žánru")
+      : t("TV shows by genre", "Seriály podle žánru");
   return (
-    <Suspense fallback={<RedirectPending />}>
+    <Suspense fallback={<RedirectPending heading={heading} />}>
       <QueryRedirect
+        heading={heading}
         target={(params) => legacyGenreQueryTarget(mediaType, params)}
         notFound={
           <NotFoundNotice
@@ -90,9 +95,11 @@ export function LegacyGenreQueryRedirect({ mediaType }: { mediaType: MediaType }
 
 export function LegacyMoodQueryRedirect() {
   const t = useT();
+  const heading = t("Mood", "Nálada");
   return (
-    <Suspense fallback={<RedirectPending />}>
+    <Suspense fallback={<RedirectPending heading={heading} />}>
       <QueryRedirect
+        heading={heading}
         target={legacyMoodQueryTarget}
         notFound={
           <NotFoundNotice
@@ -111,9 +118,11 @@ export function LegacyMoodQueryRedirect() {
 }
 
 function QueryRedirect({
+  heading,
   target,
   notFound,
 }: {
+  heading: string;
   target: (params: URLSearchParams) => string | null;
   notFound: React.ReactNode;
 }) {
@@ -129,12 +138,18 @@ function QueryRedirect({
     if (href) router.replace(prefixLocale(href, locale));
   }, [href, router, locale]);
 
-  return href ? <RedirectPending /> : notFound;
+  return href ? <RedirectPending heading={heading} /> : notFound;
 }
 
-function RedirectPending() {
+/**
+ * The page until the redirect lands. Its `<h1>` is read out, not shown – and
+ * it is what a crawler finds at an old address, which is built without its
+ * query string and so is never anything but this.
+ */
+function RedirectPending({ heading }: { heading: string }) {
   return (
     <div className="min-h-screen bg-black pt-20">
+      <h1 className="sr-only">{heading}</h1>
       <div className="container mx-auto px-6 lg:px-8 py-8">
         <LoadingSection count={18} />
       </div>

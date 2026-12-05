@@ -26,6 +26,20 @@ describe("pageMetadata", () => {
   });
 
   /**
+   * The root layout's template adds " | WatchList", which pushed the longest
+   * titles past what Bing accepts. Those skip the template; the cards keep
+   * the page's own title either way, as they never carried the site's name.
+   */
+  it("skips the site-name template where the title would be too long with it", () => {
+    const title = "Best Thriller & Mystery Movies and Shows on Amazon Prime Video";
+    const meta = pageMetadata({ ...base, title });
+
+    expect(meta.title).toEqual({ absolute: title });
+    expect(meta.openGraph?.title).toBe(title);
+    expect(meta.twitter?.title).toBe(title);
+  });
+
+  /**
    * The reason Open Graph is repeated rather than inherited: the root layout
    * names the site there, so a page overriding `title` alone would share to
    * social under the wrong headline.

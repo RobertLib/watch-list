@@ -24,6 +24,7 @@ import { DEFAULT_REGION_FOR, currentLocale, type Locale } from "@/i18n/locale";
 import { mergeCastByPerson } from "./media-converters";
 import { tmdbApi } from "./tmdb";
 import { releaseYearSuffix } from "./dates";
+import { fitTitle } from "./page-title";
 import { findYouTubeTrailer } from "./trailer";
 import type {
   Credits,
@@ -87,30 +88,43 @@ export function likeResults<T extends Movie | TVShow>(details: {
  * `useDocumentTitle` so the two never disagree. "Where to watch" is what people
  * searching a title's name on a site like this one want, and the snippet says
  * it before they click.
+ *
+ * A long name leaves no room for all of it (`page-title.ts`). The year goes
+ * first – the name alone still says which title it is, bar a remake – then the
+ * "where to watch", and the name itself is never cut.
  */
+function whereToWatchTitle(name: string, year: string, locale: Locale): string {
+  const whereToWatch = locale === "cs" ? "Kde sledovat" : "Where to Watch";
+  return fitTitle(
+    `${name}${year} – ${whereToWatch}`,
+    `${name} – ${whereToWatch}`,
+    `${name}${year}`,
+    name,
+  );
+}
+
 export function moviePageTitle(
   movie: { title: string; release_date?: string | null },
   locale: Locale = "en",
 ): string {
-  return `${movie.title}${releaseYearSuffix(movie.release_date)} – ${
-    locale === "cs" ? "Kde sledovat" : "Where to Watch"
-  }`;
+  return whereToWatchTitle(movie.title, releaseYearSuffix(movie.release_date), locale);
 }
 
 export function tvPageTitle(
   show: { name: string; first_air_date?: string | null },
   locale: Locale = "en",
 ): string {
-  return `${show.name}${releaseYearSuffix(show.first_air_date)} – ${
-    locale === "cs" ? "Kde sledovat" : "Where to Watch"
-  }`;
+  return whereToWatchTitle(show.name, releaseYearSuffix(show.first_air_date), locale);
 }
 
 export function personPageTitle(
   person: { name: string },
   locale: Locale = "en",
 ): string {
-  return `${person.name} – ${locale === "cs" ? "filmy a seriály" : "Movies & TV Shows"}`;
+  return fitTitle(
+    `${person.name} – ${locale === "cs" ? "filmy a seriály" : "Movies & TV Shows"}`,
+    person.name,
+  );
 }
 
 /** Everything a person's page renders from. */

@@ -166,6 +166,45 @@ describe("page titles", () => {
     expect(moviePageTitle({ title: "Untitled", release_date: "" })).toBe("Untitled – Where to Watch");
     expect(personPageTitle({ name: "Tom Hanks" })).toBe("Tom Hanks – Movies & TV Shows");
   });
+
+  /**
+   * Bing reports a title past about 70 characters as too long, and these are
+   * the pages whose names run that far. What goes first is the year, then the
+   * "where to watch" – never a piece of the name.
+   */
+  it("give up the year, then the rest, before a long name gets too long a title", () => {
+    expect(
+      moviePageTitle({ title: "The Hunger Games: Mockingjay - Part 1", release_date: "2014-11-19" }),
+    ).toBe("The Hunger Games: Mockingjay - Part 1 (2014) – Where to Watch");
+    expect(
+      moviePageTitle({ title: "Pirates of the Caribbean: The Curse of the Black Pearl", release_date: "2003-07-09" }),
+    ).toBe("Pirates of the Caribbean: The Curse of the Black Pearl (2003)");
+    expect(
+      moviePageTitle({ title: "The Lord of the Rings: The Fellowship of the Ring", release_date: "2001-12-18" }),
+    ).toBe("The Lord of the Rings: The Fellowship of the Ring (2001)");
+    // Exactly at the limit: all of it, without the site's name after it.
+    expect(
+      tvPageTitle({ name: "The Lord of the Rings: The Rings of Power", first_air_date: "2022-09-01" }),
+    ).toBe("The Lord of the Rings: The Rings of Power (2022) – Where to Watch");
+    expect(
+      moviePageTitle({ title: "Star Wars: Episode III - Revenge of the Sith", release_date: "2005-05-17" }),
+    ).toBe("Star Wars: Episode III - Revenge of the Sith – Where to Watch");
+    // Too long even with the year alone: the name, uncut.
+    expect(
+      moviePageTitle({ title: "The Chronicles of Narnia: The Lion, the Witch and the Wardrobe", release_date: "2005-12-07" }),
+    ).toBe("The Chronicles of Narnia: The Lion, the Witch and the Wardrobe");
+  });
+
+  it("drop the person's credits line from a name that leaves no room for it", () => {
+    const name = "Wolfgang Amadeus Theophilus Mozart von Salzburg und Wien";
+    expect(personPageTitle({ name })).toBe(name);
+  });
+
+  it("are shorter in Czech, so the year stays longer there", () => {
+    expect(
+      moviePageTitle({ title: "Hunger Games: Síla vzdoru 1. část", release_date: "2014-11-19" }, "cs"),
+    ).toBe("Hunger Games: Síla vzdoru 1. část (2014) – Kde sledovat");
+  });
 });
 
 describe("the titles like a title", () => {

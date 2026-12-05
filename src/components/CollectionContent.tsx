@@ -32,6 +32,9 @@ function CollectionSkeleton() {
   const t = useT();
   return (
     <div className="min-h-screen bg-gray-900">
+      {/* The page's heading until the collection's name replaces it – and,
+          as the HTML is built without the `?id=`, all a crawler finds. */}
+      <h1 className="sr-only">{t("Collection", "Kolekce")}</h1>
       <div className="h-64 sm:h-80 w-full bg-gray-800 animate-pulse" />
       <div className="container mx-auto px-4 py-8 max-w-6xl">
         <LoadingSection

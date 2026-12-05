@@ -68,10 +68,12 @@ function LikeRow({
         className="relative w-20 sm:w-24 shrink-0 aspect-2/3 self-start"
       >
         {/* 96px at its widest, so w154 still covers a 1.5x screen and w185 a
-            2x one; the first few are above the fold. */}
+            2x one; the first few are above the fold. Named although the link
+            is hidden from assistive technology: a crawler reads `alt` anyway,
+            and Bing reports an empty one as missing. */}
         <Image
           src={getImageUrl(item.posterPath, "w185")}
-          alt=""
+          alt={`${t("Poster for", "Plakát:")} ${item.title}`}
           fill
           sizes="96px"
           className="object-cover rounded"
@@ -220,10 +222,12 @@ export function LikeTitlesList({ page }: { page: LikePageData }) {
           prefetch={false}
           className="mt-6 flex items-center gap-4 rounded-xl border border-gray-800 bg-gray-900/60 p-4 hover:border-gray-700 hover:bg-gray-900 transition-colors"
         >
-          <span className="relative w-12 shrink-0 aspect-2/3">
+          {/* Out of the link's name, which the text beside it already gives –
+              but named for a crawler, as the rows' posters are. */}
+          <span className="relative w-12 shrink-0 aspect-2/3" aria-hidden="true">
             <Image
               src={getImageUrl(page.posterPath, "w92")}
-              alt=""
+              alt={`${t("Poster for", "Plakát:")} ${page.title}`}
               fill
               sizes="48px"
               className="object-cover rounded"

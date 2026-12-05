@@ -3,6 +3,7 @@ import Link from "@/i18n/Link";
 import { StructuredData } from "@/components/StructuredData";
 import { LikeTitlesList } from "@/components/LikeTitlesList";
 import { pageMetadata } from "@/lib/page-metadata";
+import { fitTitle, shortenTitle } from "@/lib/page-title";
 import { getMovieLikeSnapshot, getTVLikeSnapshot } from "@/lib/build-time-tmdb";
 import {
   isIndexableLikePage,
@@ -98,10 +99,20 @@ export async function likePageMetadata(
   );
   const backdrop = getImageUrlOrNull(page.backdropPath, "w1280");
 
+  // Title case in English ("Movies Like Inception"), as a title is written;
+  // Czech capitalises only the first word.
+  const heading = t(
+    locale,
+    `${noun} Like ${page.title}`,
+    likeHeading(mediaType, page.title, locale),
+  );
+
   return pageMetadata({
-    // Title case in English ("Movies Like Inception"), as a title is written;
-    // Czech capitalises only the first word.
-    title: `${t(locale, `${noun} Like ${page.title}`, likeHeading(mediaType, page.title, locale))}${year}`,
+    // Without the year when a long name leaves no room for it, and without
+    // the name's tail when even that is too long (`page-title.ts`) – unlike
+    // the title's own page, where the name is all the title there is, here
+    // "Movies Like …" still says what the page is.
+    title: fitTitle(`${heading}${year}`, heading, shortenTitle(heading)),
     description:
       description.length <= DESCRIPTION_LENGTH
         ? description

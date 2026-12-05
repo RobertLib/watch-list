@@ -108,10 +108,11 @@ export function PersonContent({
   slug?: string;
   snapshot?: PersonPageData | null;
 } = {}) {
+  const t = useT();
   if (slug !== undefined) return <PersonDetail slug={slug} snapshot={snapshot} />;
 
   return (
-    <Suspense fallback={<PersonDetailSkeleton />}>
+    <Suspense fallback={<PersonDetailSkeleton heading={t("Person", "Osobnost")} />}>
       <PersonDetailFromQuery />
     </Suspense>
   );
@@ -162,7 +163,7 @@ function PersonDetail({
       : null,
   );
 
-  if (isLoading) return <PersonDetailSkeleton />;
+  if (isLoading) return <PersonDetailSkeleton heading={t("Person", "Osobnost")} />;
 
   // A miss and a failure are different pages. TMDB answering 404 means the
   // title is not there; TMDB not answering – a rate limit, a timeout, an
