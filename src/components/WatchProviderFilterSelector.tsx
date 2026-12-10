@@ -1,6 +1,6 @@
 "use client";
 
-import { Clapperboard, Tv } from "lucide-react";
+import { Check, Clapperboard, Tv } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { WatchProviderFilter } from "@/lib/watch-provider-settings";
 import { useLocale, useT } from "@/i18n/LocaleProvider";
@@ -77,29 +77,50 @@ export function WatchProviderFilterSelector({
               />
               <div
                 className={cn(
-                  "flex h-full items-start gap-3 rounded-lg border-2 p-4 transition-colors",
-                  "peer-focus-visible:ring-2 peer-focus-visible:ring-red-500 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-gray-900",
+                  "relative flex h-full items-start gap-3.5 rounded-2xl p-4 pr-12 ring-1 ring-inset transition-[background-color,box-shadow] duration-200",
+                  "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent",
                   disabled && "opacity-60",
                   isSelected
-                    ? "border-red-500 bg-red-500/10"
-                    : "border-gray-700 bg-gray-800/50 hover:border-gray-600",
+                    ? "bg-accent-soft ring-accent/45"
+                    : "bg-surface-2/60 ring-line hover:bg-surface-2 hover:ring-line-strong",
                 )}
               >
-                <Icon
+                <span
                   className={cn(
-                    "mt-0.5 h-5 w-5 shrink-0",
-                    isSelected ? "text-red-400" : "text-gray-400",
+                    "grid size-10 shrink-0 place-items-center rounded-xl transition-colors",
+                    isSelected
+                      ? "bg-accent text-accent-ink"
+                      : "bg-white/[0.06] text-fg-muted",
                   )}
                   aria-hidden="true"
-                />
-                <div>
-                  <div className="font-medium text-white">
+                >
+                  <Icon className="size-5" />
+                </span>
+                <div className="min-w-0 pt-0.5">
+                  <div
+                    className={cn(
+                      "font-semibold",
+                      isSelected ? "text-accent" : "text-fg",
+                    )}
+                  >
                     {pick(locale, option.label)}
                   </div>
-                  <div className="text-sm text-gray-400">
+                  <div className="mt-0.5 text-sm leading-snug text-fg-subtle">
                     {pick(locale, option.description)}
                   </div>
                 </div>
+                {/* The radio, drawn: a ring, filled when chosen. */}
+                <span
+                  className={cn(
+                    "absolute right-4 top-4 grid size-5 place-items-center rounded-full ring-1 ring-inset transition-colors",
+                    isSelected
+                      ? "bg-accent text-accent-ink ring-accent"
+                      : "text-transparent ring-line-strong",
+                  )}
+                  aria-hidden="true"
+                >
+                  <Check className="size-3" strokeWidth={3} />
+                </span>
               </div>
             </label>
           );

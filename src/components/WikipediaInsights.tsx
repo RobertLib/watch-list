@@ -24,47 +24,61 @@ export function WikipediaInsights({ content }: WikipediaInsightsProps) {
   if (allSections.length === 0) return null;
 
   return (
-    <div className="mt-8">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-          <BookOpen className="w-6 h-6 text-blue-400" />
-          {t("Editorial Insights", "Zajímavosti z Wikipedie")}
-        </h2>
+    <div>
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 sm:mb-6">
+        <div className="flex items-center gap-3">
+          <span
+            className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"
+            aria-hidden="true"
+          >
+            <BookOpen className="size-5" />
+          </span>
+          <h2 className="section-title">
+            {t("Editorial Insights", "Zajímavosti z Wikipedie")}
+          </h2>
+        </div>
         <a
           href={content.pageUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-sm text-blue-400 hover:underline flex items-center gap-1"
+          className="btn btn-ghost btn-sm -mr-2"
         >
           {t("Full article", "Celý článek (anglicky)")}
-          <ExternalLink className="w-3 h-3" />
+          <ExternalLink className="size-3.5" aria-hidden="true" />
         </a>
       </div>
       <div
-        className="bg-gray-800 rounded-lg divide-y divide-gray-700"
+        className="panel divide-y divide-line"
         lang={locale === "cs" ? "en" : undefined}
       >
         {allSections.map((section, i) => (
-          <div key={i} className="px-5 py-4">
+          <div key={i} className="px-5 py-5 sm:px-7 sm:py-6">
             {section.title !== "Overview" && (
-              <h3 className="text-blue-300 font-semibold text-xs uppercase tracking-wider mb-2">
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-fg-subtle">
                 {section.title}
               </h3>
             )}
-            <p className="text-gray-300 text-sm leading-relaxed">
+            <p
+              className={
+                section.title === "Overview"
+                  ? // The lead, opened with a serif drop cap.
+                    "max-w-3xl text-[0.9375rem] leading-relaxed text-fg-muted first-letter:float-left first-letter:mr-2.5 first-letter:mt-1 first-letter:font-display first-letter:text-[3.25rem] first-letter:leading-[0.8] first-letter:text-accent sm:text-base"
+                  : "max-w-3xl text-sm leading-relaxed text-fg-muted sm:text-[0.9375rem]"
+              }
+            >
               {section.text}
             </p>
           </div>
         ))}
       </div>
       {locale === "cs" ? (
-        <p className="mt-2 text-xs text-gray-500">
+        <p className="mt-3 text-xs leading-relaxed text-fg-subtle">
           Obsah pochází z{" "}
           <a
             href={content.pageUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:text-gray-400 underline"
+            className="rounded underline decoration-line-strong underline-offset-2 transition-colors hover:text-fg hover:decoration-current"
           >
             anglické Wikipedie
           </a>{" "}
@@ -73,20 +87,20 @@ export function WikipediaInsights({ content }: WikipediaInsightsProps) {
             href="https://creativecommons.org/licenses/by-sa/4.0/deed.cs"
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:text-gray-400 underline"
+            className="rounded underline decoration-line-strong underline-offset-2 transition-colors hover:text-fg hover:decoration-current"
           >
             CC BY-SA 4.0
           </a>
           .
         </p>
       ) : (
-        <p className="mt-2 text-xs text-gray-500">
+        <p className="mt-3 text-xs leading-relaxed text-fg-subtle">
           Content sourced from{" "}
           <a
             href={content.pageUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:text-gray-400 underline"
+            className="rounded underline decoration-line-strong underline-offset-2 transition-colors hover:text-fg hover:decoration-current"
           >
             Wikipedia
           </a>{" "}
@@ -95,7 +109,7 @@ export function WikipediaInsights({ content }: WikipediaInsightsProps) {
             href="https://creativecommons.org/licenses/by-sa/4.0/"
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:text-gray-400 underline"
+            className="rounded underline decoration-line-strong underline-offset-2 transition-colors hover:text-fg hover:decoration-current"
           >
             CC BY-SA 4.0
           </a>

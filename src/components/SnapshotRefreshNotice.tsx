@@ -1,6 +1,6 @@
 "use client";
 
-import { RefreshCw } from "lucide-react";
+import { Info, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/LocaleProvider";
 
@@ -35,11 +35,12 @@ export function SnapshotRefreshNotice({
     <div
       role="status"
       className={cn(
-        "flex flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-lg border border-gray-700 bg-gray-900/80 px-4 py-2 text-sm text-gray-300",
+        "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-info-soft py-2 pl-3.5 pr-2 text-sm text-fg-muted ring-1 ring-inset ring-info/25",
         className,
       )}
     >
-      <span>
+      <Info className="size-4 shrink-0 text-info" aria-hidden="true" />
+      <span className="min-w-0 flex-1 py-1 leading-snug">
         {message ??
           t(
             "Showing a saved copy – the latest version could not be loaded.",
@@ -52,10 +53,10 @@ export function SnapshotRefreshNotice({
           if (!isRetrying) onRetry();
         }}
         aria-disabled={isRetrying}
-        className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-medium text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 aria-disabled:cursor-wait aria-disabled:opacity-60"
+        className="btn btn-secondary btn-sm shrink-0 aria-disabled:cursor-wait"
       >
         <RefreshCw
-          className={cn("h-4 w-4", isRetrying && "animate-spin")}
+          className={cn("size-4", isRetrying && "animate-spin")}
           aria-hidden="true"
         />
         {isRetrying

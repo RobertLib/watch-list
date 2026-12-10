@@ -207,7 +207,7 @@ describe("SaveSharedListButton", () => {
     );
   });
 
-  it("shows a heart for new missing titles immediately after a successful save", async () => {
+  it("shows a bookmark for new missing titles immediately after a successful save", async () => {
     const view = await renderButton([item({ id: 1 })]);
     await act(async () => { fireEvent.click(screen.getByRole("button")); });
     expect(screen.getByRole("button", { name: "All on your watchlist" }).querySelector(".lucide-check")).not.toBeNull();
@@ -216,7 +216,7 @@ describe("SaveSharedListButton", () => {
 
     const button = screen.getByRole("button", { name: "Save 1 to my watchlist" });
     expect(button.querySelector(".lucide-check")).toBeNull();
-    expect(button.querySelector(".lucide-heart")).not.toBeNull();
+    expect(button.querySelector(".lucide-bookmark")).not.toBeNull();
   });
 
   /** The count is what was saved, not what was offered. */
@@ -328,7 +328,7 @@ describe("SaveSharedListButton", () => {
     expect(stored()).toEqual([]);
     const button = screen.getByRole("button", { name: "Save 2 to my watchlist" });
     expect(button.querySelector(".lucide-check")).toBeNull();
-    expect(button.querySelector(".lucide-heart")).not.toBeNull();
+    expect(button.querySelector(".lucide-bookmark")).not.toBeNull();
   });
 
   it.each([2, 3])("reports saved and refused counts when storage fills after one of %i titles", async (count) => {
@@ -357,7 +357,7 @@ describe("SaveSharedListButton", () => {
     const button = screen.getByRole("button", { name: `Save ${refused} to my watchlist` });
     expect(button.hasAttribute("disabled")).toBe(false);
     expect(button.querySelector(".lucide-check")).toBeNull();
-    expect(button.querySelector(".lucide-heart")).not.toBeNull();
+    expect(button.querySelector(".lucide-bookmark")).not.toBeNull();
 
     // The accepted title stays saved; retry only adds what was refused.
     vi.restoreAllMocks();

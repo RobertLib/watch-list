@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { DiscoverFilterBar } from "./DiscoverFilterBar";
 import { LoadFailureNotice } from "./LoadFailureNotice";
 import { useGenres } from "@/contexts/GenresContext";
@@ -23,11 +24,12 @@ export function AdvancedFiltersPanel({
   const t = useT();
 
   return (
-    <div className="bg-gray-900/50 rounded-lg mb-8 overflow-hidden">
-      {/* Toggle Header */}
+    <div className="panel overflow-hidden">
+      {/* Toggle Header. The outline is drawn inside: the panel clips anything
+          past its rounded edge. */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between p-4 text-white hover:bg-gray-800/50 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-inset"
+        className="flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-white/[0.03] focus-visible:-outline-offset-2 sm:gap-4 sm:px-5"
         aria-expanded={isOpen}
         aria-controls="filters-panel"
         aria-label={
@@ -36,44 +38,42 @@ export function AdvancedFiltersPanel({
             : t("Expand advanced filters", "Rozbalit pokročilé filtry")
         }
       >
-        <div className="flex items-center gap-2">
-          <span className="text-lg font-semibold">
+        <span
+          className={`grid size-10 shrink-0 place-items-center rounded-xl ring-1 ring-inset transition-colors ${
+            isOpen
+              ? "bg-accent-soft text-accent ring-accent/30"
+              : "bg-white/[0.06] text-fg-muted ring-line"
+          }`}
+          aria-hidden="true"
+        >
+          <SlidersHorizontal className="size-[18px]" />
+        </span>
+        <span className="min-w-0 flex-1 sm:flex sm:flex-wrap sm:items-baseline sm:gap-x-2">
+          <span className="block font-semibold text-fg">
             {t("Advanced Filters & Sorting", "Pokročilé filtry a řazení")}
           </span>
-          <span className="text-sm text-gray-400">
+          <span className="block text-sm text-fg-subtle">
             {t(
               "(Sort, filter by year, genre, rating, and more)",
               "(řazení, rok, žánr, hodnocení a další)",
             )}
           </span>
-        </div>
-        <div
-          className={`transform transition-transform ${
+        </span>
+        <span
+          className={`grid size-9 shrink-0 place-items-center rounded-full bg-white/[0.05] text-fg-muted transition-transform duration-300 ease-[var(--ease-out-expo)] ${
             isOpen ? "rotate-180" : ""
           }`}
           aria-hidden="true"
         >
-          <svg
-            className="w-5 h-5"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M19 9l-7 7-7-7"
-            />
-          </svg>
-        </div>
+          <ChevronDown className="size-[18px]" />
+        </span>
       </button>
 
       {/* Collapsible Content. Animating the grid row instead of a max-height
           keeps tall content (stacked selects on a phone) from being clipped. */}
       <div
         id="filters-panel"
-        className={`grid transition-all duration-300 ease-in-out ${
+        className={`grid transition-all duration-300 ease-[var(--ease-out-expo)] ${
           isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
         }`}
         aria-hidden={!isOpen}
@@ -81,24 +81,26 @@ export function AdvancedFiltersPanel({
       >
         {/* The padding lives one level deeper so it collapses with the row. */}
         <div className="overflow-hidden">
-          <div className="p-4 pt-0 border-t border-gray-700">
+          <div className="border-t border-line px-4 pb-5 pt-5 sm:px-5">
             {genresFailed && (loading ? (
-              <p role="status" className="text-sm text-gray-400 py-4">
+              <p role="status" className="mb-5 text-sm text-fg-subtle">
                 {t("Retrying genres…", "Znovu načítáme žánry…")}
               </p>
             ) : (
-              <LoadFailureNotice
-                title={t(
-                  "Could not load genre choices",
-                  "Nabídku žánrů se nepodařilo načíst",
-                )}
-                description={t(
-                  "The other filters are still available.",
-                  "Ostatní filtry fungují dál.",
-                )}
-                onRetry={requestGenres}
-                compact
-              />
+              <div className="mb-5 rounded-2xl bg-white/[0.03] ring-1 ring-inset ring-line">
+                <LoadFailureNotice
+                  title={t(
+                    "Could not load genre choices",
+                    "Nabídku žánrů se nepodařilo načíst",
+                  )}
+                  description={t(
+                    "The other filters are still available.",
+                    "Ostatní filtry fungují dál.",
+                  )}
+                  onRetry={requestGenres}
+                  compact
+                />
+              </div>
             ))}
             <DiscoverFilterBar
               type={type}
@@ -106,12 +108,12 @@ export function AdvancedFiltersPanel({
             />
 
             {/* Filter Tips */}
-            <div className="mt-4 p-3 bg-blue-900/20 border border-blue-700/30 rounded-md">
-              <h4 className="text-sm font-medium text-blue-300 mb-2">
+            <div className="mt-6 rounded-2xl bg-white/[0.03] p-4 ring-1 ring-inset ring-line sm:p-5">
+              <h4 className="mb-3 text-sm font-semibold text-fg">
                 {t("💡 Filter Tips:", "💡 Tipy k filtrům:")}
               </h4>
               {locale === "cs" ? (
-                <ul className="text-xs text-blue-200 space-y-1">
+                <ul className="gap-x-8 text-[0.8125rem] leading-relaxed text-fg-subtle *:mb-1.5 *:break-inside-avoid lg:columns-2">
                   <li>
                     • V nabídce Řadit podle seřadíte výsledky podle popularity,
                     hodnocení, data premiéry nebo názvu
@@ -143,7 +145,7 @@ export function AdvancedFiltersPanel({
                   </li>
                 </ul>
               ) : (
-                <ul className="text-xs text-blue-200 space-y-1">
+                <ul className="gap-x-8 text-[0.8125rem] leading-relaxed text-fg-subtle *:mb-1.5 *:break-inside-avoid lg:columns-2">
                   <li>
                     • Use Sort By to order results by popularity, rating, release
                     date, or title

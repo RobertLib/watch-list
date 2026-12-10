@@ -21,16 +21,19 @@ export const metadata: Metadata = pageMetadata({
 
 export default function ProfilePage() {
   return (
-    <div className="container mx-auto px-4 py-8 max-w-4xl">
-      <div className="mb-8">
-        <div className="flex items-center gap-3 mb-2">
-          <User className="h-8 w-8 text-red-500" />
-          <h1 className="text-3xl font-bold">Nastavení profilu</h1>
-        </div>
-        <p className="text-gray-400">Spravujte své předvolby a nastavení</p>
+    <div className="page-container max-w-5xl pb-8 pt-10 sm:pt-14">
+      <div className="mb-10 sm:mb-12">
+        <p className="eyebrow mb-3 flex items-center gap-2">
+          <User className="size-4" aria-hidden="true" />
+          Váš profil
+        </p>
+        <h1 className="heading-display text-5xl text-fg sm:text-6xl">Nastavení profilu</h1>
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-fg-muted">
+          Spravujte své předvolby a nastavení
+        </p>
       </div>
 
-      <div className="space-y-6">
+      <div className="space-y-5 sm:space-y-6">
         <ProfileSwitcher />
         <ProfileSettings />
         <DataPortability />

@@ -6,9 +6,12 @@ import Link from "@/i18n/Link";
 import {
   ArrowRight,
   ArrowUpRight,
+  Check,
   Crown,
   RotateCcw,
+  SkipForward,
   Swords,
+  Trophy,
 } from "lucide-react";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 import { ShareListButton } from "@/components/ShareListButton";
@@ -28,7 +31,7 @@ import {
   type Ranking,
 } from "@/lib/ranking";
 import { getImageUrl } from "@/lib/tmdb-image";
-import { createSlug, mediaItemKey } from "@/lib/utils";
+import { cn, createSlug, mediaItemKey } from "@/lib/utils";
 import { getWatchlist, type WatchlistItem } from "@/lib/watchlist";
 import { mediaHref } from "@/lib/routes";
 import { isProfileStoreEvent, withProfileStorage } from "@/lib/profile-storage";
@@ -193,8 +196,12 @@ function ProfileWatchlistRanking({ profileId, checkProfile }: {
 
   if (isLoading || !hasLoaded) {
     return (
-      <div className="py-16">
-        <LoadingSpinner />
+      <div>
+        <LoadingSpinner className="sr-only" />
+        <div aria-hidden="true">
+          <div className="skeleton mb-6 h-8 w-72 max-w-full rounded-xl" />
+          <DuelSkeleton />
+        </div>
       </div>
     );
   }
@@ -202,14 +209,11 @@ function ProfileWatchlistRanking({ profileId, checkProfile }: {
   if (watchlist.length < 2) return <NotEnoughSaved />;
 
   return (
-    <div className="space-y-10">
-      <section aria-labelledby="duel-heading" className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2
-            id="duel-heading"
-            className="text-lg font-semibold text-white flex items-center gap-2"
-          >
-            <Swords className="w-5 h-5 text-purple-400" aria-hidden="true" />
+    <div className="space-y-12 sm:space-y-16">
+      <section aria-labelledby="duel-heading">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+          <h2 id="duel-heading" className="section-title flex items-center gap-3">
+            <Swords className="size-6 shrink-0 text-accent" aria-hidden="true" />
             {t("Which would you rather watch?", "Co byste si pustili radši?")}
           </h2>
           <button
@@ -219,8 +223,9 @@ function ProfileWatchlistRanking({ profileId, checkProfile }: {
             onClick={() => {
               if (!saving.current) setRound((current) => current + 1);
             }}
-            className="text-sm text-gray-400 hover:text-white aria-disabled:opacity-60 aria-disabled:cursor-wait transition-colors"
+            className="btn btn-ghost btn-sm -mr-2 aria-disabled:cursor-wait"
           >
+            <SkipForward className="size-4" aria-hidden="true" />
             {t("Skip this pair", "Přeskočit tuto dvojici")}
           </button>
         </div>
@@ -229,7 +234,7 @@ function ProfileWatchlistRanking({ profileId, checkProfile }: {
           // Deliberately unkeyed: the next pair is drawn into the same two
           // buttons, so the one just pressed keeps keyboard focus and Enter
           // answers the next question without hunting for it again.
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+          <div className="relative mx-auto grid max-w-2xl grid-cols-2 gap-3 @container sm:gap-8">
             <ContenderButton
               item={pair.items[0]}
               isSaving={isSaving}
@@ -240,46 +245,76 @@ function ProfileWatchlistRanking({ profileId, checkProfile }: {
               isSaving={isSaving}
               onPick={() => choose(pair.items[1], pair.items[0], pair.profileId)}
             />
+            <VersusMark />
           </div>
         ) : (
-          <div className="py-8">
-            <LoadingSpinner />
+          <div>
+            <LoadingSpinner className="sr-only" />
+            <DuelSkeleton />
           </div>
         )}
 
-        {/* The result of the click that just happened. Reserved height, so the
-            layout does not jump the first time one appears. */}
-        <div className="min-h-6" aria-live="polite">
-          {lastMove && (
-            <p className="text-sm text-purple-200 flex items-center gap-2">
-              <ArrowUpRight
-                className="w-4 h-4 text-purple-400 shrink-0"
-                aria-hidden="true"
-              />
-              <span className="truncate">
-                <span className="font-medium">{lastMove.title}</span>{" "}
-                {lastMove.from !== null && lastMove.from !== lastMove.to
-                  ? t(
-                      `moved from #${lastMove.from} to #${lastMove.to}`,
-                      `postupuje z ${lastMove.from}. na ${lastMove.to}. místo`,
-                    )
-                  : t(
-                      `holds #${lastMove.to}`,
-                      `zůstává na ${lastMove.to}. místě`,
-                    )}
-              </span>
-            </p>
-          )}
+        <div className="mx-auto mt-6 flex max-w-2xl flex-wrap items-start justify-between gap-x-6 gap-y-3">
+          {/* The result of the click that just happened. Reserved height, so the
+              layout does not jump the first time one appears. */}
+          <div className="min-h-6 min-w-0 flex-1" aria-live="polite">
+            {lastMove && (
+              <p className="flex animate-fade-in items-center gap-2 text-sm text-fg-muted">
+                <ArrowUpRight
+                  className="size-4 shrink-0 text-accent"
+                  aria-hidden="true"
+                />
+                <span className="truncate">
+                  <span className="font-semibold text-fg">{lastMove.title}</span>{" "}
+                  {lastMove.from !== null && lastMove.from !== lastMove.to
+                    ? t(
+                        `moved from #${lastMove.from} to #${lastMove.to}`,
+                        `postupuje z ${lastMove.from}. na ${lastMove.to}. místo`,
+                      )
+                    : t(
+                        `holds #${lastMove.to}`,
+                        `zůstává na ${lastMove.to}. místě`,
+                      )}
+                </span>
+              </p>
+            )}
+          </div>
+
+          {/* The two keys a duel takes, for whoever has a keyboard. */}
+          <p
+            className="hidden shrink-0 items-center gap-1.5 text-xs text-fg-subtle [@media(hover:hover)]:flex"
+            aria-hidden="true"
+          >
+            <kbd className="kbd">Tab</kbd>
+            {t("switch", "přepnout")}
+            <span className="mx-1 text-fg-subtle/60">·</span>
+            <kbd className="kbd">Enter</kbd>
+            {t("pick", "vybrat")}
+          </p>
         </div>
 
-        <div>
-          <div className="h-1.5 rounded-full bg-gray-800 overflow-hidden">
+        <div className="panel mx-auto mt-6 max-w-2xl p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-3 text-sm">
+            <span className="font-medium text-fg">
+              {t("How settled the order is", "Jak ustálené je pořadí")}
+            </span>
+            <span className="font-semibold tabular text-fg-muted">
+              {t(
+                `${Math.round(progress * 100)}%`,
+                `${Math.round(progress * 100)} %`,
+              )}
+            </span>
+          </div>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10">
             <div
-              className="h-full bg-purple-500 transition-[width] duration-500"
+              className={cn(
+                "h-full rounded-full transition-[width] duration-500 ease-[var(--ease-out-expo)]",
+                progress >= 1 ? "bg-success" : "bg-accent",
+              )}
               style={{ width: `${Math.round(progress * 100)}%` }}
             />
           </div>
-          <p className="text-xs text-gray-500 mt-2">
+          <p className="mt-3 text-xs leading-relaxed text-fg-subtle">
             {remaining > 0
               ? t(
                   `${remaining} more comparison${
@@ -301,19 +336,24 @@ function ProfileWatchlistRanking({ profileId, checkProfile }: {
       {/* The payoff, said out loud. Reaching the end of the bar used to change
           nothing but a line of grey text, which read as "nothing happened". */}
       {progress >= 1 && (
-        <div className="rounded-xl border border-green-500/40 bg-green-500/10 p-5 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="font-semibold text-green-200">
-              {t("Your order is settled", "Vaše pořadí je hotové")}
-            </p>
-            <p className="text-sm text-gray-300 mt-0.5">
-              {ranked[0]?.item.title
-                ? t(
-                    `${ranked[0].item.title} came out on top. The full order is below.`,
-                    `Na prvním místě je ${ranked[0].item.title}. Celé pořadí najdete níže.`,
-                  )
-                : t("The full order is below.", "Celé pořadí najdete níže.")}
-            </p>
+        <div className="flex animate-fade-up flex-wrap items-center justify-between gap-4 rounded-[1.25rem] bg-success-soft p-5 ring-1 ring-inset ring-success/30 sm:p-6">
+          <div className="flex min-w-0 items-start gap-4">
+            <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-success text-canvas">
+              <Trophy className="size-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-lg font-semibold text-fg">
+                {t("Your order is settled", "Vaše pořadí je hotové")}
+              </p>
+              <p className="mt-0.5 text-sm text-fg-muted">
+                {ranked[0]?.item.title
+                  ? t(
+                      `${ranked[0].item.title} came out on top. The full order is below.`,
+                      `Na prvním místě je ${ranked[0].item.title}. Celé pořadí najdete níže.`,
+                    )
+                  : t("The full order is below.", "Celé pořadí najdete níže.")}
+              </p>
+            </div>
           </div>
           <ShareListButton
             items={top.map(({ item }) => ({
@@ -325,16 +365,13 @@ function ProfileWatchlistRanking({ profileId, checkProfile }: {
         </div>
       )}
 
-      <section aria-labelledby="ranked-heading" className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2
-            id="ranked-heading"
-            className="text-lg font-semibold text-white flex items-center gap-2"
-          >
-            <Crown className="w-5 h-5 text-yellow-400" aria-hidden="true" />
+      <section aria-labelledby="ranked-heading">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 sm:mb-6">
+          <h2 id="ranked-heading" className="section-title flex items-center gap-3">
+            <Crown className="size-6 shrink-0 text-accent" aria-hidden="true" />
             {t("Your top", "Vaše top")} {Math.min(TOP_N, ranked.length)}
           </h2>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <ShareListButton
               items={top.map(({ item }) => ({
                 id: item.id,
@@ -360,7 +397,7 @@ function ProfileWatchlistRanking({ profileId, checkProfile }: {
         </div>
 
         {remaining > 0 && (
-          <p className="text-sm text-gray-500">
+          <p className="mb-5 max-w-2xl text-sm leading-relaxed text-fg-subtle">
             {t(
               "Provisional – anything you have not compared yet is sitting where it landed on your watchlist, not where it belongs.",
               "Zatím jen předběžně – co jste ještě neporovnávali, stojí tam, kde to skončilo na vašem seznamu, ne tam, kam to patří.",
@@ -368,18 +405,27 @@ function ProfileWatchlistRanking({ profileId, checkProfile }: {
           </p>
         )}
 
-        <ol className="space-y-2">
+        <ol className="panel divide-y divide-line overflow-hidden">
           {top.map(({ item, entry }, index) => (
             <li key={mediaItemKey(item.id, item.mediaType)}>
               <Link
                 href={mediaHref(item.mediaType, createSlug(item.title, item.id))}
                 prefetch={false}
-                className="flex items-center gap-3 p-2.5 rounded-xl bg-gray-900/60 border border-gray-800 hover:border-gray-700 transition-colors group focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                className="group flex items-center gap-4 px-4 py-3 transition-colors hover:bg-white/[0.03] focus-visible:outline-offset-[-2px] sm:gap-5 sm:px-5"
               >
-                <span className="w-6 text-center text-sm font-mono text-gray-500 shrink-0">
+                <span
+                  className={cn(
+                    "w-9 shrink-0 text-center font-display text-[2.5rem] leading-none tabular sm:w-11 sm:text-5xl",
+                    index === 0
+                      ? "text-accent"
+                      : index < 3
+                        ? "text-fg"
+                        : "text-fg-subtle",
+                  )}
+                >
                   {index + 1}
                 </span>
-                <div className="relative w-9 aspect-2/3 shrink-0 rounded overflow-hidden bg-gray-800">
+                <div className="relative aspect-[2/3] w-10 shrink-0 overflow-hidden rounded-md bg-surface-2 ring-1 ring-inset ring-white/[0.06] sm:w-12">
                   {item.posterPath && (
                     <Image
                       src={getImageUrl(item.posterPath, "w185")}
@@ -389,10 +435,10 @@ function ProfileWatchlistRanking({ profileId, checkProfile }: {
                     />
                   )}
                 </div>
-                <span className="flex-1 min-w-0 text-sm font-medium text-white group-hover:text-blue-300 transition-colors truncate">
+                <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-medium text-fg transition-colors group-hover:text-accent">
                   {item.title}
                 </span>
-                <span className="text-xs text-gray-500 shrink-0 tabular-nums">
+                <span className="shrink-0 text-xs text-fg-subtle tabular">
                   {entry.matches === 0
                     ? t("not compared", "neporovnáno")
                     : `${Math.round(entry.rating)}`}
@@ -406,10 +452,10 @@ function ProfileWatchlistRanking({ profileId, checkProfile }: {
           <Link
             href="/watchlist"
             prefetch={false}
-            className="inline-flex items-center gap-1.5 text-sm text-blue-400 hover:text-blue-300 transition-colors"
+            className="btn btn-ghost btn-sm -ml-3 mt-4"
           >
             {t("See the whole list", "Zobrazit celý seznam")}
-            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
         )}
       </section>
@@ -434,23 +480,30 @@ function ContenderButton({
       // already refuses a second choice while one is being saved.
       aria-disabled={isSaving}
       aria-busy={isSaving}
-      className="group text-left rounded-xl overflow-hidden border border-gray-800 bg-gray-900 hover:border-purple-500/60 aria-disabled:cursor-wait transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
+      className="group block min-w-0 rounded-2xl text-left focus-visible:outline-offset-4 aria-disabled:cursor-wait"
     >
-      <div className="relative aspect-2/3 bg-gray-800">
+      <div className="relative aspect-[2/3] overflow-hidden rounded-2xl bg-surface-2 shadow-[var(--shadow-card)] ring-1 ring-inset ring-white/[0.06] transition-[transform,box-shadow] duration-500 ease-[var(--ease-out-expo)] group-hover:-translate-y-1.5 group-hover:shadow-[0_0_0_2px_var(--color-accent),0_30px_60px_-24px_rgb(0_0_0/0.9)] group-active:scale-[0.98]">
         {item.posterPath && (
           <Image
             src={getImageUrl(item.posterPath, "w500")}
             alt={item.title}
             fill
-            className="object-cover group-hover:scale-105 transition-transform duration-300"
+            className="poster-zoom"
           />
         )}
+        {/* "This one", on hover: the pick, before it is made. */}
+        <span
+          className="absolute right-3 top-3 grid size-9 scale-75 place-items-center rounded-full bg-accent text-accent-ink opacity-0 shadow-[var(--shadow-glow)] transition-[opacity,transform] duration-300 ease-[var(--ease-spring)] group-hover:scale-100 group-hover:opacity-100 sm:size-10"
+          aria-hidden="true"
+        >
+          <Check className="size-5" strokeWidth={2.75} />
+        </span>
       </div>
-      <div className="p-3">
-        <p className="text-sm font-semibold text-white line-clamp-2">
+      <div className="mt-3 px-0.5 sm:mt-4">
+        <p className="line-clamp-2 text-[0.9375rem] font-semibold leading-snug text-fg transition-colors group-hover:text-accent sm:text-lg">
           {item.title}
         </p>
-        <p className="text-xs text-gray-500 mt-0.5">
+        <p className="mt-0.5 text-sm text-fg-subtle tabular">
           {item.releaseDate?.slice(0, 4) || "—"}
         </p>
       </div>
@@ -499,16 +552,16 @@ function ResetButton({ onReset, isSaving }: { onReset: () => Promise<boolean>; i
         onClick={(event) => {
           if (!isSaving) swap(true, event.currentTarget);
         }}
-        className="inline-flex items-center gap-1.5 text-sm text-gray-400 hover:text-white aria-disabled:opacity-60 aria-disabled:cursor-wait transition-colors"
+        className="btn btn-ghost btn-sm aria-disabled:cursor-wait"
       >
-        <RotateCcw className="w-4 h-4" aria-hidden="true" />
+        <RotateCcw className="size-4" aria-hidden="true" />
         {t("Reset", "Vynulovat")}
       </button>
     );
   }
 
   return (
-    <span className="flex items-center gap-2 text-sm">
+    <span className="flex animate-fade-in items-center gap-1">
       <button
         ref={eraseRef}
         aria-disabled={isSaving}
@@ -516,7 +569,7 @@ function ResetButton({ onReset, isSaving }: { onReset: () => Promise<boolean>; i
         onClick={async () => {
           if (await onReset() && mounted.current) swap(false, eraseRef.current);
         }}
-        className="text-red-400 hover:text-red-300 aria-disabled:opacity-60 aria-disabled:cursor-wait transition-colors"
+        className="btn btn-danger btn-sm aria-disabled:cursor-wait"
       >
         {t("Erase the ranking", "Smazat pořadí")}
       </button>
@@ -526,7 +579,7 @@ function ResetButton({ onReset, isSaving }: { onReset: () => Promise<boolean>; i
         onClick={(event) => {
           if (!isSaving) swap(false, event.currentTarget);
         }}
-        className="text-gray-500 hover:text-white aria-disabled:opacity-60 aria-disabled:cursor-wait transition-colors"
+        className="btn btn-ghost btn-sm aria-disabled:cursor-wait"
       >
         {t("Cancel", "Zrušit")}
       </button>
@@ -537,26 +590,57 @@ function ResetButton({ onReset, isSaving }: { onReset: () => Promise<boolean>; i
 function NotEnoughSaved() {
   const t = useT();
   return (
-    <div className="text-center py-16">
-      <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-gray-800 flex items-center justify-center">
-        <Swords className="w-10 h-10 text-gray-600" aria-hidden="true" />
+    <div className="panel flex flex-col items-center px-6 py-14 text-center sm:py-16">
+      <div className="mb-6 grid size-14 place-items-center rounded-2xl bg-surface-2 text-fg-subtle">
+        <Swords className="size-6" aria-hidden="true" />
       </div>
-      <h2 className="text-2xl font-bold mb-3">
+      <h2 className="text-xl font-semibold text-fg">
         {t("Save two titles first", "Nejdřív si uložte dva tituly")}
       </h2>
-      <p className="text-gray-400 max-w-md mx-auto">
+      <p className="mt-2 max-w-md leading-relaxed text-fg-muted">
         {t(
           "This ranks your watchlist by asking which of two you would rather watch. It needs at least a pair to ask about.",
           "Pořadí vašeho seznamu tu vzniká z otázek, který ze dvou titulů byste si pustili radši. K tomu je potřeba aspoň jedna dvojice.",
         )}
       </p>
-      <Link
-        href="/"
-        prefetch={false}
-        className="mt-6 inline-flex items-center px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-lg font-semibold transition-colors"
-      >
+      <Link href="/" prefetch={false} className="btn btn-primary mt-7">
         {t("Discover Content", "Procházet filmy a seriály")}
+        <ArrowRight className="size-[18px]" aria-hidden="true" />
       </Link>
+    </div>
+  );
+}
+
+/**
+ * The "vs" between the two posters, centred on them rather than on the cards:
+ * the grid is a size container, so its width – and with it each poster's
+ * height, half a column times one and a half – is known in `cqw`.
+ */
+function VersusMark() {
+  const t = useT();
+  return (
+    <span
+      className="pointer-events-none absolute left-1/2 top-[calc((100cqw_-_0.75rem)_*_0.375)] z-10 grid size-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-canvas shadow-[var(--shadow-pop)] ring-1 ring-line-strong sm:top-[calc((100cqw_-_2rem)_*_0.375)] sm:size-20"
+      aria-hidden="true"
+    >
+      <span className="font-display text-2xl italic leading-none text-accent sm:text-4xl">
+        {t("vs", "vs")}
+      </span>
+    </span>
+  );
+}
+
+/** Two posters in outline, the shape of a duel. */
+function DuelSkeleton() {
+  return (
+    <div className="mx-auto grid max-w-2xl grid-cols-2 gap-3 sm:gap-8" aria-hidden="true">
+      {Array.from({ length: 2 }).map((_, i) => (
+        <div key={i}>
+          <div className="skeleton aspect-[2/3] rounded-2xl" />
+          <div className="skeleton mt-4 h-4 w-3/4 rounded-full" />
+          <div className="skeleton mt-2 h-3 w-1/4 rounded-full" />
+        </div>
+      ))}
     </div>
   );
 }

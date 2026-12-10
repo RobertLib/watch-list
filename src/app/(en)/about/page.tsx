@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/page-metadata";
 import Link from "@/i18n/Link";
+import { Clapperboard, Tv } from "lucide-react";
 import { StructuredData } from "@/components/StructuredData";
 import { SITE_URL, absoluteUrl } from "@/lib/routes";
 
@@ -16,7 +17,7 @@ export default function AboutPage() {
     // A <div>, not a <main>: the root layout already provides the one <main> the
     // document is allowed, and a nested one leaves assistive tech with two
     // candidates for "the main content".
-    <div className="container mx-auto px-6 lg:px-8 py-16 max-w-3xl">
+    <div className="page-container max-w-3xl pb-8 pt-10 sm:pt-14">
       <StructuredData
         type="BreadcrumbList"
         data={{
@@ -27,17 +28,20 @@ export default function AboutPage() {
         }}
       />
 
-      <h1 className="text-4xl font-extrabold text-white mb-4 tracking-tight">
-        About WatchList
-      </h1>
-      <p className="text-gray-400 text-lg mb-10 leading-relaxed">
-        WatchList is a free tool that helps you find movies and TV shows
-        available on the streaming services you already subscribe to.
-      </p>
+      <div>
+        <p className="eyebrow mb-3">Free · No account · Open source</p>
+        <h1 className="heading-display text-5xl text-fg sm:text-6xl">
+          About WatchList
+        </h1>
+        <p className="mt-5 text-lg leading-relaxed text-fg-muted sm:text-xl">
+          WatchList is a free tool that helps you find movies and TV shows
+          available on the streaming services you already subscribe to.
+        </p>
+      </div>
 
-      <section className="mb-10">
-        <h2 className="text-2xl font-bold text-white mb-3">What it does</h2>
-        <p className="text-gray-400 leading-relaxed">
+      <section className="mt-14 sm:mt-16">
+        <h2 className="section-title mb-4">What it does</h2>
+        <p className="leading-relaxed text-fg-muted">
           Instead of jumping between Netflix, Disney+, HBO Max, and other
           platforms to see what&apos;s available, WatchList lets you pick your
           services and instantly browse what you can watch right now. You can
@@ -46,15 +50,15 @@ export default function AboutPage() {
         </p>
       </section>
 
-      <section className="mb-10">
-        <h2 className="text-2xl font-bold text-white mb-3">How it works</h2>
-        <p className="text-gray-400 leading-relaxed">
+      <section className="mt-14 sm:mt-16">
+        <h2 className="section-title mb-4">How it works</h2>
+        <p className="leading-relaxed text-fg-muted">
           Movie and TV show data comes from{" "}
           <a
             href="https://www.themoviedb.org/"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-blue-400 hover:text-blue-300 transition-colors"
+            className="link rounded"
           >
             The Movie Database (TMDb)
           </a>
@@ -63,7 +67,7 @@ export default function AboutPage() {
             href="https://www.justwatch.com/"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-blue-400 hover:text-blue-300 transition-colors"
+            className="link rounded"
           >
             JustWatch
           </a>
@@ -74,45 +78,45 @@ export default function AboutPage() {
         </p>
       </section>
 
-      <section className="mb-10">
-        <h2 className="text-2xl font-bold text-white mb-3">Privacy</h2>
-        <p className="text-gray-400 leading-relaxed">
+      <section className="mt-14 sm:mt-16">
+        <h2 className="section-title mb-4">Privacy</h2>
+        <p className="leading-relaxed text-fg-muted">
           WatchList does not require an account. Your watchlist, watched titles,
           episode progress, ratings, region and streaming platforms are saved in
           this browser&apos;s storage. There is no WatchList account or server
           copy of your personal record.
         </p>
-        <p className="text-gray-400 leading-relaxed mt-4">
+        <p className="mt-4 leading-relaxed text-fg-muted">
           Your browser contacts external services to load the information shown
           on the site:
         </p>
-        <ul className="text-gray-400 leading-relaxed mt-3 space-y-2 list-disc pl-5">
-          <li>
-            <span className="text-gray-300">TMDb</span> — catalogues, posters,
+        <ul className="panel mt-5 divide-y divide-line overflow-hidden text-[0.9375rem] leading-relaxed text-fg-muted">
+          <li className="px-5 py-4 sm:px-6">
+            <span className="font-semibold text-fg">TMDb</span> — catalogues, posters,
             recommendations, title details and streaming availability. Requests
             include title or person IDs, search queries, and the region and
             provider IDs needed for filtering. Availability, recommendations,
             calendars and statistics also use IDs from your saved lists or
             viewing history to look up those titles.
           </li>
-          <li>
-            <span className="text-gray-300">Wikipedia</span> — the editorial
+          <li className="px-5 py-4 sm:px-6">
+            <span className="font-semibold text-fg">Wikipedia</span> — the editorial
             background shown on some title pages, requested by name when you open
             one.
           </li>
-          <li>
-            <span className="text-gray-300">YouTube</span> — trailer thumbnails,
+          <li className="px-5 py-4 sm:px-6">
+            <span className="font-semibold text-fg">YouTube</span> — trailer thumbnails,
             and the player itself once you press play. Trailers are embedded
             through youtube-nocookie.com.
           </li>
-          <li>
-            <span className="text-gray-300">Google Analytics</span> — optional
+          <li className="px-5 py-4 sm:px-6">
+            <span className="font-semibold text-fg">Google Analytics</span> — optional
             traffic measurement, enabled only when the site owner configures it.
             When enabled, it receives page visits and page addresses and may use
             cookies. WatchList works without it.
           </li>
         </ul>
-        <p className="text-gray-400 leading-relaxed mt-4">
+        <p className="mt-4 leading-relaxed text-fg-muted">
           External services receive your IP address and the inputs needed for
           each request. Your ratings and episode progress are processed locally.
           If you choose to share a list, its link contains the title IDs and any
@@ -120,16 +124,16 @@ export default function AboutPage() {
         </p>
       </section>
 
-      <section className="mb-12">
-        <h2 className="text-2xl font-bold text-white mb-3">Open source</h2>
-        <p className="text-gray-400 leading-relaxed">
+      <section className="mt-14 sm:mt-16">
+        <h2 className="section-title mb-4">Open source</h2>
+        <p className="leading-relaxed text-fg-muted">
           WatchList is open source. You can browse the code, report issues, or
           contribute on{" "}
           <a
             href="https://github.com/RobertLib/watch-list"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-blue-400 hover:text-blue-300 transition-colors"
+            className="link rounded"
           >
             GitHub
           </a>
@@ -137,19 +141,21 @@ export default function AboutPage() {
         </p>
       </section>
 
-      <div className="flex gap-4">
+      <div className="mt-14 flex flex-col gap-3 border-t border-line pt-10 sm:mt-16 sm:flex-row">
         <Link
           href="/movies"
           prefetch={false}
-          className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white font-semibold px-6 py-3 rounded-lg transition-colors"
+          className="btn btn-primary btn-lg"
         >
+          <Clapperboard className="size-[18px]" aria-hidden="true" />
           Browse Movies
         </Link>
         <Link
           href="/tv-shows"
           prefetch={false}
-          className="inline-flex items-center gap-2 bg-gray-700 hover:bg-gray-600 text-white font-semibold px-6 py-3 rounded-lg transition-colors"
+          className="btn btn-secondary btn-lg"
         >
+          <Tv className="size-[18px]" aria-hidden="true" />
           Browse TV Shows
         </Link>
       </div>

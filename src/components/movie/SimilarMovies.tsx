@@ -35,11 +35,11 @@ function SimilarMoviesContent({ similar, title, allHref }: SimilarMoviesProps) {
   }
 
   return (
-    <section className="mt-8">
-      <h2 className="text-2xl font-bold mb-6">
+    <section>
+      <h2 className="section-title mb-5 sm:mb-6">
         {likeHeading("movie", title, locale)}
       </h2>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
         {similar.slice(0, SHOWN).map((movie, index) => {
           const slug = createSlug(movie.title, movie.id);
           return (
@@ -47,27 +47,27 @@ function SimilarMoviesContent({ similar, title, allHref }: SimilarMoviesProps) {
               key={movie.id}
               href={movieHref(slug)}
               prefetch={false}
-              className="flex gap-3 group"
+              className="panel group flex gap-4 p-3 transition-colors duration-200 hover:border-line-strong hover:bg-surface-2"
             >
-              <div className="relative w-16 shrink-0 aspect-2/3">
+              <div className="relative aspect-2/3 w-16 shrink-0 overflow-hidden rounded-lg bg-surface-2 ring-1 ring-white/[0.06]">
                 {/* 64px wide, so w154 still covers a 2x screen. */}
                 <Image
                   src={tmdbApi.getImageUrl(movie.poster_path, "w154")}
                   alt={movie.title}
                   fill
-                  className="object-cover rounded group-hover:opacity-80 transition-opacity"
+                  className="object-cover transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:scale-[1.05]"
                   loading={index < 3 ? "eager" : "lazy"}
                 />
               </div>
-              <div className="flex-1 min-w-0">
-                <h3 className="font-semibold text-sm text-white group-hover:text-blue-400 transition-colors">
+              <div className="min-w-0 flex-1 py-0.5">
+                <h3 className="line-clamp-2 text-[0.9375rem] font-medium leading-snug text-fg transition-colors group-hover:text-accent">
                   {movie.title}
                 </h3>
-                <p className="text-gray-400 text-xs mb-1">
+                <p className="tabular mt-0.5 text-[0.8125rem] text-fg-subtle">
                   {releaseYear(movie.release_date) ?? t("N/A", "neuvedeno")}
                 </p>
                 {movie.overview && (
-                  <p className="text-gray-300 text-xs line-clamp-3 leading-relaxed">
+                  <p className="mt-1.5 line-clamp-2 text-[0.8125rem] leading-relaxed text-fg-muted">
                     {movie.overview}
                   </p>
                 )}
@@ -80,7 +80,7 @@ function SimilarMoviesContent({ similar, title, allHref }: SimilarMoviesProps) {
         <Link
           href={allHref}
           prefetch={false}
-          className="inline-block mt-6 text-blue-400 hover:text-blue-300 transition-colors"
+          className="mt-6 inline-flex min-h-10 items-center rounded-full text-[0.9375rem] font-semibold text-accent transition-colors hover:text-accent-strong"
         >
           {t(`See all movies like ${title} →`, `Všechny filmy jako ${title} →`)}
         </Link>

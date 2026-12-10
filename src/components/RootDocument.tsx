@@ -5,6 +5,7 @@ import { WatchedProvider } from "@/contexts/WatchedContext";
 import { EpisodeProgressProvider } from "@/contexts/EpisodeProgressContext";
 import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
+import { MobileTabBar } from "@/components/MobileTabBar";
 import { ToastContainer } from "@/components/Toast";
 import { ServiceWorkerRegistrar } from "@/components/ServiceWorkerRegistrar";
 import { LocaleProvider, PathLocaleProvider } from "@/i18n/LocaleProvider";
@@ -149,7 +150,7 @@ export function RootDocument({
         {/* Skip to main content link for keyboard users */}
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 bg-blue-600 text-white px-4 py-2 rounded-md z-[60] focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+          className="btn btn-primary sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:h-11 focus:px-5"
         >
           {t(locale, "Skip to main content", "Přeskočit na obsah")}
         </a>
@@ -159,12 +160,13 @@ export function RootDocument({
           <WatchlistProvider>
             <WatchedProvider>
               <EpisodeProgressProvider>
-                <div className="font-sans min-h-screen bg-black text-white">
+                <div className="relative flex min-h-dvh flex-col bg-canvas font-sans text-fg pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
                   <Navigation />
-                  <div className="pt-16">
+                  <div className="flex-1 pt-16">
                     <main id="main-content">{children}</main>
                   </div>
                   <Footer locale={locale} />
+                  <MobileTabBar />
                   <ToastContainer />
                   <ServiceWorkerRegistrar />
                 </div>

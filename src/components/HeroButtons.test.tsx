@@ -21,6 +21,7 @@ vi.mock("@/hooks/useVideoOverlay", () => ({
   }),
 }));
 vi.mock("./VideoOverlay", () => ({ VideoOverlay: () => null }));
+vi.mock("./WatchlistButton", () => ({ WatchlistButton: () => null }));
 vi.mock("next/link", () => ({
   default: (props: React.ComponentProps<"a"> & { prefetch?: boolean }) => {
     const attrs = { ...props };

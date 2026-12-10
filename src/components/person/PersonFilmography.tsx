@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "@/i18n/Link";
-import { Star, Tv, Film, ChevronDown } from "lucide-react";
+import { Tv, Film, ChevronDown } from "lucide-react";
+import { StarIcon } from "@/components/icons";
 import { getImageUrl } from "@/lib/tmdb-image";
 import { releaseYear } from "@/lib/dates";
 import { createSlug } from "@/lib/utils";
@@ -29,6 +30,19 @@ function getYear(date: string | null | undefined): number {
 }
 
 const INITIAL_SHOW = 10;
+
+// One look for every credit row, films and series alike. The focus outline is
+// drawn inside the row: the panel around the rows clips anything outside it.
+const ROW_CLASS =
+  "group flex items-center gap-3 px-3 py-2.5 transition-colors duration-200 hover:bg-white/[0.03] focus-visible:-outline-offset-2 sm:gap-4 sm:px-4";
+const YEAR_CLASS = "tabular w-12 shrink-0 text-sm text-fg-subtle";
+const THUMB_CLASS =
+  "relative h-15 w-10 shrink-0 overflow-hidden rounded-md bg-surface-2 ring-1 ring-white/[0.06]";
+const TITLE_CLASS =
+  "truncate text-[0.9375rem] font-medium leading-snug text-fg transition-colors group-hover:text-accent";
+const ROLE_CLASS = "mt-0.5 truncate text-[0.8125rem] text-fg-subtle";
+const RATING_CLASS =
+  "tabular flex shrink-0 items-center gap-1 text-[0.8125rem] font-semibold text-fg-muted";
 
 const MOVIES: PluralForms = {
   en: ["movie", "movies"],
@@ -98,12 +112,12 @@ export function PersonFilmography({
   return (
     <section>
       {/* Header row: media filters and sort */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-        <h2 className="text-xl font-bold">{t("Filmography", "Filmografie")}</h2>
-        <div className="flex items-center gap-2 flex-wrap">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-4 sm:mb-6">
+        <h2 className="section-title">{t("Filmography", "Filmografie")}</h2>
+        <div className="flex flex-wrap items-center gap-2">
           {/* Media filter buttons */}
           <div
-            className="flex rounded-lg overflow-hidden border border-gray-700 text-sm"
+            className="inline-flex rounded-full bg-white/[0.05] p-1 ring-1 ring-inset ring-line"
             role="group"
             aria-label={t("Filter filmography by media type", "Filtrovat filmografii podle typu")}
           >
@@ -119,10 +133,10 @@ export function PersonFilmography({
                 type="button"
                 aria-pressed={tab === option.key}
                 onClick={() => setTab(option.key)}
-                className={`px-3 py-1.5 transition-colors ${
+                className={`tabular h-9 rounded-full px-3.5 text-sm font-medium transition-[background-color,color,box-shadow] duration-200 sm:px-4 ${
                   tab === option.key
-                    ? "bg-blue-600 text-white"
-                    : "bg-gray-800 text-gray-300 hover:bg-gray-700"
+                    ? "bg-surface-3 text-fg shadow-[0_1px_2px_rgb(0_0_0/0.4),inset_0_1px_0_rgb(255_255_255/0.06)]"
+                    : "text-fg-muted hover:text-fg"
                 }`}
               >
                 {option.label}
@@ -134,7 +148,7 @@ export function PersonFilmography({
             aria-label={t("Sort filmography", "Řadit filmografii")}
             value={sort}
             onChange={(e) => setSort(e.target.value as SortKey)}
-            className="bg-gray-800 border border-gray-700 text-gray-300 text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:border-blue-500"
+            className="field h-11 w-auto rounded-full pl-4 text-sm font-medium"
           >
             <option value="year">{t("By Year", "Podle roku")}</option>
             <option value="rating">{t("By Rating", "Podle hodnocení")}</option>
@@ -147,13 +161,13 @@ export function PersonFilmography({
 
       {/* Movies list */}
       {showMovies && movies.length > 0 && (
-        <div className="mb-8">
+        <div className={showTV && tvShows.length > 0 ? "mb-10" : undefined}>
           {tab === "all" && (
-            <h3 className="flex items-center gap-2 text-base font-semibold text-gray-300 mb-3">
-              <Film className="w-4 h-4" /> {t("Movies", "Filmy")}
+            <h3 className="mb-3 flex items-center gap-2 text-lg font-semibold text-fg">
+              <Film className="size-[18px] text-fg-subtle" aria-hidden="true" /> {t("Movies", "Filmy")}
             </h3>
           )}
-          <div className="space-y-2">
+          <div className="panel divide-y divide-line overflow-hidden">
             {visibleMovies.map((movie) => {
               const year = getYear(movie.release_date);
               const isCurrent = year === currentYear;
@@ -165,11 +179,25 @@ export function PersonFilmography({
                   key={movie.id}
                   href={movieHref(createSlug(movie.title, movie.id))}
                   prefetch={false}
-                  className="group flex items-center gap-3 p-2 rounded-lg hover:bg-gray-800 transition-colors"
+                  className={ROW_CLASS}
                 >
+                  {/* Year */}
+                  <span className={YEAR_CLASS}>
+                    {isUpcoming ? (
+                      <span className="tag bg-info-soft text-info">
+                        {t("Soon", "Brzy")}
+                      </span>
+                    ) : isCurrent ? (
+                      <span className="font-semibold text-fg">
+                        {year}
+                      </span>
+                    ) : (
+                      year || "—"
+                    )}
+                  </span>
                   {/* Poster thumbnail – 40px wide, so w92 covers it at 2x.
                       A long filmography is a hundred of these. */}
-                  <div className="relative w-10 h-15 shrink-0 overflow-hidden rounded">
+                  <div className={THUMB_CLASS}>
                     <Image
                       src={getImageUrl(movie.poster_path, "w92")}
                       alt={movie.title}
@@ -178,35 +206,21 @@ export function PersonFilmography({
                       loading="lazy"
                     />
                   </div>
-                  {/* Year */}
-                  <span className="w-12 shrink-0 text-sm text-gray-500 text-right">
-                    {isUpcoming ? (
-                      <span className="text-blue-400 text-xs font-medium">
-                        {t("Soon", "Brzy")}
-                      </span>
-                    ) : isCurrent ? (
-                      <span className="text-green-400 text-xs font-medium">
-                        {year}
-                      </span>
-                    ) : (
-                      year || "—"
-                    )}
-                  </span>
                   {/* Title + character */}
-                  <div className="flex-1 min-w-0">
-                    <p className="text-white text-sm font-medium group-hover:text-blue-400 transition-colors leading-tight truncate">
+                  <div className="min-w-0 flex-1">
+                    <p className={TITLE_CLASS}>
                       {movie.title}
                     </p>
                     {roleLabel && (
-                      <p className="text-gray-500 text-xs truncate">
+                      <p className={ROLE_CLASS}>
                         {roleLabel}
                       </p>
                     )}
                   </div>
                   {/* Rating */}
                   {movie.vote_average > 0 && (
-                    <span className="flex items-center gap-1 text-xs text-yellow-400 shrink-0">
-                      <Star className="w-3 h-3 fill-yellow-400" />
+                    <span className={RATING_CLASS}>
+                      <StarIcon className="size-3.5 fill-accent text-accent" aria-hidden="true" />
                       {formatRating(movie.vote_average, locale)}
                     </span>
                   )}
@@ -216,11 +230,13 @@ export function PersonFilmography({
           </div>
           {movies.length > INITIAL_SHOW && (
             <button
+              type="button"
               onClick={() => setShowAllMovies(!showAllMovies)}
-              className="mt-3 flex items-center gap-1 text-blue-400 hover:text-blue-300 text-sm transition-colors"
+              className="btn btn-secondary btn-sm mt-4"
             >
               <ChevronDown
-                className={`w-4 h-4 transition-transform ${showAllMovies ? "rotate-180" : ""}`}
+                className={`size-4 transition-transform duration-300 ${showAllMovies ? "rotate-180" : ""}`}
+                aria-hidden="true"
               />
               {showAllMovies
                 ? t("Show fewer movies", "Zobrazit méně filmů")
@@ -239,11 +255,11 @@ export function PersonFilmography({
       {showTV && tvShows.length > 0 && (
         <div>
           {tab === "all" && (
-            <h3 className="flex items-center gap-2 text-base font-semibold text-gray-300 mb-3">
-              <Tv className="w-4 h-4" /> {t("TV Shows", "Seriály")}
+            <h3 className="mb-3 flex items-center gap-2 text-lg font-semibold text-fg">
+              <Tv className="size-[18px] text-fg-subtle" aria-hidden="true" /> {t("TV Shows", "Seriály")}
             </h3>
           )}
-          <div className="space-y-2">
+          <div className="panel divide-y divide-line overflow-hidden">
             {visibleTV.map((show) => {
               const year = getYear(show.first_air_date);
               const isCurrent = year === currentYear;
@@ -253,10 +269,20 @@ export function PersonFilmography({
                   key={show.id}
                   href={tvHref(createSlug(show.name, show.id))}
                   prefetch={false}
-                  className="group flex items-center gap-3 p-2 rounded-lg hover:bg-gray-800 transition-colors"
+                  className={ROW_CLASS}
                 >
+                  {/* Year */}
+                  <span className={YEAR_CLASS}>
+                    {isCurrent ? (
+                      <span className="font-semibold text-fg">
+                        {year}
+                      </span>
+                    ) : (
+                      year || "—"
+                    )}
+                  </span>
                   {/* Poster thumbnail */}
-                  <div className="relative w-10 h-15 shrink-0 overflow-hidden rounded">
+                  <div className={THUMB_CLASS}>
                     <Image
                       src={getImageUrl(show.poster_path, "w92")}
                       alt={show.name}
@@ -265,22 +291,12 @@ export function PersonFilmography({
                       loading="lazy"
                     />
                   </div>
-                  {/* Year */}
-                  <span className="w-12 shrink-0 text-sm text-gray-500 text-right">
-                    {isCurrent ? (
-                      <span className="text-green-400 text-xs font-medium">
-                        {year}
-                      </span>
-                    ) : (
-                      year || "—"
-                    )}
-                  </span>
                   {/* Title + character + episodes */}
-                  <div className="flex-1 min-w-0">
-                    <p className="text-white text-sm font-medium group-hover:text-blue-400 transition-colors leading-tight truncate">
+                  <div className="min-w-0 flex-1">
+                    <p className={TITLE_CLASS}>
                       {show.name}
                     </p>
-                    <p className="text-gray-500 text-xs truncate">
+                    <p className={ROLE_CLASS}>
                       {roleLabel}
                       {roleLabel && show.episode_count ? " · " : ""}
                       {show.episode_count
@@ -292,8 +308,8 @@ export function PersonFilmography({
                   </div>
                   {/* Rating */}
                   {show.vote_average > 0 && (
-                    <span className="flex items-center gap-1 text-xs text-yellow-400 shrink-0">
-                      <Star className="w-3 h-3 fill-yellow-400" />
+                    <span className={RATING_CLASS}>
+                      <StarIcon className="size-3.5 fill-accent text-accent" aria-hidden="true" />
                       {formatRating(show.vote_average, locale)}
                     </span>
                   )}
@@ -303,11 +319,13 @@ export function PersonFilmography({
           </div>
           {tvShows.length > INITIAL_SHOW && (
             <button
+              type="button"
               onClick={() => setShowAllTV(!showAllTV)}
-              className="mt-3 flex items-center gap-1 text-blue-400 hover:text-blue-300 text-sm transition-colors"
+              className="btn btn-secondary btn-sm mt-4"
             >
               <ChevronDown
-                className={`w-4 h-4 transition-transform ${showAllTV ? "rotate-180" : ""}`}
+                className={`size-4 transition-transform duration-300 ${showAllTV ? "rotate-180" : ""}`}
+                aria-hidden="true"
               />
               {showAllTV
                 ? t("Show fewer TV shows", "Zobrazit méně seriálů")
@@ -323,7 +341,7 @@ export function PersonFilmography({
       )}
 
       {movies.length === 0 && tvShows.length === 0 && (
-        <p className="text-gray-400 py-8 text-center">
+        <p className="rounded-2xl border border-dashed border-line px-6 py-12 text-center text-fg-subtle">
           {t("No credits available.", "Filmografie zatím není k dispozici.")}
         </p>
       )}

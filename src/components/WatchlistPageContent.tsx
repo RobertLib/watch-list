@@ -26,19 +26,24 @@ import { useRatings } from "@/hooks/useRatings";
 import { useSettingsKey } from "@/hooks/useSettings";
 import { getWatchlistAvailabilityFor } from "@/lib/api";
 import {
+  ArrowRight,
   Trash2,
   Star,
-  Heart,
+  Bookmark,
   Eye,
   CalendarDays,
   Dices,
+  Film,
   Swords,
   ListPlus,
   Users,
   BarChart3,
   ChevronDown,
+  SearchX,
+  Tv,
   type LucideIcon,
 } from "lucide-react";
+import { StarIcon } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { getImageUrl } from "@/lib/tmdb-image";
 import {
@@ -82,6 +87,19 @@ const UNCHECKED_TITLES: PluralForms = {
   en: ["saved title", "saved titles"],
   cs: ["uložený titul", "uložené tituly", "uložených titulů"],
 };
+// The stat pills under the heading.
+const FILMS: PluralForms = {
+  en: ["film", "films"],
+  cs: ["film", "filmy", "filmů"],
+};
+const SERIES: PluralForms = {
+  en: ["series", "series"],
+  cs: ["seriál", "seriály", "seriálů"],
+};
+const RATED: PluralForms = {
+  en: ["rated", "rated"],
+  cs: ["ohodnocený", "ohodnocené", "ohodnocených"],
+};
 const HIDDEN_TITLES: PluralForms = {
   en: ["more title not shown", "more titles not shown"],
   cs: [
@@ -104,13 +122,20 @@ function ToolLink({
     <Link
       href={href}
       prefetch={false}
-      className="inline-flex items-center gap-2 shrink-0 px-3.5 py-2 rounded-full bg-white/5 hover:bg-white/10 text-sm text-gray-300 hover:text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+      className="chip group h-10 shrink-0 px-4"
     >
-      <Icon className="w-4 h-4" aria-hidden="true" />
+      <Icon
+        className="size-4 text-fg-subtle transition-colors group-hover:text-accent"
+        aria-hidden="true"
+      />
       {label}
     </Link>
   );
 }
+
+/** One of the small counters under the heading. */
+const STAT_PILL =
+  "inline-flex h-8 items-center gap-1.5 rounded-full bg-white/[0.05] px-3 text-sm ring-1 ring-inset ring-line";
 
 // The open tab lives in the URL fragment, which makes it linkable from
 // elsewhere in the app and keeps the page statically rendered – unlike a search
@@ -460,9 +485,10 @@ export function WatchlistPageContent() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="page-container pb-16 pt-10 sm:pt-14">
         <h1 className="sr-only">{t("My Watchlist", "Můj seznam")}</h1>
-        <LoadingSpinner />
+        <LoadingSpinner className="sr-only" />
+        <WatchlistSkeleton />
       </div>
     );
   }
@@ -470,28 +496,29 @@ export function WatchlistPageContent() {
   // Nothing saved anywhere yet – the tabs would have nothing to switch between.
   if (watchlist.length === 0 && watched.length === 0) {
     return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="text-center py-16">
-          <div className="mb-8">
-            <div className="w-24 h-24 mx-auto mb-4 rounded-full bg-gray-800 flex items-center justify-center">
-              <Star className="w-12 h-12 text-gray-600" />
+      <div className="page-container pb-16 pt-10 sm:pt-14">
+        <div className="relative mx-auto flex max-w-2xl animate-fade-up flex-col items-center py-16 text-center sm:py-24">
+          {/* A quiet stack of empty poster frames: the shape the page takes
+              once something is saved. */}
+          <div className="relative mb-9 h-28 w-40" aria-hidden="true">
+            <div className="absolute left-2 top-3 h-24 w-16 -rotate-12 rounded-xl bg-surface-2 ring-1 ring-inset ring-line" />
+            <div className="absolute right-2 top-3 h-24 w-16 rotate-12 rounded-xl bg-surface-2 ring-1 ring-inset ring-line" />
+            <div className="absolute left-1/2 top-0 grid h-28 w-[4.5rem] -translate-x-1/2 place-items-center rounded-xl bg-surface-3 shadow-[var(--shadow-card)] ring-1 ring-inset ring-line-strong">
+              <Bookmark className="size-7 text-accent" />
             </div>
-            <h1 className="text-3xl font-bold mb-4">
-              {t("Your Watchlist is Empty", "Váš seznam je prázdný")}
-            </h1>
-            <p className="text-gray-400 text-lg max-w-md mx-auto">
-              {t(
-                "Start adding movies and TV shows you want to watch by clicking the heart icon on any media card, and use the eye icon to remember what you have already seen.",
-                "Filmy a seriály, které chcete vidět, si přidáte ikonou srdce na kterékoli kartě. Ikonou oka si zase poznamenáte, co už jste viděli.",
-              )}
-            </p>
           </div>
-          <Link
-            href="/"
-            prefetch={false}
-            className="inline-flex items-center px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-lg font-semibold transition-colors"
-          >
+          <h1 className="heading-display text-4xl text-fg sm:text-5xl">
+            {t("Your Watchlist is Empty", "Váš seznam je prázdný")}
+          </h1>
+          <p className="mt-4 max-w-md text-base leading-relaxed text-fg-muted sm:text-lg">
+            {t(
+              "Start adding movies and TV shows you want to watch by clicking the bookmark icon on any media card, and use the eye icon to remember what you have already seen.",
+              "Filmy a seriály, které chcete vidět, si přidáte ikonou záložky na kterékoli kartě. Ikonou oka si zase poznamenáte, co už jste viděli.",
+            )}
+          </p>
+          <Link href="/" prefetch={false} className="btn btn-primary btn-lg mt-8">
             {t("Discover Content", "Procházet filmy a seriály")}
+            <ArrowRight className="size-[18px]" aria-hidden="true" />
           </Link>
         </div>
       </div>
@@ -600,11 +627,14 @@ export function WatchlistPageContent() {
         ))}
       </div>
     ) : (
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-4">
+      // Columns from the room the grid has, like `MediaGrid`: two on a phone,
+      // up to six or seven on a wide screen. Each card brings its own 2:3
+      // poster and the caption under it, so the cell is only given a width.
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,8rem),1fr))] gap-x-3 gap-y-7 sm:grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] sm:gap-x-5 sm:gap-y-9 lg:grid-cols-[repeat(auto-fill,minmax(min(100%,11.5rem),1fr))]">
         {sectionItems.map((item) => (
           <div
             key={itemKey(item.id, item.mediaType)}
-            className="relative group aspect-2/3"
+            className="group/item relative min-w-0"
           >
             <MediaCard
               item={toMediaItem(item)}
@@ -612,25 +642,28 @@ export function WatchlistPageContent() {
               fluid
               showOverlay={true}
               forceShowOverlay={false}
-              className="w-full h-full"
             />
             {/* Added over the card rather than inside `MediaCard`: this score is
                 the visitor's own and belongs to their lists, not to every grid on
-                the site. */}
+                the site. A layer the size of the poster – not of the cell, which
+                also holds the caption – pins it to the poster's corner, and it
+                steps aside while the card's hover details use that corner. */}
             {item.myRating !== null && (
-              <span
-                className="pointer-events-none absolute bottom-2 left-2 z-10 inline-flex items-center gap-1 rounded-md bg-black/80 px-1.5 py-0.5 text-xs font-semibold text-yellow-400"
-                title={t(
-                  `You rated this ${item.myRating}/10`,
-                  `Vaše hodnocení: ${item.myRating}/10`,
-                )}
-              >
-                <Star className="w-3 h-3 fill-current" aria-hidden="true" />
-                {item.myRating}
-                <span className="sr-only">
-                  {t("out of 10, your rating", "z 10, vaše hodnocení")}
+              <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[2/3]">
+                <span
+                  className="glass absolute bottom-2 left-2 z-10 inline-flex h-6 items-center gap-1 rounded-full border-accent/40 px-2 text-xs font-semibold text-accent transition-opacity duration-300 group-focus-within/item:opacity-0 group-hover/item:opacity-0"
+                  title={t(
+                    `You rated this ${item.myRating}/10`,
+                    `Vaše hodnocení: ${item.myRating}/10`,
+                  )}
+                >
+                  <StarIcon className="size-3 fill-accent text-accent" aria-hidden="true" />
+                  <span className="tabular">{item.myRating}</span>
+                  <span className="sr-only">
+                    {t("out of 10, your rating", "z 10, vaše hodnocení")}
+                  </span>
                 </span>
-              </span>
+              </div>
             )}
           </div>
         ))}
@@ -638,39 +671,77 @@ export function WatchlistPageContent() {
     );
 
   const hasItemsOnTab = allItems.length > 0;
+  const ratedOnTab = allItems.filter((item) => item.myRating !== null).length;
+  const CountIcon = tab === "watched" ? Eye : Bookmark;
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="flex flex-col items-start gap-4 mb-6 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold mb-2">
+    <div className="page-container pb-16 pt-10 sm:pb-20 sm:pt-14">
+      <header className="mb-8 flex flex-col gap-6 sm:mb-10 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0 animate-fade-up">
+          <p className="eyebrow mb-3">{t("Your library", "Vaše knihovna")}</p>
+          <h1 className="heading-display text-5xl text-fg sm:text-6xl">
             {t("My Watchlist", "Můj seznam")}
           </h1>
-          <p className="text-gray-400">
-            {locale === "cs"
-              ? formatCount(
-                  tab === "watched" ? watched.length : watchlist.length,
-                  locale,
-                  tab === "watched" ? WATCHED_TITLES : TITLES_TO_WATCH,
-                )
-              : tab === "watched"
-                ? `${watched.length} ${
-                    watched.length === 1 ? "title" : "titles"
-                  } you already saw`
-                : `${watchlist.length} ${
-                    watchlist.length === 1 ? "item" : "items"
-                  } to watch`}
-          </p>
+
+          {/* At a glance: how much is on this tab, of what kind, and how much
+              of it already carries a score of the visitor's own. */}
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <p className={cn(STAT_PILL, "tabular font-medium text-fg")}>
+              <CountIcon
+                className={cn(
+                  "size-3.5",
+                  tab === "watched" ? "text-success" : "text-accent",
+                )}
+                aria-hidden="true"
+              />
+              {locale === "cs"
+                ? formatCount(
+                    tab === "watched" ? watched.length : watchlist.length,
+                    locale,
+                    tab === "watched" ? WATCHED_TITLES : TITLES_TO_WATCH,
+                  )
+                : tab === "watched"
+                  ? `${watched.length} ${
+                      watched.length === 1 ? "title" : "titles"
+                    } you already saw`
+                  : `${watchlist.length} ${
+                      watchlist.length === 1 ? "item" : "items"
+                    } to watch`}
+            </p>
+            {hasItemsOnTab && (
+              <span className={cn(STAT_PILL, "text-fg-muted")}>
+                <Film className="size-3.5 text-fg-subtle" aria-hidden="true" />
+                <span className="tabular">
+                  {formatCount(counts.movie, locale, FILMS)}
+                </span>
+                <span className="text-fg-subtle" aria-hidden="true">
+                  ·
+                </span>
+                <Tv className="size-3.5 text-fg-subtle" aria-hidden="true" />
+                <span className="tabular">
+                  {formatCount(counts.tv, locale, SERIES)}
+                </span>
+              </span>
+            )}
+            {ratedOnTab > 0 && (
+              <span className={cn(STAT_PILL, "text-fg-muted")}>
+                <StarIcon className="size-3.5 fill-accent text-accent" aria-hidden="true" />
+                <span className="tabular">
+                  {formatCount(ratedOnTab, locale, RATED)}
+                </span>
+              </span>
+            )}
+          </div>
         </div>
 
         {hasItemsOnTab && (
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             <Link
               href="/calendar"
               prefetch={false}
-              className="hidden sm:flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg font-semibold transition-colors shrink-0"
+              className="btn btn-secondary btn-sm hidden sm:inline-flex"
             >
-              <CalendarDays className="w-4 h-4" aria-hidden="true" />
+              <CalendarDays className="size-4" aria-hidden="true" />
               {t("Calendar", "Kalendář")}
             </Link>
             <ShareListButton
@@ -689,14 +760,14 @@ export function WatchlistPageContent() {
               // Not native `disabled`, which blurs the focused button in
               // browsers; `handleClearAll` already refuses a second clear.
               aria-disabled={isClearing}
-              className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 aria-disabled:opacity-50 aria-disabled:cursor-wait rounded-lg font-semibold transition-colors shrink-0"
+              className="btn btn-ghost btn-sm text-fg-subtle hover:bg-danger-soft hover:text-danger aria-disabled:cursor-wait"
             >
-              <Trash2 className="w-4 h-4" />
+              <Trash2 className="size-4" aria-hidden="true" />
               {t("Clear All", "Vymazat vše")}
             </button>
           </div>
         )}
-      </div>
+      </header>
 
       {/* Everything that can be done *with* a watchlist, rather than to it.
           These pages were otherwise reachable only from the footer, which is
@@ -704,7 +775,9 @@ export function WatchlistPageContent() {
       {hasItemsOnTab && (
         <nav
           aria-label={t("Watchlist tools", "Nástroje seznamu")}
-          className="flex gap-2 overflow-x-auto pb-1 mb-6"
+          // A row that scrolls sideways on a phone and bleeds to the screen's
+          // edge there, like the carousels; on a wider screen it simply wraps.
+          className="-mx-4 mb-8 flex gap-2 overflow-x-auto px-4 py-1 scrollbar-hide sm:mx-0 sm:mb-10 sm:flex-wrap sm:overflow-visible sm:px-0"
         >
           <ToolLink
             href="/tonight"
@@ -742,27 +815,27 @@ export function WatchlistPageContent() {
       <div
         role="tablist"
         aria-label={t("Watchlist sections", "Části seznamu")}
-        className="flex items-center gap-1 border-b border-gray-800 mb-8"
+        className="mb-8 flex items-center gap-7 border-b border-line sm:mb-10"
         onKeyDown={handleTabListKeyDown}
       >
         <TabButton
           tab="to-watch"
           activeTab={tab}
           onSelect={selectTab}
-          icon={<Heart className="w-4 h-4" aria-hidden="true" />}
+          icon={<Bookmark className="size-[18px]" aria-hidden="true" />}
           label={t("To Watch", "Ke zhlédnutí")}
           count={watchlist.length}
-          // The same red the watchlist carries in the navigation counter
-          countClassName="bg-red-600"
+          // The accent the watchlist carries in the navigation counter
+          countClassName="bg-accent-soft text-accent"
         />
         <TabButton
           tab="watched"
           activeTab={tab}
           onSelect={selectTab}
-          icon={<Eye className="w-4 h-4" aria-hidden="true" />}
+          icon={<Eye className="size-[18px]" aria-hidden="true" />}
           label={t("Watched", "Zhlédnuto")}
           count={watched.length}
-          countClassName="bg-green-600"
+          countClassName="bg-success-soft text-success"
         />
       </div>
 
@@ -788,28 +861,34 @@ export function WatchlistPageContent() {
             {wantsAvailability && (
               <>
                 {isAvailabilityPending ? (
-                  <p role="status" className="text-sm text-gray-400 mb-6">
+                  <p role="status" className="mb-6 flex items-center gap-2.5 text-sm text-fg-muted">
+                    <span
+                      className="size-3.5 shrink-0 animate-spin rounded-full border-2 border-fg/15 border-t-accent"
+                      aria-hidden="true"
+                    />
                     {t(
                       "Checking streaming availability…",
                       "Ověřujeme dostupnost na streamovacích službách…",
                     )}
                   </p>
                 ) : availability.failedKeys.length > 0 && (
-                  <LoadFailureNotice
-                    title={t(
-                      "Could not check streaming availability",
-                      "Dostupnost na streamovacích službách se nepodařilo ověřit",
-                    )}
-                    description={t(
-                      `Availability could not be checked for ${availability.failedKeys.length} saved ${availability.failedKeys.length === 1 ? "title" : "titles"}. Try again to check them.${availability.checked > 0 ? " Confirmed results are still shown below." : ""}`,
-                      `U ${formatCount(availability.failedKeys.length, locale, FAILED_TITLES)} se dostupnost nepodařilo ověřit. Zkuste to znovu.${availability.checked > 0 ? " Výsledky, které se ověřit podařilo, zůstávají zobrazené níže." : ""}`,
-                    )}
-                    onRetry={retryAvailability}
-                    compact
-                  />
+                  <div className="panel mb-8">
+                    <LoadFailureNotice
+                      title={t(
+                        "Could not check streaming availability",
+                        "Dostupnost na streamovacích službách se nepodařilo ověřit",
+                      )}
+                      description={t(
+                        `Availability could not be checked for ${availability.failedKeys.length} saved ${availability.failedKeys.length === 1 ? "title" : "titles"}. Try again to check them.${availability.checked > 0 ? " Confirmed results are still shown below." : ""}`,
+                        `U ${formatCount(availability.failedKeys.length, locale, FAILED_TITLES)} se dostupnost nepodařilo ověřit. Zkuste to znovu.${availability.checked > 0 ? " Výsledky, které se ověřit podařilo, zůstávají zobrazené níže." : ""}`,
+                      )}
+                      onRetry={retryAvailability}
+                      compact
+                    />
+                  </div>
                 )}
                 {!isAvailabilityPending && uncheckedAvailabilityCount > 0 && (
-                  <p className="text-sm text-gray-500 mb-6" role="note">
+                  <p className="mb-6 text-sm text-fg-subtle" role="note">
                     {locale === "cs" ? (
                       <>
                         Zbývá ověřit ještě{" "}
@@ -828,23 +907,32 @@ export function WatchlistPageContent() {
             )}
 
             {visibleItems.length === 0 ? (
-              <p className="text-gray-400 py-12 text-center">
-                {t(
-                  "Nothing here matches those filters.",
-                  "Těmto filtrům tu nic neodpovídá.",
-                )}
-              </p>
+              <div className="flex flex-col items-center py-16 text-center">
+                <div className="mb-5 grid size-14 place-items-center rounded-2xl bg-surface-2 text-fg-subtle">
+                  <SearchX className="size-6" aria-hidden="true" />
+                </div>
+                <p className="max-w-sm text-fg-muted">
+                  {t(
+                    "Nothing here matches those filters.",
+                    "Těmto filtrům tu nic neodpovídá.",
+                  )}
+                </p>
+              </div>
             ) : (
               <>
                 {groups ? (
-                  <div className="space-y-12">
+                  <div className="space-y-14 sm:space-y-16">
                     {groups.map((group) => (
                       <section key={group.id}>
-                        <div className="mb-4">
-                          <h2 className="text-xl font-semibold flex items-center gap-2 flex-wrap">
+                        <div className="mb-5 sm:mb-6">
+                          <h2 className="section-title flex flex-wrap items-center gap-x-3 gap-y-2">
                             {group.label}
-                            <span className="text-gray-400 font-normal text-base">
-                              ({group.items.length})
+                            {/* Reads "(12)" to a screen reader, as it always
+                                did; on screen the count is a pill. */}
+                            <span className="tag h-6 px-2 font-sans text-xs tabular text-fg-muted">
+                              <span className="sr-only">(</span>
+                              {group.items.length}
+                              <span className="sr-only">)</span>
                             </span>
                             {group.id === "mine" && (
                               <ProviderLogos
@@ -854,7 +942,7 @@ export function WatchlistPageContent() {
                             )}
                           </h2>
                           {group.hint && (
-                            <p className="text-sm text-gray-500 mt-1">
+                            <p className="mt-1.5 text-sm text-fg-subtle">
                               {group.hint}
                             </p>
                           )}
@@ -917,7 +1005,7 @@ function ProviderLogos({
       {logos.slice(0, 6).map(([id, provider]) => (
         <span
           key={id}
-          className="relative w-6 h-6 rounded overflow-hidden bg-gray-800"
+          className="relative size-7 overflow-hidden rounded-lg bg-surface-2 ring-1 ring-inset ring-line"
           title={provider.name}
         >
           <Image
@@ -963,17 +1051,17 @@ function TabButton({
       tabIndex={isActive ? 0 : -1}
       onClick={() => onSelect(tab)}
       className={cn(
-        "flex items-center gap-2 px-4 py-3 -mb-px border-b-2 font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-t-md",
+        "-mb-px flex h-12 items-center gap-2 border-b-2 text-[0.9375rem] font-semibold transition-colors focus-visible:outline-offset-[-2px]",
         isActive
-          ? "border-blue-500 text-white"
-          : "border-transparent text-gray-400 hover:text-white",
+          ? "border-accent text-fg"
+          : "border-transparent text-fg-subtle hover:border-line-strong hover:text-fg",
       )}
     >
       {icon}
       {label}
       <span
         className={cn(
-          "rounded-full px-2 py-0.5 text-xs text-white",
+          "tag tabular h-5 rounded-full px-1.5 text-[0.6875rem]",
           countClassName,
           // The active tab is already marked by its underline and brighter
           // label, so the idle badge only needs to recede.
@@ -1004,24 +1092,20 @@ function ShowMoreButton({
   const nextBatch = Math.min(hiddenCount, PAGE_SIZE);
 
   return (
-    <div className="flex flex-col items-center gap-2 mt-8 mb-12">
+    <div className="mt-12 flex flex-col items-center gap-3">
       <button
         type="button"
         onClick={onShowMore}
-        className={cn(
-          "inline-flex items-center gap-2 px-6 py-3 rounded-lg font-medium transition-all duration-200",
-          "bg-white/10 hover:bg-white/20 text-white",
-          "focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black",
-        )}
+        className="btn btn-secondary"
       >
-        <ChevronDown className="w-4 h-4" aria-hidden="true" />
+        <ChevronDown className="size-[18px]" aria-hidden="true" />
         {locale === "cs" ? (
           <>Zobrazit ještě {formatNumber(nextBatch, locale)}</>
         ) : (
           <>Show {nextBatch} more</>
         )}
       </button>
-      <p className="text-sm text-gray-500">
+      <p className="text-sm text-fg-subtle tabular">
         {locale === "cs" ? (
           formatCount(hiddenCount, locale, HIDDEN_TITLES)
         ) : (
@@ -1037,34 +1121,66 @@ function ShowMoreButton({
 function EmptyTab({ tab }: { tab: Tab }) {
   const t = useT();
   return (
-    <div className="text-center py-16">
-      <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gray-800 flex items-center justify-center">
+    <div className="flex flex-col items-center py-16 text-center sm:py-20">
+      <div className="mb-6 grid size-14 place-items-center rounded-2xl bg-surface-2 text-fg-subtle">
         {tab === "watched" ? (
-          <Eye className="w-8 h-8 text-gray-600" />
+          <Eye className="size-6" aria-hidden="true" />
         ) : (
-          <Heart className="w-8 h-8 text-gray-600" />
+          <Bookmark className="size-6" aria-hidden="true" />
         )}
       </div>
-      <p className="text-gray-400 max-w-md mx-auto">
+      <p className="max-w-md leading-relaxed text-fg-muted">
         {tab === "watched"
           ? t(
               "Nothing marked as watched yet. Use the eye icon on any poster to remember what you have seen – it leaves your watchlist and stops showing up in your recommendations.",
               "Zatím tu nic zhlédnutého není. Ikonou oka na kterémkoli plakátu si poznamenáte, co už jste viděli – titul tím zmizí ze seznamu a přestane se vám objevovat v doporučeních.",
             )
           : t(
-              "Nothing waiting to be watched. Add titles with the heart icon on any poster.",
-              "Na zhlédnutí tu nic nečeká. Tituly si přidáte ikonou srdce na kterémkoli plakátu.",
+              "Nothing waiting to be watched. Add titles with the bookmark icon on any poster.",
+              "Na zhlédnutí tu nic nečeká. Tituly si přidáte ikonou záložky na kterémkoli plakátu.",
             )}
       </p>
       {tab === "to-watch" && (
-        <Link
-          href="/"
-          prefetch={false}
-          className="mt-6 inline-flex items-center px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-lg font-semibold transition-colors"
-        >
+        <Link href="/" prefetch={false} className="btn btn-primary mt-7">
           {t("Discover Content", "Procházet filmy a seriály")}
+          <ArrowRight className="size-[18px]" aria-hidden="true" />
         </Link>
       )}
+    </div>
+  );
+}
+
+/**
+ * The page before the lists have been read from storage: the header, the tabs,
+ * the toolbar and a grid of posters, in the shapes that replace them.
+ */
+function WatchlistSkeleton() {
+  return (
+    <div aria-hidden="true">
+      <div className="skeleton h-3 w-24 rounded-full" />
+      <div className="skeleton mt-4 h-12 w-72 max-w-full rounded-2xl sm:h-14" />
+      <div className="mt-5 flex gap-2">
+        <div className="skeleton h-8 w-32 rounded-full" />
+        <div className="skeleton h-8 w-40 rounded-full" />
+      </div>
+      <div className="mt-10 flex gap-7 border-b border-line pb-3">
+        <div className="skeleton h-6 w-28 rounded-full" />
+        <div className="skeleton h-6 w-24 rounded-full" />
+      </div>
+      <div className="mt-8 flex flex-wrap gap-3">
+        <div className="skeleton h-11 w-full rounded-full sm:w-60" />
+        <div className="skeleton h-11 w-full rounded-[0.875rem] sm:w-72" />
+        <div className="skeleton h-11 w-48 rounded-[0.875rem]" />
+      </div>
+      <div className="mt-10 grid grid-cols-[repeat(auto-fill,minmax(min(100%,8rem),1fr))] gap-x-3 gap-y-7 sm:grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] sm:gap-x-5 sm:gap-y-9 lg:grid-cols-[repeat(auto-fill,minmax(min(100%,11.5rem),1fr))]">
+        {Array.from({ length: 12 }).map((_, i) => (
+          <div key={i}>
+            <div className="skeleton aspect-[2/3] rounded-xl" />
+            <div className="skeleton mt-3 h-3.5 w-4/5 rounded-full" />
+            <div className="skeleton mt-2 h-3 w-1/2 rounded-full" />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

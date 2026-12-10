@@ -24,21 +24,19 @@ function scoreLabel(
 ): { label: string; color: string } {
   const label = (en: string, cs: string) => translate(locale, en, cs);
   if (score >= 8.5)
-    return { label: label("Masterpiece", "Mistrovské dílo"), color: "text-emerald-400" };
-  if (score >= 7.5) return { label: label("Great", "Výborné"), color: "text-green-400" };
-  if (score >= 6.5) return { label: label("Good", "Dobré"), color: "text-lime-400" };
-  if (score >= 5.5) return { label: label("Average", "Průměrné"), color: "text-yellow-400" };
-  if (score >= 4.0) return { label: label("Mixed", "Rozporuplné"), color: "text-orange-400" };
-  return { label: label("Poor", "Slabé"), color: "text-red-400" };
-}
-
-function ringColor(score: number): string {
-  if (score >= 8.5) return "#34d399"; // emerald
-  if (score >= 7.5) return "#4ade80"; // green
-  if (score >= 6.5) return "#a3e635"; // lime
-  if (score >= 5.5) return "#facc15"; // yellow
-  if (score >= 4.0) return "#fb923c"; // orange
-  return "#f87171"; // red
+    return {
+      label: label("Masterpiece", "Mistrovské dílo"),
+      color: "bg-accent-soft text-accent",
+    };
+  if (score >= 7.5)
+    return { label: label("Great", "Výborné"), color: "bg-success-soft text-success" };
+  if (score >= 6.5)
+    return { label: label("Good", "Dobré"), color: "bg-success-soft text-success" };
+  if (score >= 5.5)
+    return { label: label("Average", "Průměrné"), color: "bg-white/[0.08] text-fg-muted" };
+  if (score >= 4.0)
+    return { label: label("Mixed", "Rozporuplné"), color: "bg-warning-soft text-warning" };
+  return { label: label("Poor", "Slabé"), color: "bg-danger-soft text-danger" };
 }
 
 // Build rating distribution buckets (1-10) from review ratings
@@ -73,14 +71,7 @@ export function MediaRatingPanel({
   const hasVotes = voteCount > 0;
   const { label, color } = hasVotes
     ? scoreLabel(score, locale)
-    : { label: t("Not rated", "Bez hodnocení"), color: "text-gray-400" };
-  const stroke = hasVotes ? ringColor(score) : "#374151";
-
-  // SVG ring params
-  const radius = 44;
-  const circumference = 2 * Math.PI * radius;
-  const fillPct = score / 10;
-  const dashOffset = circumference * (1 - fillPct);
+    : { label: t("Not rated", "Bez hodnocení"), color: "bg-white/[0.08] text-fg-subtle" };
 
   const distribution = buildDistribution(reviews);
   const hasDistribution = distribution.some((d) => d.count > 0);
@@ -96,106 +87,93 @@ export function MediaRatingPanel({
       : null;
 
   return (
-    <div className="bg-gray-800 rounded-lg p-5">
-      <h3 className="text-lg font-bold text-white mb-4">
-        {t("Rating", "Hodnocení")}
-      </h3>
-
-      {/* Score ring */}
-      <div className="flex items-center gap-5 mb-5">
-        <div className="relative shrink-0">
-          <svg width="110" height="110" className="-rotate-90">
-            {/* Track */}
-            <circle
-              cx="55"
-              cy="55"
-              r={radius}
-              fill="none"
-              stroke="#374151"
-              strokeWidth="8"
-            />
-            {/* Fill */}
-            <circle
-              cx="55"
-              cy="55"
-              r={radius}
-              fill="none"
-              stroke={stroke}
-              strokeWidth="8"
-              strokeLinecap="round"
-              strokeDasharray={circumference}
-              strokeDashoffset={dashOffset}
-            />
-          </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-2xl font-bold text-white leading-none">
-              {formatRating(score, locale)}
-            </span>
-            <span className="text-gray-400 text-xs mt-0.5">/10</span>
-          </div>
-        </div>
-
-        <div>
-          <p className={`text-lg font-bold ${color}`}>{label}</p>
-          <p className="text-gray-400 text-sm mt-1">
-            {locale === "cs"
-              ? formatCount(voteCount, locale, VOTES)
-              : `${formatNumber(voteCount, locale)} votes`}
-          </p>
-          {avgReviewRating !== null && (
-            <p className="text-gray-400 text-sm mt-1">
-              {t("User review avg.", "Průměr recenzí")}{" "}
-              <span className="text-white font-medium">
-                {formatRating(avgReviewRating, locale)}
-              </span>
-              <span className="text-gray-500 text-xs">
-                {" "}
-                (
-                {locale === "cs"
-                  ? formatCount(reviewsWithRating.length, locale, REVIEWS)
-                  : `${reviewsWithRating.length} reviews`}
-                )
-              </span>
-            </p>
-          )}
-        </div>
+    <div className="panel p-5">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-lg font-semibold text-fg">
+          {t("Rating", "Hodnocení")}
+        </h3>
+        <span className={`tag h-6 px-2.5 text-xs ${color}`}>{label}</span>
       </div>
 
-      {/* Score bar */}
+      {/* The score, large, with a ten-pip meter under it: a pip a point, the
+          last one filled as far as the decimal goes. */}
+      <div className="mt-4 flex items-end justify-between gap-3">
+        <p className="flex items-baseline gap-1.5 leading-none">
+          <span className="tabular font-display text-6xl tracking-tight text-fg">
+            {formatRating(score, locale)}
+          </span>
+          <span className="text-base text-fg-subtle">/10</span>
+        </p>
+        <p className="tabular mb-1 text-right text-sm text-fg-subtle">
+          {locale === "cs"
+            ? formatCount(voteCount, locale, VOTES)
+            : `${formatNumber(voteCount, locale)} votes`}
+        </p>
+      </div>
+      <div className="mt-4 flex gap-1" aria-hidden="true">
+        {Array.from({ length: 10 }, (_, i) => (
+          <span
+            key={i}
+            className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10"
+          >
+            <span
+              className="block h-full rounded-full bg-accent"
+              style={{
+                width: `${hasVotes ? Math.min(Math.max(score - i, 0), 1) * 100 : 0}%`,
+              }}
+            />
+          </span>
+        ))}
+      </div>
+
+      {avgReviewRating !== null && (
+        <p className="mt-5 border-t border-line pt-4 text-sm text-fg-muted">
+          {t("User review avg.", "Průměr recenzí")}{" "}
+          <span className="tabular font-semibold text-fg">
+            {formatRating(avgReviewRating, locale)}
+          </span>
+          <span className="text-xs text-fg-subtle">
+            {" "}
+            (
+            {locale === "cs"
+              ? formatCount(reviewsWithRating.length, locale, REVIEWS)
+              : `${reviewsWithRating.length} reviews`}
+            )
+          </span>
+        </p>
+      )}
 
       {/* Review rating distribution */}
       {hasDistribution && (
-        <div className="mt-4">
-          <p className="text-xs text-gray-400 mb-2 uppercase tracking-wider">
+        <div
+          className={
+            avgReviewRating !== null ? "mt-4" : "mt-5 border-t border-line pt-4"
+          }
+        >
+          <p className="mb-3 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-fg-subtle">
             {t("Review score distribution", "Rozložení hodnocení v recenzích")}
           </p>
-          <div className="flex items-end gap-0.5 h-12">
+          <div className="flex items-end gap-1">
             {distribution.map((d) => (
               <div
                 key={d.score}
-                className="flex-1 flex flex-col items-center gap-0.5"
+                className="flex flex-1 flex-col items-center gap-1.5"
                 title={
                   locale === "cs"
                     ? `Hodnocení ${d.score}: ${formatCount(d.count, locale, REVIEWS)}`
                     : `Score ${d.score}: ${d.count} review${d.count !== 1 ? "s" : ""}`
                 }
               >
-                <div
-                  className="w-full flex items-end"
-                  style={{ height: "36px" }}
-                >
+                <div className="flex h-10 w-full items-end overflow-hidden rounded-[3px] bg-white/[0.04]">
                   <div
-                    className="w-full rounded-t"
+                    className="w-full rounded-[3px] bg-accent"
                     style={{
-                      height: d.pct
-                        ? `${Math.max(d.pct * 0.36, d.count > 0 ? 3 : 0)}px`
-                        : "0px",
-                      background: d.count > 0 ? stroke : "transparent",
-                      opacity: d.count === 0 ? 0 : 0.45 + d.pct / 200,
+                      height: d.count > 0 ? `${Math.max(d.pct, 8)}%` : "0%",
+                      opacity: d.count === 0 ? 0 : 0.4 + d.pct / 166,
                     }}
                   />
                 </div>
-                <span className="text-gray-600 text-[9px] leading-none">
+                <span className="tabular text-[0.625rem] leading-none text-fg-subtle">
                   {d.score}
                 </span>
               </div>

@@ -3,7 +3,18 @@
 import { Suspense } from "react";
 import Link from "@/i18n/Link";
 import { useSearchParams } from "next/navigation";
-import { ChevronLeft, ChevronRight, SearchX } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Clapperboard,
+  FileSearch,
+  Film,
+  Search,
+  SearchX,
+  Shapes,
+  Tv,
+  Users,
+} from "lucide-react";
 import { MediaGrid } from "@/components/MediaGrid";
 import { PersonGrid } from "@/components/PersonGrid";
 import { LoadingSection } from "@/components/LoadingSpinner";
@@ -33,14 +44,15 @@ export function SearchContent() {
 function SearchSkeleton() {
   const t = useT();
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="mb-8 space-y-2">
-        <div className="h-4 w-28 bg-gray-800 rounded animate-pulse" />
+    <div className="page-container pb-8 pt-10 sm:pt-14">
+      <div className="mb-10 sm:mb-12">
+        <div className="skeleton h-3 w-28 rounded-full" />
         {/* The heading's place, and its name until the query replaces it –
             the HTML is built without a query, so this is what a crawler gets. */}
-        <h1 className="h-9 w-64 bg-gray-700 rounded animate-pulse">
+        <h1 className="skeleton mt-4 h-12 w-72 max-w-full rounded-xl sm:h-14 sm:w-96">
           <span className="sr-only">{t("Search", "Hledání")}</span>
         </h1>
+        <div className="skeleton mt-5 h-4 w-44 rounded-full" />
       </div>
       <LoadingSection count={18} />
     </div>
@@ -82,9 +94,12 @@ function SearchResults() {
 
   if (isBeyondLastPage) {
     return (
-      <div className="container mx-auto px-4 py-16 text-center">
-        <h1 className="text-3xl font-bold mb-3 wrap-break-word">{query}</h1>
-        <p className="text-gray-400 max-w-md mx-auto">
+      <div className="page-container flex flex-col items-center pb-8 pt-16 text-center sm:pt-24">
+        <div className="mb-6 grid size-14 place-items-center rounded-2xl bg-surface-2 text-fg-subtle">
+          <SearchX className="size-6" aria-hidden="true" />
+        </div>
+        <h1 className="heading-display max-w-3xl wrap-break-word text-4xl text-fg sm:text-5xl">{query}</h1>
+        <p className="mx-auto mt-4 max-w-md text-fg-muted">
           {locale === "cs" ? (
             <>
               Toto hledání má jen{" "}
@@ -104,7 +119,7 @@ function SearchResults() {
         <Link
           href={searchHref(query, 1)}
           prefetch={false}
-          className="mt-6 inline-flex items-center px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-lg font-semibold transition-colors"
+          className="btn btn-primary mt-8"
         >
           {t("Back to the first page", "Zpět na první stránku")}
         </Link>
@@ -112,15 +127,21 @@ function SearchResults() {
     );
   }
 
+  const showJumpLinks = items.length > 0 && persons.length > 0;
+
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="mb-8">
-        <p className="text-sm text-gray-500 mb-1">
+    <div className="pb-8">
+      <header className="page-container pt-10 sm:pt-14">
+        <p className="eyebrow mb-3 sm:mb-4">
           {t("Search results", "Výsledky hledání")}
         </p>
-        <h1 className="text-3xl font-bold mb-2 wrap-break-word">{query}</h1>
+        <h1 className="heading-display max-w-5xl wrap-break-word text-5xl text-fg sm:text-6xl lg:text-7xl">
+          <span aria-hidden="true" className="text-accent">“</span>
+          {query}
+          <span aria-hidden="true" className="text-accent">”</span>
+        </h1>
         {!failed && (
-          <p className="text-gray-400">
+          <p className="tabular mt-4 text-base text-fg-muted sm:mt-5 sm:text-lg">
             {totalResults > 0
               ? t(
                   `${formatNumber(totalResults, locale)} result${
@@ -134,7 +155,22 @@ function SearchResults() {
               : t("No results matched.", "Nic jsme nenašli.")}
           </p>
         )}
-      </div>
+
+        {/* Jumps to each kind of result on this page – the people come
+            after a full grid of titles, a long scroll on a phone. */}
+        {showJumpLinks && (
+          <div className="mt-6 flex flex-wrap gap-2 sm:mt-8">
+            <a href="#titles-heading" className="chip h-10 px-4">
+              <Clapperboard className="size-4" aria-hidden="true" />
+              {t("Movies and TV shows", "Filmy a seriály")}
+            </a>
+            <a href="#people-heading" className="chip h-10 px-4">
+              <Users className="size-4" aria-hidden="true" />
+              {t("People", "Osobnosti")}
+            </a>
+          </div>
+        )}
+      </header>
 
       {failed && (
         <LoadFailureNotice
@@ -151,36 +187,41 @@ function SearchResults() {
         />
       )}
 
-      {!failed && !hasAnything && (
-        totalResults > 0
-          ? <NoResultsOnPage query={query} page={page} />
-          : <NoResults query={query} />
-      )}
+      <div className="page-container">
+        {!failed && !hasAnything && (
+          totalResults > 0
+            ? <NoResultsOnPage query={query} page={page} />
+            : <NoResults query={query} />
+        )}
 
-      {items.length > 0 && (
-        <section aria-labelledby="titles-heading">
-          <h2 id="titles-heading" className="text-xl font-semibold text-white mb-4">
-            {t("Movies and TV shows", "Filmy a seriály")}
-          </h2>
-          <MediaGrid items={items} />
-        </section>
-      )}
+        {items.length > 0 && (
+          <section aria-labelledby="titles-heading" className="mt-10 sm:mt-12">
+            <h2 id="titles-heading" className="section-title mb-5 scroll-mt-24 sm:mb-6">
+              {t("Movies and TV shows", "Filmy a seriály")}
+            </h2>
+            <MediaGrid items={items} />
+          </section>
+        )}
 
-      {persons.length > 0 && (
-        <section aria-labelledby="people-heading" className={items.length > 0 ? "mt-14" : undefined}>
-          <h2
-            id="people-heading"
-            className="text-xl font-semibold text-white mb-4"
+        {persons.length > 0 && (
+          <section
+            aria-labelledby="people-heading"
+            className={items.length > 0 ? "mt-16 sm:mt-20" : "mt-10 sm:mt-12"}
           >
-            {t("People", "Osobnosti")}
-          </h2>
-          <PersonGrid people={persons} />
-        </section>
-      )}
+            <h2
+              id="people-heading"
+              className="section-title mb-5 scroll-mt-24 sm:mb-6"
+            >
+              {t("People", "Osobnosti")}
+            </h2>
+            <PersonGrid people={persons} />
+          </section>
+        )}
 
-      {totalPages > 1 && (
-        <Pagination query={query} page={page} totalPages={totalPages} />
-      )}
+        {totalPages > 1 && (
+          <Pagination query={query} page={page} totalPages={totalPages} />
+        )}
+      </div>
     </div>
   );
 }
@@ -216,23 +257,29 @@ function Pagination({
   return (
     <nav
       aria-label={t("Search result pages", "Stránky výsledků hledání")}
-      className="flex items-center justify-center gap-3 mt-10"
+      className="mt-14 flex items-center justify-center gap-2 border-t border-line pt-8 sm:mt-16 sm:gap-3"
     >
       {hasPrevious ? (
         <Link
           href={searchHref(query, page - 1)}
           prefetch={false}
           rel="prev"
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-sm font-medium text-white transition-colors"
+          className="btn btn-secondary"
         >
-          <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+          <ChevronLeft className="size-[18px]" aria-hidden="true" />
           {previous}
         </Link>
       ) : (
-        <span className="px-4 py-2 text-sm text-gray-600">{previous}</span>
+        <span className="btn btn-secondary pointer-events-none opacity-40">
+          <ChevronLeft className="size-[18px]" aria-hidden="true" />
+          {previous}
+        </span>
       )}
 
-      <span className="text-sm text-gray-400" aria-current="page">
+      <span
+        className="tabular inline-flex h-11 min-w-20 items-center justify-center px-3 text-sm font-medium text-fg-muted"
+        aria-current="page"
+      >
         {page} / {totalPages}
       </span>
 
@@ -241,13 +288,16 @@ function Pagination({
           href={searchHref(query, page + 1)}
           prefetch={false}
           rel="next"
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-sm font-medium text-white transition-colors"
+          className="btn btn-secondary"
         >
           {next}
-          <ChevronRight className="w-4 h-4" aria-hidden="true" />
+          <ChevronRight className="size-[18px]" aria-hidden="true" />
         </Link>
       ) : (
-        <span className="px-4 py-2 text-sm text-gray-600">{next}</span>
+        <span className="btn btn-secondary pointer-events-none opacity-40">
+          {next}
+          <ChevronRight className="size-[18px]" aria-hidden="true" />
+        </span>
       )}
     </nav>
   );
@@ -257,11 +307,14 @@ function NoResultsOnPage({ query, page }: { query: string; page: number }) {
   const t = useT();
 
   return (
-    <div className="text-center py-16">
-      <h2 className="text-2xl font-bold mb-3">
+    <div className="flex flex-col items-center py-16 text-center sm:py-20">
+      <div className="mb-5 grid size-14 place-items-center rounded-2xl bg-surface-2 text-fg-subtle">
+        <FileSearch className="size-6" aria-hidden="true" />
+      </div>
+      <h2 className="mb-2 text-xl font-semibold text-fg">
         {t("No results on this page", "Na této stránce nic není")}
       </h2>
-      <p className="text-gray-400 max-w-md mx-auto">
+      <p className="mx-auto max-w-md text-fg-muted">
         {t(
           "Try another results page or return to the first page.",
           "Zkuste jinou stránku výsledků, nebo se vraťte na první.",
@@ -271,7 +324,7 @@ function NoResultsOnPage({ query, page }: { query: string; page: number }) {
         <Link
           href={searchHref(query, 1)}
           prefetch={false}
-          className="mt-6 inline-flex items-center px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-lg font-semibold transition-colors"
+          className="btn btn-primary mt-7"
         >
           {t("Back to the first page", "Zpět na první stránku")}
         </Link>
@@ -284,14 +337,14 @@ function NoResults({ query }: { query: string }) {
   const t = useT();
 
   return (
-    <div className="text-center py-16">
-      <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-gray-800 flex items-center justify-center">
-        <SearchX className="w-10 h-10 text-gray-600" aria-hidden="true" />
+    <div className="flex flex-col items-center py-16 text-center sm:py-20">
+      <div className="mb-5 grid size-14 place-items-center rounded-2xl bg-surface-2 text-fg-subtle">
+        <SearchX className="size-6" aria-hidden="true" />
       </div>
-      <h2 className="text-2xl font-bold mb-3">
+      <h2 className="mb-2 max-w-xl wrap-break-word text-xl font-semibold text-fg sm:text-2xl">
         {t(`Nothing found for “${query}”`, `Pro „${query}“ jsme nic nenašli`)}
       </h2>
-      <p className="text-gray-400 max-w-md mx-auto">
+      <p className="mx-auto max-w-md leading-relaxed text-fg-muted">
         {t(
           "Check the spelling, try fewer words, or use the original title – TMDb indexes films under the language they were released in.",
           "Zkontrolujte pravopis, zkuste méně slov, nebo zadejte původní název – TMDb vede filmy pod jazykem, ve kterém vznikly.",
@@ -305,14 +358,15 @@ function NoResults({ query }: { query: string }) {
 function EmptyQuery() {
   const locale = useLocale();
   const t = useT();
-  const slash = (
-    <kbd className="rounded bg-gray-800 px-1.5 py-0.5 text-sm">/</kbd>
-  );
+  const slash = <kbd className="kbd mx-0.5 align-[0.1em]">/</kbd>;
 
   return (
-    <div className="container mx-auto px-4 py-16 text-center">
-      <h1 className="text-3xl font-bold mb-3">{t("Search", "Hledání")}</h1>
-      <p className="text-gray-400 max-w-md mx-auto">
+    <div className="page-container flex flex-col items-center pb-8 pt-16 text-center sm:pt-24">
+      <div className="mb-6 grid size-14 place-items-center rounded-2xl bg-surface-2 text-fg-subtle">
+        <Search className="size-6" aria-hidden="true" />
+      </div>
+      <h1 className="heading-display text-5xl text-fg sm:text-6xl">{t("Search", "Hledání")}</h1>
+      <p className="mx-auto mt-4 max-w-md leading-relaxed text-fg-muted">
         {locale === "cs" ? (
           <>
             Vyhledejte jakýkoli film, seriál nebo osobnost. Použijte
@@ -334,18 +388,19 @@ function BrowseLinks() {
   const t = useT();
 
   return (
-    <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+    <div className="mt-8 flex flex-wrap items-center justify-center gap-2.5">
       {[
-        { href: "/movies", label: t("Browse movies", "Procházet filmy") },
-        { href: "/tv-shows", label: t("Browse TV shows", "Procházet seriály") },
-        { href: "/genres", label: t("Browse genres", "Procházet žánry") },
+        { href: "/movies", label: t("Browse movies", "Procházet filmy"), icon: Film },
+        { href: "/tv-shows", label: t("Browse TV shows", "Procházet seriály"), icon: Tv },
+        { href: "/genres", label: t("Browse genres", "Procházet žánry"), icon: Shapes },
       ].map((link) => (
         <Link
           key={link.href}
           href={link.href}
           prefetch={false}
-          className="px-5 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-sm font-semibold text-white transition-colors"
+          className="btn btn-secondary"
         >
+          <link.icon className="size-[18px]" aria-hidden="true" />
           {link.label}
         </Link>
       ))}

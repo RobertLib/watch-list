@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useSyncExternalStore } from "react";
-import { Heart } from "lucide-react";
+import { BookmarkCheckIcon, BookmarkIcon } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { useTransientFlag } from "@/hooks/useTransientFlag";
 import { useProfileGuard } from "@/hooks/useProfileGuard";
@@ -114,22 +114,22 @@ export function WatchlistButton({
   const getVariantStyles = () => {
     switch (variant) {
       case "compact":
-        return "p-1.5";
+        return "size-8";
       case "large":
-        return "p-3 text-base";
+        return "size-[3.25rem]";
       default:
-        return "p-2";
+        return "size-10";
     }
   };
 
   const getIconSize = () => {
     switch (variant) {
       case "compact":
-        return "w-3 h-3";
+        return "size-4";
       case "large":
-        return "w-6 h-6";
+        return "size-5";
       default:
-        return "w-4 h-4";
+        return "size-[18px]";
     }
   };
 
@@ -141,11 +141,12 @@ export function WatchlistButton({
       aria-disabled={isSaving}
       aria-busy={isSaving}
       className={cn(
-        "group relative bg-black/70 backdrop-blur-sm rounded-full transition-all duration-300 hover:bg-black/80 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-transparent",
+        "toggle-btn",
         getVariantStyles(),
-        isAnimating && "scale-125",
-        isMounted && inWatchlist && "bg-red-600/80 hover:bg-red-600/90",
-        "aria-disabled:cursor-wait",
+        isAnimating && "animate-pop",
+        isMounted && inWatchlist
+          ? "bg-accent text-accent-ink shadow-[var(--shadow-glow)] hover:bg-accent-strong"
+          : "toggle-btn-idle",
         className,
       )}
       aria-label={
@@ -169,26 +170,15 @@ export function WatchlistButton({
           : t("Watchlist", "Seznam")
       }
     >
-      <div className="relative">
-        {isMounted && inWatchlist ? (
-          <Heart
-            className={cn(
-              "text-white fill-current transition-all duration-300",
-              getIconSize(),
-              isAnimating && "scale-110",
-            )}
-            aria-hidden="true"
-          />
-        ) : (
-          <Heart
-            className={cn(
-              "text-white transition-all duration-300 hover:fill-white hover:text-white",
-              getIconSize(),
-            )}
-            aria-hidden="true"
-          />
-        )}
-      </div>
+      {isMounted && inWatchlist ? (
+        <BookmarkCheckIcon
+          className={getIconSize()}
+          strokeWidth={2.25}
+          aria-hidden="true"
+        />
+      ) : (
+        <BookmarkIcon className={getIconSize()} />
+      )}
     </button>
   );
 }

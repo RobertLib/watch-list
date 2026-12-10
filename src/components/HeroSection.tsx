@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import Link from "@/i18n/Link";
-import { Star } from "lucide-react";
+import { Flame } from "lucide-react";
+import { StarIcon } from "@/components/icons";
 import { MediaItem } from "@/types/tmdb";
 import { tmdbApi } from "@/lib/tmdb";
 import { tmdbDiscoverApi } from "@/lib/tmdb-discover";
@@ -40,49 +41,68 @@ function HeroSectionContent({ featuredItem }: HeroSectionContentProps) {
       : t("Unknown Title", "Neznámý titul"));
 
   return (
-    <div className="relative flex min-h-[50vh] sm:min-h-[60vh] lg:min-h-[70vh] w-full overflow-hidden">
+    <section
+      aria-label={t("Featured this week", "Tento týden v kurzu")}
+      className="relative -mt-16 flex min-h-[min(78svh,52rem)] w-full overflow-hidden sm:min-h-[min(82svh,56rem)] lg:min-h-[min(88vh,60rem)]"
+    >
       {/* Background Image */}
-      <div className="absolute inset-0">
+      <div className="grain absolute inset-0">
         <Image
           src={backdropUrl}
           alt={`${t("Featured backdrop for", "Obrázek na pozadí:")} ${title}`}
           fill
-          className="object-cover object-top"
+          className="animate-hero-zoom object-cover object-[center_20%]"
           preload
         />
-        <div className="absolute inset-0 bg-linear-to-r from-black/80 via-black/40 to-transparent" />
-        <div className="absolute inset-0 bg-linear-to-t from-black/60 via-transparent to-transparent" />
+        {/* Left fade for the text, bottom fade into the page, a top wash for
+            the header that floats over it. */}
+        <div className="absolute inset-0 bg-linear-to-r from-canvas via-canvas/70 to-canvas/0 sm:via-canvas/55 lg:w-3/4" />
+        <div className="absolute inset-x-0 bottom-0 h-2/3 bg-linear-to-t from-canvas via-canvas/70 to-canvas/0" />
+        <div className="absolute inset-x-0 top-0 h-40 bg-linear-to-b from-canvas/70 to-canvas/0" />
       </div>
 
       {/* Content */}
-      <div className="relative flex w-full items-center py-4 sm:py-6">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 w-full">
-          <div className="max-w-2xl space-y-3 sm:space-y-4 lg:space-y-6">
+      <div className="relative flex w-full items-end pb-14 pt-28 sm:pb-20 lg:pb-24">
+        <div className="page-container">
+          <div className="max-w-2xl animate-fade-up">
+            <p className="eyebrow mb-4 flex items-center gap-2">
+              <Flame className="size-4" aria-hidden="true" />
+              {t("Trending this week", "Tento týden v kurzu")}
+            </p>
+
             {/* Title */}
-            <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold text-white leading-tight">
+            <h2 className="heading-display text-[2.75rem] text-fg drop-shadow-[0_2px_24px_rgb(0_0_0/0.5)] sm:text-6xl lg:text-7xl xl:text-[5.5rem]">
               {title}
             </h2>
 
             {/* Meta information */}
-            <div className="flex items-center gap-2 sm:gap-4 text-sm sm:text-base text-gray-200">
-              <div
-                className="flex items-center gap-1"
-                role="img"
-                aria-label={t(
-                  `Rating: ${rating} out of 10 stars`,
-                  `Hodnocení: ${rating} z 10 hvězdiček`,
-                )}
-              >
-                <Star
-                  className="w-4 h-4 sm:w-5 sm:h-5 fill-yellow-400 text-yellow-400"
-                  aria-hidden="true"
-                />
-                <span className="font-medium">{rating}</span>
-              </div>
-              <span aria-hidden="true">•</span>
-              <span>{year}</span>
-              <span aria-hidden="true">•</span>
-              <span className="capitalize">
+            <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-fg-muted sm:text-base">
+              {featuredItem.vote_average ? (
+                <>
+                  <div
+                    className="flex items-center gap-1.5 font-semibold text-fg"
+                    role="img"
+                    aria-label={t(
+                      `Rating: ${rating} out of 10 stars`,
+                      `Hodnocení: ${rating} z 10 hvězdiček`,
+                    )}
+                  >
+                    <StarIcon
+                      className="size-4 fill-accent text-accent"
+                      aria-hidden="true"
+                    />
+                    <span className="tabular">{rating}</span>
+                  </div>
+                  <span className="size-1 rounded-full bg-fg-subtle" aria-hidden="true" />
+                </>
+              ) : null}
+              {year && (
+                <>
+                  <span className="tabular">{year}</span>
+                  <span className="size-1 rounded-full bg-fg-subtle" aria-hidden="true" />
+                </>
+              )}
+              <span className="tag h-6 px-2 text-xs text-fg">
                 {mediaTypeLabel(featuredItem.media_type, t)}
               </span>
             </div>
@@ -91,7 +111,7 @@ function HeroSectionContent({ featuredItem }: HeroSectionContentProps) {
                 Czech request with `overview: ""` for every title nobody has
                 translated, and an empty paragraph is just a gap. */}
             {overview && (
-              <p className="text-sm sm:text-base lg:text-lg text-gray-200 leading-relaxed line-clamp-2 sm:line-clamp-3 max-w-xl">
+              <p className="mt-5 max-w-xl text-base leading-relaxed text-fg-muted line-clamp-3 sm:text-lg">
                 {overview}
               </p>
             )}
@@ -101,7 +121,7 @@ function HeroSectionContent({ featuredItem }: HeroSectionContentProps) {
           </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -146,7 +166,7 @@ export function HeroSection() {
   const featuredItem = data ? pickFeatured(data.results) : null;
 
   if (isLoading) {
-    return <HeroSkeleton gradientFrom="from-gray-900" />;
+    return <HeroSkeleton />;
   }
 
   // The compact notice rather than the full-page one: the rows below the banner
@@ -173,14 +193,14 @@ export function HeroSection() {
 
   if (!featuredItem) {
     return (
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-10 text-center">
-        <h2 className="text-xl font-bold mb-2">
+      <div className="page-container py-16 text-center">
+        <h2 className="section-title mb-3">
           {t(
             "No titles match your settings",
             "Vašemu nastavení neodpovídá žádný titul",
           )}
         </h2>
-        <p className="text-gray-400 max-w-md mx-auto">
+        <p className="mx-auto max-w-md text-fg-muted">
           {t(
             "No movies or series were found for your region and streaming preferences. Review your settings to broaden the catalogue.",
             "Pro váš region a vybrané streamovací služby jsme nenašli žádné filmy ani seriály. Upravte nastavení, ať je z čeho vybírat.",
@@ -189,7 +209,7 @@ export function HeroSection() {
         <Link
           href="/profile"
           prefetch={false}
-          className="mt-6 inline-flex px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-lg font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+          className="btn btn-primary mt-8"
         >
           {t("Review profile settings", "Upravit nastavení profilu")}
         </Link>

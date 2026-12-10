@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { absoluteUrl } from "@/lib/routes";
 import { languageAlternates } from "@/lib/page-metadata";
+import { ArrowRight, Bookmark, Clapperboard, MonitorPlay, SlidersHorizontal, TrendingUp } from "lucide-react";
+import Link from "@/i18n/Link";
 import { HeroSection } from "@/components/HeroSection";
 import { WelcomePanelContent } from "@/components/WelcomePanelContent";
 import { HomeWatchlistPanel } from "@/components/HomeWatchlistPanel";
@@ -89,7 +91,7 @@ export default async function Home() {
 
       <HeroSection />
 
-      <div className="container mx-auto px-6 lg:px-8 py-8 space-y-12">
+      <div className="page-container relative space-y-16 pb-8 sm:space-y-20">
         <WelcomePanelContent />
 
         {/* First, because it is the only thing on the page that is different
@@ -111,26 +113,42 @@ export default async function Home() {
 
         {/* Movies section. The rows under a group heading are its
             subsections, so their own titles are h3s. */}
-        <div className="border-t border-gray-800/60 pt-10 space-y-12">
-          <h2 className="text-3xl font-bold text-white">Movies</h2>
+        <section className="space-y-12 sm:space-y-14">
+          <div className="flex items-end justify-between gap-4 border-b border-line pb-6">
+            <div>
+              <p className="eyebrow mb-2">In cinemas & streaming</p>
+              <h2 className="heading-display text-4xl text-fg sm:text-5xl">Movies</h2>
+            </div>
+            <Link href="/movies" prefetch={false} className="btn btn-ghost btn-sm -mr-2 shrink-0">
+              See all
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          </div>
           <NowPlayingCarousel headingLevel={3} snapshot={rows?.nowPlaying} />
           <PopularMoviesCarousel headingLevel={3} snapshot={rows?.popularMovies} />
           <UpcomingMoviesCarousel headingLevel={3} snapshot={rows?.upcomingMovies} />
           <TopRatedMoviesCarousel headingLevel={3} snapshot={rows?.topRatedMovies} />
-        </div>
+        </section>
 
         {/* TV Shows section */}
-        <div className="border-t border-gray-800/60 pt-10 space-y-12">
-          <h2 className="text-3xl font-bold text-white">TV Shows</h2>
+        <section className="space-y-12 sm:space-y-14">
+          <div className="flex items-end justify-between gap-4 border-b border-line pb-6">
+            <div>
+              <p className="eyebrow mb-2">Series worth the binge</p>
+              <h2 className="heading-display text-4xl text-fg sm:text-5xl">TV Shows</h2>
+            </div>
+            <Link href="/tv-shows" prefetch={false} className="btn btn-ghost btn-sm -mr-2 shrink-0">
+              See all
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          </div>
           <AiringTodayCarousel headingLevel={3} snapshot={rows?.airingToday} />
           <PopularTVShowsCarousel headingLevel={3} snapshot={rows?.popularTVShows} />
           <TopRatedTVShowsCarousel headingLevel={3} snapshot={rows?.topRatedTVShows} />
-        </div>
+        </section>
 
         {/* Genre quick browse */}
-        <div className="border-t border-gray-800/60 pt-10">
-          <GenreQuickNav />
-        </div>
+        <GenreQuickNav />
 
         {/* Raised once, when the list has grown enough to be worth losing. */}
         <KeepYourDataNudge />
@@ -138,45 +156,55 @@ export default async function Home() {
         {/* Static feature section – part of the prerendered shell */}
         <section
           aria-labelledby="features-heading"
-          className="border-t border-gray-800 pt-12"
+          className="border-t border-line pt-16 sm:pt-20"
         >
+          <p className="eyebrow mb-3">Why WatchList</p>
           <h2
             id="features-heading"
-            className="text-2xl font-bold mb-4 text-white"
+            className="heading-display mb-5 max-w-3xl text-4xl text-fg sm:text-5xl"
           >
             Your Free Movie &amp; TV Show Watchlist
           </h2>
-          <p className="text-gray-400 leading-relaxed mb-8 max-w-3xl">
+          <p className="mb-10 max-w-2xl text-lg leading-relaxed text-fg-muted">
             WatchList is the free, no-account-required way to track every movie
             and TV show you want to watch. Whether you&apos;re hunting for a new
             thriller on Netflix, catching up on a critically acclaimed drama on
             HBO Max, or planning your weekend movie marathon, WatchList brings
             everything together in one place.
           </p>
-          <div className="grid sm:grid-cols-3 gap-6">
-            <div className="bg-gray-900/50 border border-gray-800 rounded-xl p-6 space-y-3">
-              <h3 className="font-semibold text-white">Build your watchlist</h3>
-              <p className="text-sm text-gray-400 leading-relaxed">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+            <div className="panel group relative overflow-hidden p-7 transition-colors hover:border-line-strong lg:col-span-2">
+              <div className="mb-6 grid size-11 place-items-center rounded-xl bg-accent-soft text-accent">
+                <Bookmark className="size-5" aria-hidden="true" />
+              </div>
+              <h3 className="mb-2 text-lg font-semibold text-fg">Build your watchlist</h3>
+              <p className="text-[0.9375rem] leading-relaxed text-fg-subtle">
                 Add any movie or TV show to your personal watchlist with one
                 click. Keep track of what you want to watch next, from new
                 theatrical releases to classic films and beloved series you
                 haven&apos;t started yet. No sign-up required.
               </p>
             </div>
-            <div className="bg-gray-900/50 border border-gray-800 rounded-xl p-6 space-y-3">
-              <h3 className="font-semibold text-white">
+            <div className="panel group relative overflow-hidden p-7 transition-colors hover:border-line-strong lg:col-span-2">
+              <div className="mb-6 grid size-11 place-items-center rounded-xl bg-accent-soft text-accent">
+                <TrendingUp className="size-5" aria-hidden="true" />
+              </div>
+              <h3 className="mb-2 text-lg font-semibold text-fg">
                 Discover what&apos;s trending
               </h3>
-              <p className="text-sm text-gray-400 leading-relaxed">
+              <p className="text-[0.9375rem] leading-relaxed text-fg-subtle">
                 Browse trending movies, now-playing films, popular TV series,
                 and top-rated titles updated daily. From box-office hits to
                 binge-worthy shows, stay on top of what everyone is watching
                 across Netflix, Prime Video, Disney+, and more.
               </p>
             </div>
-            <div className="bg-gray-900/50 border border-gray-800 rounded-xl p-6 space-y-3">
-              <h3 className="font-semibold text-white">Find where to watch</h3>
-              <p className="text-sm text-gray-400 leading-relaxed">
+            <div className="panel group relative overflow-hidden p-7 transition-colors hover:border-line-strong lg:col-span-2">
+              <div className="mb-6 grid size-11 place-items-center rounded-xl bg-accent-soft text-accent">
+                <MonitorPlay className="size-5" aria-hidden="true" />
+              </div>
+              <h3 className="mb-2 text-lg font-semibold text-fg">Find where to watch</h3>
+              <p className="text-[0.9375rem] leading-relaxed text-fg-subtle">
                 Every movie and TV show page shows real-time streaming
                 availability in your region, so you always know whether a title
                 is on Netflix, Prime Video, Apple TV+, Disney+, or Hulu. No more
@@ -185,23 +213,29 @@ export default async function Home() {
             </div>
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-6 mt-6">
-            <div className="bg-gray-900/50 border border-gray-800 rounded-xl p-6 space-y-3">
-              <h3 className="font-semibold text-white">
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div className="panel group relative overflow-hidden p-7 transition-colors hover:border-line-strong ">
+              <div className="mb-6 grid size-11 place-items-center rounded-xl bg-accent-soft text-accent">
+                <SlidersHorizontal className="size-5" aria-hidden="true" />
+              </div>
+              <h3 className="mb-2 text-lg font-semibold text-fg">
                 Filter by genre &amp; platform
               </h3>
-              <p className="text-sm text-gray-400 leading-relaxed">
+              <p className="text-[0.9375rem] leading-relaxed text-fg-subtle">
                 Narrow down your search using powerful filters: pick a genre
                 like Action, Comedy, Drama, or Sci-Fi; choose your streaming
                 services; and sort by rating or release date. Finding
                 tonight&apos;s watch has never been faster.
               </p>
             </div>
-            <div className="bg-gray-900/50 border border-gray-800 rounded-xl p-6 space-y-3">
-              <h3 className="font-semibold text-white">
+            <div className="panel group relative overflow-hidden p-7 transition-colors hover:border-line-strong ">
+              <div className="mb-6 grid size-11 place-items-center rounded-xl bg-accent-soft text-accent">
+                <Clapperboard className="size-5" aria-hidden="true" />
+              </div>
+              <h3 className="mb-2 text-lg font-semibold text-fg">
                 Cast, crew &amp; reviews in one place
               </h3>
-              <p className="text-sm text-gray-400 leading-relaxed">
+              <p className="text-[0.9375rem] leading-relaxed text-fg-subtle">
                 Each title page includes full cast and crew details, audience
                 reviews, trailers, trivia, and related titles, everything you
                 need to decide what to watch next, without leaving the page.
@@ -213,12 +247,12 @@ export default async function Home() {
         {/* About section */}
         <section
           aria-labelledby="about-heading"
-          className="border-t border-gray-800 pt-12"
+          className="grid gap-8 border-t border-line pt-16 sm:pt-20 lg:grid-cols-[1fr_2fr] lg:gap-16"
         >
-          <h2 id="about-heading" className="text-2xl font-bold mb-4 text-white">
+          <h2 id="about-heading" className="heading-display text-4xl text-fg sm:text-5xl">
             How WatchList Works
           </h2>
-          <div className="grid md:grid-cols-2 gap-10 text-gray-400 leading-relaxed">
+          <div className="grid gap-8 leading-relaxed text-fg-muted md:grid-cols-2 md:gap-10">
             <div className="space-y-4">
               <p>
                 WatchList pulls live data from The Movie Database (TMDb) to give

@@ -47,20 +47,23 @@ export function HomeWatchlistPanel() {
     )
     .slice(0, 5);
 
+  const statClass =
+    "chip h-10 gap-2 px-3.5 text-[0.8125rem] hover:shadow-[inset_0_0_0_1px_var(--color-line-strong)]";
+
   return (
     <section
       aria-labelledby="watchlist-summary-heading"
-      className="bg-linear-to-r from-blue-950/40 to-indigo-950/30 border border-blue-900/30 rounded-xl p-5"
+      className="panel relative overflow-hidden p-5 shadow-[var(--shadow-card)] sm:p-6"
     >
-      <div className="flex items-start justify-between gap-4 mb-4">
-        <div>
+      <div className="mb-5 flex items-start justify-between gap-4">
+        <div className="min-w-0">
           <h2
             id="watchlist-summary-heading"
-            className="text-lg font-semibold text-white leading-tight"
+            className="font-display text-2xl leading-tight tracking-[-0.01em] text-fg sm:text-[1.75rem]"
           >
             {t("Your Watchlist", "Váš seznam")}
           </h2>
-          <p className="text-sm text-gray-400">
+          <p className="mt-1 text-sm text-fg-subtle tabular">
             {locale === "cs" ? (
               formatCount(watchlist.length, locale, SAVED_TITLES)
             ) : (
@@ -74,18 +77,21 @@ export function HomeWatchlistPanel() {
         <Link
           href="/watchlist"
           prefetch={false}
-          className="flex items-center gap-1.5 text-sm text-blue-400 hover:text-blue-300 transition-colors shrink-0 mt-0.5"
+          className="btn btn-ghost btn-sm group -mr-2 -mt-0.5 h-10 shrink-0"
         >
           {t("View all", "Zobrazit vše")}
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          <ArrowRight
+            className="size-4 transition-transform duration-300 ease-[var(--ease-out-expo)] group-hover:translate-x-0.5"
+            aria-hidden="true"
+          />
         </Link>
       </div>
 
-      <div className="flex items-center gap-4">
-        {/* Poster strip */}
-        <div className="flex -space-x-3" aria-hidden="true">
-          {recentItems.map((item) => {
-            // 40px wide, so w92 covers a 2x screen. The w500 asked for before
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+        {/* Poster strip: the five latest saves, fanned like a hand of cards. */}
+        <div className="flex shrink-0 -space-x-3 pl-0.5" aria-hidden="true">
+          {recentItems.map((item, index) => {
+            // 44px wide, so w92 covers a 2x screen. The w500 asked for before
             // was a full poster – nearly thirty times the pixels – per thumb.
             const posterUrl = item.posterPath
               ? getImageUrl(item.posterPath, "w92")
@@ -93,27 +99,32 @@ export function HomeWatchlistPanel() {
             return (
               <div
                 key={`${item.mediaType}-${item.id}`}
-                className="w-10 h-14 rounded-md border-2 border-gray-900 overflow-hidden bg-gray-800 shrink-0"
+                className="relative h-[4.125rem] w-11 shrink-0 overflow-hidden rounded-lg bg-surface-2 shadow-[0_8px_18px_-8px_rgb(0_0_0/0.8)] ring-2 ring-surface"
+                style={{ zIndex: recentItems.length - index }}
               >
                 {posterUrl ? (
                   <Image
                     src={posterUrl}
                     alt={item.title}
-                    width={40}
-                    height={56}
-                    className="w-full h-full object-cover"
+                    width={44}
+                    height={66}
+                    className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-gray-600 text-xs">
-                    ?
+                  <div className="grid h-full w-full place-items-center text-fg-subtle">
+                    {item.mediaType === "tv" ? (
+                      <Tv className="size-4" />
+                    ) : (
+                      <Film className="size-4" />
+                    )}
                   </div>
                 )}
               </div>
             );
           })}
           {watchlist.length > 5 && (
-            <div className="w-10 h-14 rounded-md border-2 border-gray-900 bg-gray-800 flex items-center justify-center shrink-0">
-              <span className="text-xs text-gray-400 font-medium">
+            <div className="relative grid h-[4.125rem] w-11 shrink-0 place-items-center rounded-lg bg-surface-3 ring-2 ring-surface">
+              <span className="text-xs font-semibold text-fg-muted tabular">
                 +{watchlist.length - 5}
               </span>
             </div>
@@ -121,16 +132,12 @@ export function HomeWatchlistPanel() {
         </div>
 
         {/* Stats */}
-        <div className="flex gap-4 text-sm">
+        <div className="flex flex-wrap gap-2">
           {movies.length > 0 && (
-            <Link
-              href="/watchlist"
-              prefetch={false}
-              className="flex items-center gap-1.5 text-gray-400 hover:text-white transition-colors"
-            >
-              <Film className="h-4 w-4 text-blue-500" aria-hidden="true" />
+            <Link href="/watchlist" prefetch={false} className={statClass}>
+              <Film className="size-4 text-fg-subtle" aria-hidden="true" />
               <span>
-                <span className="font-semibold text-white">
+                <span className="font-semibold text-fg tabular">
                   {movies.length}
                 </span>{" "}
                 {pluralForm(movies.length, locale, MOVIES)}
@@ -138,14 +145,10 @@ export function HomeWatchlistPanel() {
             </Link>
           )}
           {tvShows.length > 0 && (
-            <Link
-              href="/watchlist"
-              prefetch={false}
-              className="flex items-center gap-1.5 text-gray-400 hover:text-white transition-colors"
-            >
-              <Tv className="h-4 w-4 text-indigo-400" aria-hidden="true" />
+            <Link href="/watchlist" prefetch={false} className={statClass}>
+              <Tv className="size-4 text-fg-subtle" aria-hidden="true" />
               <span>
-                <span className="font-semibold text-white">
+                <span className="font-semibold text-fg tabular">
                   {tvShows.length}
                 </span>{" "}
                 {pluralForm(tvShows.length, locale, TV_SHOWS)}
@@ -156,11 +159,11 @@ export function HomeWatchlistPanel() {
             <Link
               href="/watchlist#watched"
               prefetch={false}
-              className="flex items-center gap-1.5 text-gray-400 hover:text-white transition-colors"
+              className={statClass}
             >
-              <Eye className="h-4 w-4 text-green-500" aria-hidden="true" />
+              <Eye className="size-4 text-success" aria-hidden="true" />
               <span>
-                <span className="font-semibold text-white">
+                <span className="font-semibold text-fg tabular">
                   {watched.length}
                 </span>{" "}
                 {pluralForm(watched.length, locale, WATCHED)}

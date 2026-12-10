@@ -3,7 +3,7 @@
 import React, { useState, useCallback, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "@/i18n/Link";
-import { Star, Calendar, Play, X } from "lucide-react";
+import { PlayIcon, StarIcon } from "@/components/icons";
 import { MediaItem, WatchProvider } from "@/types/tmdb";
 import { getImageUrl } from "@/lib/tmdb-image";
 import { WatchProviders } from "./WatchProviders";
@@ -13,6 +13,7 @@ import { VideoOverlay } from "./VideoOverlay";
 import { WatchlistButton } from "./WatchlistButton";
 import { WatchedButton } from "./WatchedButton";
 import { useWatched } from "@/contexts/WatchedContext";
+import { useIsInWatchlist } from "@/contexts/WatchlistContext";
 import { useVideoOverlay } from "@/hooks/useVideoOverlay";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useSettings } from "@/hooks/useSettings";
@@ -40,12 +41,12 @@ export function formatVoteAverage(
   });
 }
 
-/** What the card says a title is: the raw type in English, as it always did. */
+/** What the card and the hero call a title: a film or a series. */
 export function mediaTypeLabel(
   mediaType: MediaItem["media_type"],
   t: (en: string, cs: string) => string,
 ): string {
-  return t(mediaType, mediaType === "movie" ? "film" : "seriál");
+  return mediaType === "movie" ? t("Movie", "Film") : t("Series", "Seriál");
 }
 
 interface MediaCardProps {
@@ -80,7 +81,6 @@ export function MediaCard({
 }: MediaCardProps) {
   const { isOpen, video, isLoading, openVideo, closeVideo } = useVideoOverlay();
   const { isWatched } = useWatched();
-  const [isMobileOverlayVisible, setIsMobileOverlayVisible] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [hasFocus, setHasFocus] = useState(false);
   const posterLinkRef = useRef<HTMLAnchorElement>(null);
@@ -136,6 +136,7 @@ export function MediaCard({
   );
   const year = releaseYear(item.release_date);
   const watched = isWatched(item.id, item.media_type);
+  const saved = useIsInWatchlist(item.id, item.media_type);
   const rating = formatVoteAverage(item.vote_average, locale);
 
   // Get title based on media type - handle both movies and TV shows
@@ -149,10 +150,11 @@ export function MediaCard({
   const slug = createSlug(title, item.id);
   const detailUrl = mediaHref(item.media_type, slug);
 
+  // Widths only: the poster keeps its 2:3 ratio and the caption sits below.
   const sizeClasses = {
-    small: "w-28 h-42 sm:w-32 sm:h-48",
-    medium: "w-40 h-60 sm:w-48 sm:h-72",
-    large: "w-52 h-78 sm:w-64 sm:h-96",
+    small: "w-28 sm:w-32",
+    medium: "w-[9.5rem] sm:w-44 lg:w-48",
+    large: "w-52 sm:w-64",
   };
 
   const handlePlayClick = async (e: React.MouseEvent) => {
@@ -165,32 +167,20 @@ export function MediaCard({
   const handleCardClick = useCallback(
     (e: React.MouseEvent) => {
       // Cmd/Ctrl/Shift-click opens the title in a new tab or window and leaves
-      // this page as it is: no overlay to reveal first, and no `onCardClick` –
-      // which in the search overlay throws away the query and its results, the
-      // very thing someone opening results in background tabs comes back to.
+      // this page as it is – no `onCardClick`, which in the search overlay
+      // throws away the query and its results, the very thing someone opening
+      // results in background tabs comes back to.
       if (!isPlainPrimaryClick(e)) return;
 
-      // On mobile devices, first tap shows overlay, second tap navigates
-      if (isMobile && !isMobileOverlayVisible) {
-        e.preventDefault();
-        e.stopPropagation();
-        setIsMobileOverlayVisible(true);
-        return;
-      }
-
-      // Normal click behavior (desktop or second tap on mobile)
+      // A tap goes straight to the title, on a phone as on a desktop. The
+      // card's quick actions stay on the poster, and the details the hover
+      // layer previews are all on the page the tap leads to.
       if (onCardClick) {
         onCardClick();
       }
     },
-    [isMobile, isMobileOverlayVisible, onCardClick],
+    [onCardClick],
   );
-
-  const handleCloseMobileOverlay = useCallback((e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsMobileOverlayVisible(false);
-  }, []);
 
   // Lazy load watch providers when the card is hovered, focused or opened.
   useEffect(() => {
@@ -198,10 +188,7 @@ export function MediaCard({
     const shouldFetchProviders =
       showOverlay &&
       !hasLoadedProviders &&
-      (isHovered ||
-        (!isMobile && hasFocus) ||
-        isMobileOverlayVisible ||
-        forceShowOverlay);
+      ((!isMobile && (isHovered || hasFocus)) || forceShowOverlay);
 
     if (!shouldFetchProviders) return;
 
@@ -247,7 +234,6 @@ export function MediaCard({
     isHovered,
     hasFocus,
     isMobile,
-    isMobileOverlayVisible,
     showOverlay,
     forceShowOverlay,
     hasLoadedProviders,
@@ -257,28 +243,16 @@ export function MediaCard({
     providerAttempt,
   ]);
 
-  // Keep the trailer opener mounted while its dialog owns focus. Closing the
-  // player starts a fresh five seconds before the mobile details auto-hide.
-  useEffect(() => {
-    if (isMobileOverlayVisible && isMobile && !isOpen) {
-      const timeout = setTimeout(() => {
-        setIsMobileOverlayVisible(false);
-      }, 5000); // 5 seconds
-
-      return () => clearTimeout(timeout);
-    }
-  }, [isMobileOverlayVisible, isMobile, isOpen]);
-
   // Determine if overlay should be shown
-  const shouldShowOverlay =
-    showOverlay &&
-    (forceShowOverlay || (isMobile ? isMobileOverlayVisible : true));
+  // A touch screen has no hover to reveal it with, so there it is left out
+  // unless a page forces it open.
+  const shouldShowOverlay = showOverlay && (forceShowOverlay || !isMobile);
 
   // Determine if overlay is actually visible (for focus management)
   const isOverlayVisible =
-    forceShowOverlay ||
-    (isMobile && isMobileOverlayVisible) ||
-    (!isMobile && (isHovered || hasFocus));
+    forceShowOverlay || (!isMobile && (isHovered || hasFocus));
+
+  const isSmall = size === "small";
 
   return (
     <>
@@ -296,8 +270,8 @@ export function MediaCard({
           descendant – does not count as leaving the card. */}
       <div
         className={cn(
-          "group relative rounded-lg transition-all duration-300 hover:scale-105 hover:shadow-xl",
-          fluid ? "w-full min-w-0 aspect-[2/3]" : sizeClasses[size],
+          "group relative",
+          fluid ? "w-full min-w-0" : sizeClasses[size],
           className,
         )}
         onMouseEnter={() => setIsHovered(true)}
@@ -316,155 +290,141 @@ export function MediaCard({
           href={detailUrl}
           prefetch={false}
           onClick={handleCardClick}
-          className="block w-full h-full focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black rounded-lg"
+          className="group/link block rounded-xl focus-visible:outline-none"
           aria-label={`${t("View details for", "Podrobnosti:")} ${title}${
             year ? ` (${year})` : ""
           }${watched ? t(" – watched", " – zhlédnuto") : ""}`}
         >
+          {/* The card's classes (`.card-*`) live in globals.css: a page
+              holds dozens of cards, and the export has a size budget. */}
           <article
-            className={cn(
-              "relative rounded-lg overflow-hidden bg-gray-900 cursor-pointer w-full h-full",
-              // Marks a title as already seen without hiding the poster
-              watched && "ring-2 ring-green-500/60",
-            )}
+            className="card-poster"
+            // Rings a title already seen without hiding the poster
+            data-seen={watched || undefined}
           >
             <Image
               src={imageUrl}
               alt={`${t("Poster for", "Plakát:")} ${title}`}
               fill
-              className="object-cover"
+              className="poster-zoom"
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
             />
 
-            {/* Mobile tap indicator */}
-            {isMobile && !isMobileOverlayVisible && (
-              <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/80 to-transparent p-2">
-                <p className="text-white text-xs text-center opacity-80">
-                  {t("Tap for details", "Klepnutím zobrazíte detail")}
-                </p>
-              </div>
-            )}
-
             {/* Rating badge */}
-            <div
+            {rating && item.vote_average ? (
+              <div
+                className="glass card-badge"
+                role="img"
+                aria-label={t(
+                  `Rating: ${rating} out of 10 stars`,
+                  `Hodnocení: ${rating} z 10 hvězdiček`,
+                )}
+              >
+                <StarIcon className="size-3 fill-accent text-accent" />
+                <span className="tabular">{rating}</span>
+              </div>
+            ) : null}
+          </article>
+
+          {/* Caption: what the poster is, readable without hovering. */}
+          <div className={cn("px-0.5", isSmall ? "mt-2" : "mt-3")}>
+            <p
               className={cn(
-                "absolute top-2 bg-black/70 backdrop-blur-sm rounded-md px-2 py-1",
-                isMobile && isMobileOverlayVisible ? "right-12" : "right-2",
-              )}
-              role="img"
-              aria-label={t(
-                `Rating: ${rating} out of 10 stars`,
-                `Hodnocení: ${rating} z 10 hvězdiček`,
+                "card-title",
+                isSmall ? "text-[0.8125rem]" : "text-[0.9375rem]",
               )}
             >
-              <div className="flex items-center gap-1 text-xs text-white">
-                <Star
-                  className="w-3 h-3 fill-yellow-400 text-yellow-400"
-                  aria-hidden="true"
-                />
-                <span>{rating}</span>
-              </div>
-            </div>
-          </article>
+              {title}
+            </p>
+            <p
+              className={cn(
+                "card-meta",
+                isSmall ? "text-[0.6875rem]" : "text-[0.8125rem]",
+              )}
+            >
+              {year && <span className="tabular">{year}</span>}
+              {year && <span aria-hidden="true">·</span>}
+              <span>{mediaTypeLabel(item.media_type, t)}</span>
+            </p>
+          </div>
         </Link>
 
-        {/* Controls layer – see the note on the wrapper. Rounded and clipped
-            like the poster so the overlay's dark wash follows its corners. */}
-        <div className="absolute inset-0 rounded-lg overflow-hidden pointer-events-none">
+        {/* Controls layer – see the note on the wrapper. Covers the poster
+            only, rounded and clipped like it so the wash follows its corners. */}
+        <div className="card-layer">
           {shouldShowOverlay && (
             <div
               className={cn(
-                "absolute inset-0 bg-black/60 transition-opacity duration-300 flex flex-col justify-end p-4",
+                "card-wash",
                 isOverlayVisible
                   ? "opacity-100"
                   : "opacity-0 group-hover:opacity-100",
               )}
               inert={!isOverlayVisible ? true : undefined}
             >
-              {/* Close button for mobile */}
-              {isMobile && isMobileOverlayVisible && (
-                <button
-                  type="button"
-                  onClick={handleCloseMobileOverlay}
-                  className="pointer-events-auto absolute top-2 right-2 bg-black/70 backdrop-blur-sm rounded-full p-1.5 hover:bg-black/90 transition-colors z-10"
-                  aria-label={`${t("Hide details for", "Skrýt podrobnosti:")} ${title}`}
-                >
-                  <X className="w-4 h-4 text-white" aria-hidden="true" />
-                </button>
-              )}
-
-              <div className="space-y-2">
-                <h3 className="text-white font-semibold text-sm line-clamp-2">
-                  {title}
-                </h3>
-
+              <div className="space-y-2.5">
                 <GenreTags
                   genreIds={item.genre_ids}
                   mediaType={item.media_type}
                   maxTags={2}
                   variant="card"
-                  className="mb-2"
                 />
 
-                <div className="flex items-center gap-2 text-xs text-gray-300">
-                  <div className="flex items-center gap-1">
-                    <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
-                    <span>{rating}</span>
-                  </div>
-
-                  {item.release_date && (
-                    <div className="flex items-center gap-1">
-                      <Calendar className="w-3 h-3" />
-                      <span>{year}</span>
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-gray-400 capitalize">
-                    {mediaTypeLabel(item.media_type, t)}
-                  </span>
-
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={handlePlayClick}
                     disabled={isLoading}
-                    className="pointer-events-auto bg-white/20 backdrop-blur-sm rounded-full p-2 hover:bg-white/30 transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-black"
+                    className="card-play"
                     aria-label={`${t("Play trailer for", "Přehrát trailer:")} ${title}`}
                   >
-                    <Play className="w-4 h-4 text-white" aria-hidden="true" />
+                    <PlayIcon className="size-3.5 fill-current" />
+                    {t("Trailer", "Trailer")}
                   </button>
+                  {item.vote_average ? (
+                    <span className="flex items-center gap-1 text-xs font-semibold text-fg-muted">
+                      <StarIcon className="size-3 fill-accent text-accent" />
+                      <span className="tabular">{rating}</span>
+                    </span>
+                  ) : null}
                 </div>
 
                 {providersFailed && !loadingProviders ? (
-                  <div className="mt-2 text-xs text-gray-300" role="status">
+                  <div className="text-xs text-fg-muted" role="status">
                     {t("Could not load platforms.", "Služby se nepodařilo načíst.")}{" "}
                     <button
                       ref={providerRetryRef}
                       type="button"
                       onClick={() => setProviderAttempt((attempt) => attempt + 1)}
-                      className="pointer-events-auto text-left hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
+                      className="pointer-events-auto rounded text-left font-semibold text-accent hover:text-accent-strong"
                       aria-label={`${t(
                         "Retry streaming availability for",
                         "Znovu načíst dostupnost na streamovacích službách:",
                       )} ${title}`}
                     >
-                      <span className="underline">{t("Retry", "Zkusit znovu")}</span>
+                      <span className="underline underline-offset-2">{t("Retry", "Zkusit znovu")}</span>
                     </button>
                   </div>
                 ) : (
                   <WatchProviders
                     providers={providers}
                     loading={loadingProviders}
-                    className="mt-2"
                   />
                 )}
               </div>
             </div>
           )}
 
-          {/* Watchlist and watched buttons */}
-          <div className="pointer-events-auto absolute top-2 left-2 flex items-center gap-1.5">
+          {/* Watchlist and watched buttons. Always there on a touch screen;
+              on a desktop they come up with the hover, and stay up once
+              they say something (saved, seen). */}
+          <div
+            className={cn(
+              "card-quick",
+              !isMobile && !saved && !watched && !isOverlayVisible &&
+                "opacity-0 group-hover:opacity-100 focus-within:opacity-100",
+            )}
+          >
             <WatchlistButton item={item} variant="compact" />
             <WatchedButton item={item} variant="compact" />
           </div>

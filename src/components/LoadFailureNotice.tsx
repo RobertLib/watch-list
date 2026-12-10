@@ -42,28 +42,32 @@ export function LoadFailureNotice({
       role="alert"
       className={
         compact
-          ? "container mx-auto px-4 sm:px-6 lg:px-8 py-10 text-center"
-          : "container mx-auto px-6 py-24 text-center"
+          ? "py-12 text-center"
+          : "page-container py-28 text-center"
       }
     >
       <div
         className={`${
-          compact ? "w-12 h-12 mb-4" : "w-20 h-20 mb-6"
-        } mx-auto rounded-full bg-gray-800 flex items-center justify-center`}
+          compact ? "size-12 mb-5 rounded-xl" : "size-16 mb-7 rounded-2xl"
+        } mx-auto grid place-items-center bg-danger-soft text-danger ring-1 ring-inset ring-danger/20`}
       >
         <AlertTriangle
-          className={`${compact ? "w-6 h-6" : "w-10 h-10"} text-red-500`}
+          className={compact ? "size-5" : "size-7"}
           aria-hidden="true"
         />
       </div>
 
       <Heading
-        className={compact ? "text-xl font-bold mb-2" : "text-3xl font-bold mb-3"}
+        className={
+          compact
+            ? "mb-2 text-xl font-semibold text-fg"
+            : "heading-display mb-3 text-4xl text-fg sm:text-5xl"
+        }
       >
         {title ??
           t("Could not load this section", "Tuto část se nepodařilo načíst")}
       </Heading>
-      <p className="text-gray-400 max-w-md mx-auto leading-relaxed">
+      <p className="mx-auto max-w-md leading-relaxed text-fg-muted">
         {description ??
           t(
             "TMDB did not answer. It may be a connection problem, or the service may be busy.",
@@ -75,9 +79,9 @@ export function LoadFailureNotice({
         <button
           type="button"
           onClick={onRetry}
-          className="mt-6 inline-flex items-center gap-2 px-6 py-3 bg-red-600 hover:bg-red-700 rounded-lg font-semibold transition-colors"
+          className="btn btn-primary mt-7"
         >
-          <RefreshCw className="w-4 h-4" aria-hidden="true" />
+          <RefreshCw className="size-4" aria-hidden="true" />
           {t("Try again", "Zkusit znovu")}
         </button>
       )}

@@ -14,7 +14,7 @@ export const metadata: Metadata = pageMetadata({
 
 export default function GenresPage() {
   return (
-    <div className="min-h-screen bg-black">
+    <div>
       {/* Every genre link below is prerendered from `genre-catalog.ts`: this
           page is how a crawler reaches the genre pages and their platform
           landings. */}
@@ -34,22 +34,22 @@ export default function GenresPage() {
         mediaType="all"
       />
 
-      <div className="container mx-auto px-6 lg:px-8 py-8">
+      <div className="page-container pb-8 pt-4 sm:pt-6">
         <GenresContent />
 
         {/* SEO editorial section */}
         <section
           aria-labelledby="genres-guide-heading"
-          className="border-t border-gray-800 mt-16 pt-12 space-y-10"
+          className="mt-20 border-t border-line pt-16 sm:mt-24 sm:pt-20"
         >
-          <div>
+          <div className="max-w-3xl">
             <h2
               id="genres-guide-heading"
-              className="text-2xl font-bold text-white mb-4"
+              className="heading-display text-4xl text-fg sm:text-5xl"
             >
               Explore Movies &amp; TV Shows by Genre
             </h2>
-            <p className="text-gray-400 leading-relaxed max-w-3xl">
+            <p className="mt-5 text-lg leading-relaxed text-fg-muted">
               Genre browsing is one of the fastest ways to find your next watch.
               Whether you&apos;re craving the adrenaline of an Action thriller,
               the laughs of a stand-up Comedy special, the tension of a Crime
@@ -59,56 +59,56 @@ export default function GenresPage() {
             </p>
           </div>
 
-          <div className="grid sm:grid-cols-3 gap-6">
-            <div className="space-y-2">
-              <h3 className="font-semibold text-white">
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="panel p-6">
+              <h3 className="mb-2 text-lg font-semibold text-fg">
                 Action &amp; Adventure
               </h3>
-              <p className="text-sm text-gray-400 leading-relaxed">
+              <p className="text-sm leading-relaxed text-fg-subtle">
                 High-speed chases, epic battles, and globe-trotting heroes.
                 Explore the best Action and Adventure movies and series, from
                 blockbuster franchises to indie thrillers you may have missed.
               </p>
             </div>
-            <div className="space-y-2">
-              <h3 className="font-semibold text-white">Drama &amp; Crime</h3>
-              <p className="text-sm text-gray-400 leading-relaxed">
+            <div className="panel p-6">
+              <h3 className="mb-2 text-lg font-semibold text-fg">Drama &amp; Crime</h3>
+              <p className="text-sm leading-relaxed text-fg-subtle">
                 Complex characters, moral dilemmas, and gripping storylines.
                 Browse top-rated Drama films and binge-worthy Crime series that
                 keep you glued to the screen from the first scene to the last.
               </p>
             </div>
-            <div className="space-y-2">
-              <h3 className="font-semibold text-white">Comedy &amp; Romance</h3>
-              <p className="text-sm text-gray-400 leading-relaxed">
+            <div className="panel p-6">
+              <h3 className="mb-2 text-lg font-semibold text-fg">Comedy &amp; Romance</h3>
+              <p className="text-sm leading-relaxed text-fg-subtle">
                 Sometimes you just need a good laugh or a heartwarming love
                 story. Find the highest-rated Comedies and Romantic films for
                 date nights, solo evenings, or movie nights with friends.
               </p>
             </div>
-            <div className="space-y-2">
-              <h3 className="font-semibold text-white">Sci-Fi &amp; Fantasy</h3>
-              <p className="text-sm text-gray-400 leading-relaxed">
+            <div className="panel p-6">
+              <h3 className="mb-2 text-lg font-semibold text-fg">Sci-Fi &amp; Fantasy</h3>
+              <p className="text-sm leading-relaxed text-fg-subtle">
                 Alternate universes, futuristic technology, mythical worlds.
                 Discover the most imaginative Sci-Fi movies and Fantasy TV
                 series, from space operas to epic fantasy sagas.
               </p>
             </div>
-            <div className="space-y-2">
-              <h3 className="font-semibold text-white">
+            <div className="panel p-6">
+              <h3 className="mb-2 text-lg font-semibold text-fg">
                 Horror &amp; Thriller
               </h3>
-              <p className="text-sm text-gray-400 leading-relaxed">
+              <p className="text-sm leading-relaxed text-fg-subtle">
                 Jump scares, psychological terror, and edge-of-your-seat
                 suspense. Browse the scariest Horror movies and most gripping
                 Thriller series available on your streaming services right now.
               </p>
             </div>
-            <div className="space-y-2">
-              <h3 className="font-semibold text-white">
+            <div className="panel p-6">
+              <h3 className="mb-2 text-lg font-semibold text-fg">
                 Documentary &amp; Reality
               </h3>
-              <p className="text-sm text-gray-400 leading-relaxed">
+              <p className="text-sm leading-relaxed text-fg-subtle">
                 True stories that are stranger than fiction. Explore acclaimed
                 Documentary films and compelling Reality TV shows covering
                 everything from nature and history to true crime and culture.
@@ -116,7 +116,7 @@ export default function GenresPage() {
             </div>
           </div>
 
-          <p className="text-gray-400 leading-relaxed text-sm max-w-3xl">
+          <p className="mt-8 max-w-3xl text-sm leading-relaxed text-fg-subtle">
             Each genre page on WatchList can be filtered by streaming platform
             and region, so you only see titles you can actually watch right now.
             Add anything that catches your eye to your personal watchlist, no

@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { X, ChevronLeft, ChevronRight, Images } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
 import { getImageUrl, type ImageSize } from "@/lib/tmdb-image";
+import { cn } from "@/lib/utils";
 import type { TMDBImage } from "@/types/tmdb";
 import { useLocale, useT } from "@/i18n/LocaleProvider";
 import { formatCount, type PluralForms } from "@/i18n/format";
@@ -25,6 +26,8 @@ type Tab = "backdrops" | "posters";
 // The lightbox: a backdrop is shown up to 1024px wide, and a poster is held by
 // the viewport's height to roughly 500px. It used to ask for `original` – a 4K
 // backdrop, several megabytes per arrow press, for detail no screen here shows.
+// The grid's first, double tile (`FEATURE_FROM`) is two tiles wide and tall,
+// so it takes the lightbox's size – the same file the lightbox then opens on.
 const GRID_SIZE: Record<Tab, ImageSize> = { backdrops: "w500", posters: "w300" };
 const LIGHTBOX_SIZE: Record<Tab, ImageSize> = {
   backdrops: "w1280",
@@ -117,7 +120,7 @@ function Lightbox({
   return (
     <div
       ref={dialogRef}
-      className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center"
+      className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-canvas/95 backdrop-blur-xl"
       role="dialog"
       aria-modal="true"
       aria-label={t(`${title} image gallery`, `Galerie obrázků – ${title}`)}
@@ -129,16 +132,16 @@ function Lightbox({
       <button
         ref={closeButtonRef}
         type="button"
-        className="absolute top-4 right-4 z-10 text-white/70 hover:text-white"
+        className="btn btn-secondary btn-icon absolute right-3 top-3 z-10 sm:right-5 sm:top-5"
         onClick={onClose}
         aria-label={t("Close", "Zavřít")}
       >
-        <X className="w-8 h-8" />
+        <X className="size-5" aria-hidden="true" />
       </button>
 
       {/* Counter */}
       <span
-        className="absolute top-4 left-1/2 -translate-x-1/2 z-10 text-white/60 text-sm"
+        className="glass tabular absolute left-1/2 top-4 z-10 inline-flex h-8 -translate-x-1/2 items-center rounded-full px-3.5 text-sm font-medium text-fg-muted sm:top-6"
         aria-live="polite"
         aria-atomic="true"
       >
@@ -149,27 +152,27 @@ function Lightbox({
       {images.length > 1 && (
         <button
           type="button"
-          className="absolute left-3 sm:left-6 z-10 text-white/70 hover:text-white p-2"
+          className="btn btn-secondary btn-icon absolute left-2 z-10 sm:left-5"
           onClick={(e) => {
             e.stopPropagation();
             prev();
           }}
           aria-label={t("Previous", "Předchozí")}
         >
-          <ChevronLeft className="w-8 h-8" />
+          <ChevronLeft className="size-6" aria-hidden="true" />
         </button>
       )}
 
       {/* Image */}
       <div
-        className="relative max-w-5xl w-full h-[calc(100dvh-8rem)] mx-16 sm:mx-24"
+        className="relative mx-14 h-[calc(100dvh-9rem)] w-full max-w-6xl animate-scale-in sm:mx-24"
         onClick={(e) => e.stopPropagation()}
       >
         <Image
           src={getImageUrl(img.file_path, LIGHTBOX_SIZE[kind])}
           alt={imageLabel(title, index, t)}
           fill
-          className="object-contain"
+          className="object-contain drop-shadow-[0_30px_60px_rgb(0_0_0/0.6)]"
           sizes="(max-width: 1024px) 100vw, 1024px"
         />
       </div>
@@ -178,14 +181,14 @@ function Lightbox({
       {images.length > 1 && (
         <button
           type="button"
-          className="absolute right-3 sm:right-6 z-10 text-white/70 hover:text-white p-2"
+          className="btn btn-secondary btn-icon absolute right-2 z-10 sm:right-5"
           onClick={(e) => {
             e.stopPropagation();
             next();
           }}
           aria-label={t("Next", "Další")}
         >
-          <ChevronRight className="w-8 h-8" />
+          <ChevronRight className="size-6" aria-hidden="true" />
         </button>
       )}
     </div>
@@ -193,6 +196,13 @@ function Lightbox({
 }
 
 const MAX_DISPLAY = 18;
+
+/**
+ * How many images a set needs before its first takes a double tile: enough to
+ * fill both rows beside it at the widest grid (four columns of backdrops, six
+ * of posters). With fewer, the second row would have nothing to size it by.
+ */
+const FEATURE_FROM: Record<Tab, number> = { backdrops: 5, posters: 9 };
 
 /** "Fight Club — image 3", one image's name in the grid and the lightbox. */
 function imageLabel(
@@ -236,80 +246,101 @@ export function MediaGallery({ backdrops, posters, title }: MediaGalleryProps) {
   const visible = showAll ? images : images.slice(0, MAX_DISPLAY);
 
   return (
-    <div className="mt-8">
-      <h2 className="text-2xl font-bold mb-4 text-white flex items-center gap-2">
-        <Images className="w-6 h-6 text-gray-400" />
-        {t("Gallery", "Galerie")}
-      </h2>
+    <div>
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 sm:mb-6">
+        <h2 className="section-title">{t("Gallery", "Galerie")}</h2>
 
-      {/* Tabs – toggle buttons rather than a tablist: there is no arrow-key
-          roving or panel to label, just "which set is showing". aria-pressed is
-          what tells a screen reader that, since the colour alone did not. */}
-      {hasBackdrops && hasPosters && (
-        <div
-          className="flex gap-2 mb-4"
-          role="group"
-          aria-label={t("Image type", "Typ obrázků")}
-        >
-          {(["backdrops", "posters"] as Tab[]).map((kind) => (
-            <button
-              key={kind}
-              type="button"
-              aria-pressed={activeTab === kind}
-              onClick={() => {
-                setTab(kind);
-                setShowAll(false);
-              }}
-              className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${
-                activeTab === kind
-                  ? "bg-blue-600 text-white"
-                  : "bg-gray-800 text-gray-300 hover:bg-gray-700"
-              }`}
-            >
-              {kind === "backdrops"
-                ? t("Backdrops", "Záběry")
-                : t("Posters", "Plakáty")}
-              <span className="ml-1.5 text-xs opacity-70">
-                {kind === "backdrops" ? backdrops.length : posters.length}
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
+        {/* Tabs – toggle buttons rather than a tablist: there is no arrow-key
+            roving or panel to label, just "which set is showing". aria-pressed is
+            what tells a screen reader that, since the colour alone did not. */}
+        {hasBackdrops && hasPosters && (
+          <div
+            className="inline-flex rounded-full bg-white/[0.05] p-1 ring-1 ring-inset ring-line"
+            role="group"
+            aria-label={t("Image type", "Typ obrázků")}
+          >
+            {(["backdrops", "posters"] as Tab[]).map((kind) => (
+              <button
+                key={kind}
+                type="button"
+                aria-pressed={activeTab === kind}
+                onClick={() => {
+                  setTab(kind);
+                  setShowAll(false);
+                }}
+                className="inline-flex h-9 items-center rounded-full px-4 text-sm font-medium text-fg-muted transition-colors hover:text-fg aria-pressed:bg-surface-3 aria-pressed:text-fg aria-pressed:shadow"
+              >
+                {kind === "backdrops"
+                  ? t("Backdrops", "Záběry")
+                  : t("Posters", "Plakáty")}
+                <span className="tabular ml-1.5 text-xs text-fg-subtle">
+                  {kind === "backdrops" ? backdrops.length : posters.length}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
-      {/* Grid */}
+      {/* Grid – a bento: the first image takes a double tile, the rest fill
+          in around it. */}
       <div
         className={
           activeTab === "backdrops"
-            ? "grid grid-cols-2 sm:grid-cols-3 gap-2"
-            : "grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2"
+            ? "grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4"
+            : "grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 md:grid-cols-6"
         }
       >
-        {visible.map((img, i) => (
-          <button
-            key={img.file_path}
-            type="button"
-            onClick={() => setLightbox({ images, kind: activeTab, index: i })}
-            className="relative overflow-hidden rounded-lg bg-gray-800 hover:opacity-90 transition-opacity group"
-            style={{ aspectRatio: `${img.width}/${img.height}` }}
-            aria-label={imageLabel(title, i, t)}
-            aria-haspopup="dialog"
-          >
-            <Image
-              src={getImageUrl(img.file_path, GRID_SIZE[activeTab])}
-              alt={imageLabel(title, i, t)}
-              fill
-              className="object-cover group-hover:scale-105 transition-transform duration-200"
-              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 300px"
-            />
-          </button>
-        ))}
+        {visible.map((img, i) => {
+          const featured = i === 0 && visible.length >= FEATURE_FROM[activeTab];
+
+          return (
+            <button
+              key={img.file_path}
+              type="button"
+              onClick={() => setLightbox({ images, kind: activeTab, index: i })}
+              className={cn(
+                "group relative overflow-hidden rounded-xl bg-surface-2",
+                featured &&
+                  (activeTab === "backdrops"
+                    ? "col-span-2 aspect-video sm:row-span-2 sm:aspect-auto"
+                    : "col-span-2 row-span-2"),
+              )}
+              // The featured tile is sized by the two rows it spans.
+              style={
+                featured ? undefined : { aspectRatio: `${img.width}/${img.height}` }
+              }
+              aria-label={imageLabel(title, i, t)}
+              aria-haspopup="dialog"
+            >
+              <Image
+                src={getImageUrl(
+                  img.file_path,
+                  featured ? LIGHTBOX_SIZE[activeTab] : GRID_SIZE[activeTab],
+                )}
+                alt={imageLabel(title, i, t)}
+                fill
+                className="poster-zoom"
+                sizes={
+                  featured
+                    ? "(max-width: 640px) 100vw, (max-width: 1024px) 66vw, 600px"
+                    : "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 300px"
+                }
+              />
+              {/* Hairline, a shade on hover and the "open" cue */}
+              <span className="pointer-events-none absolute inset-0 rounded-xl bg-canvas/0 ring-1 ring-inset ring-white/[0.06] transition-colors duration-300 group-hover:bg-canvas/25" />
+              <span className="glass pointer-events-none absolute bottom-2 right-2 grid size-8 scale-90 place-items-center rounded-full text-fg opacity-0 transition-[opacity,scale] duration-300 group-hover:scale-100 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100">
+                <Maximize2 className="size-3.5" aria-hidden="true" />
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {images.length > MAX_DISPLAY && (
         <button
           onClick={() => setShowAll((v) => !v)}
-          className="mt-3 text-blue-400 text-sm hover:underline flex items-center gap-1"
+          className="btn btn-secondary btn-sm mt-5"
         >
           {showAll
             ? t("Show fewer", "Zobrazit méně")

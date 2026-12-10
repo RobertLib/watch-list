@@ -23,31 +23,31 @@ export function Breadcrumbs({ items, className = "" }: BreadcrumbsProps) {
   return (
     <nav
       aria-label={t("Breadcrumb", "Drobečková navigace")}
-      className={`flex items-center space-x-2 text-sm text-gray-400 ${className}`}
+      className={`flex min-w-0 items-center gap-1.5 text-sm text-fg-subtle ${className}`}
     >
       <Link
         href="/"
         prefetch={false}
-        className="hover:text-white transition-colors flex items-center"
+        className="-m-1 flex shrink-0 items-center rounded-md p-1 transition-colors hover:text-fg"
         aria-label={t("Home", "Domů")}
       >
-        <Home className="w-4 h-4" />
+        <Home className="size-4" aria-hidden="true" />
       </Link>
 
       {items.map((item, index) => {
         const isLast = index === items.length - 1;
         return (
-          <div key={item.href} className="flex items-center space-x-2">
-            <ChevronRight className="w-4 h-4 text-gray-600" />
+          <div key={item.href} className="flex min-w-0 items-center gap-1.5">
+            <ChevronRight className="size-3.5 shrink-0 text-fg-subtle/60" aria-hidden="true" />
             {isLast ? (
-              <span className="text-gray-300 font-medium" aria-current="page">
+              <span className="truncate font-medium text-fg-muted" aria-current="page">
                 {item.label}
               </span>
             ) : (
               <Link
                 href={item.href}
                 prefetch={false}
-                className="hover:text-white transition-colors"
+                className="shrink-0 rounded transition-colors hover:text-fg"
               >
                 {item.label}
               </Link>

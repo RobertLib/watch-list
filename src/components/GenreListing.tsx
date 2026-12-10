@@ -3,6 +3,7 @@
 import { Suspense, useEffect, type ReactNode } from "react";
 import Link from "@/i18n/Link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { ChevronRight } from "lucide-react";
 import { MediaSection } from "@/components/MediaSection";
 import { WikipediaInsights } from "@/components/WikipediaInsights";
 import {
@@ -228,7 +229,7 @@ function LiveGenreListing({
           // The build's page one stays up; the visitor's own listing – their
           // region and services – is what did not arrive.
           <SnapshotRefreshNotice
-            className="mb-6"
+            className="mb-8"
             message={t(
               `Showing saved ${mediaNoun} – the listing for your region and services could not be loaded.`,
               `Zobrazujeme uložené ${mediaNounCs} – výběr pro váš region a služby se nepodařilo načíst.`,
@@ -353,18 +354,18 @@ function GenreResults({
       {totalPages > 1 && (
         <nav
           aria-label={t("Pagination", "Stránkování")}
-          className="flex items-center justify-center gap-4 mt-12"
+          className="mt-12 flex flex-wrap items-center justify-center gap-3 sm:mt-14"
         >
           {page > 1 && (
             <Link
               href={pageHref(page - 1)}
               prefetch={false}
-              className="px-5 py-2 rounded-lg bg-gray-800 text-white hover:bg-gray-700 transition-colors"
+              className="btn btn-secondary"
             >
               {t("← Previous", "← Předchozí")}
             </Link>
           )}
-          <span className="text-gray-400 text-sm">
+          <span className="tabular px-2 text-sm text-fg-subtle">
             {locale === "cs" ? (
               <>
                 Stránka {page} z {totalPages}
@@ -379,7 +380,7 @@ function GenreResults({
             <Link
               href={pageHref(page + 1)}
               prefetch={false}
-              className="px-5 py-2 rounded-lg bg-gray-800 text-white hover:bg-gray-700 transition-colors"
+              className="btn btn-secondary"
             >
               {t("Next →", "Další →")}
             </Link>
@@ -422,130 +423,140 @@ function GenreListingFrame({
   const mediaNoun = mediaType === "movie" ? "movies" : "TV shows";
 
   return (
-    <div className="min-h-screen bg-black pt-20">
-      <div className="container mx-auto px-6 lg:px-8 py-8">
-        <nav
-          aria-label={t("Breadcrumb", "Drobečková navigace")}
-          className="flex flex-wrap items-center gap-2 text-sm text-gray-400 mb-6"
+    <div className="page-container pb-8 pt-10 sm:pt-14">
+      <nav
+        aria-label={t("Breadcrumb", "Drobečková navigace")}
+        className="mb-8 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-fg-subtle sm:mb-10"
+      >
+        <Link
+          href="/genres"
+          prefetch={false}
+          className="rounded transition-colors hover:text-fg"
         >
-          <Link
-            href="/genres"
-            prefetch={false}
-            className="hover:text-white transition-colors"
-          >
-            {t("Genres", "Žánry")}
-          </Link>
-          <span className="text-gray-600">/</span>
-          {platform ? (
-            <>
-              <Link
-                href={genreHref(mediaType, slug)}
-                prefetch={false}
-                className="hover:text-white transition-colors"
-              >
-                {title}
-              </Link>
-              <span className="text-gray-600">/</span>
-              <span className="text-gray-300 font-medium" aria-current="page">
-                {platform.name}
-              </span>
-            </>
-          ) : (
-            <span className="text-gray-300 font-medium" aria-current="page">
+          {t("Genres", "Žánry")}
+        </Link>
+        <ChevronRight
+          className="size-3.5 shrink-0 text-fg-subtle/60"
+          aria-hidden="true"
+        />
+        {platform ? (
+          <>
+            <Link
+              href={genreHref(mediaType, slug)}
+              prefetch={false}
+              className="rounded transition-colors hover:text-fg"
+            >
               {title}
+            </Link>
+            <ChevronRight
+              className="size-3.5 shrink-0 text-fg-subtle/60"
+              aria-hidden="true"
+            />
+            <span className="font-medium text-fg-muted" aria-current="page">
+              {platform.name}
             </span>
-          )}
-        </nav>
-
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold text-white mb-4">
+          </>
+        ) : (
+          <span className="font-medium text-fg-muted" aria-current="page">
             {title}
-            {platform && ` ${onPlatform(platform, locale)}`}
-          </h1>
-          <p className="text-gray-400 text-lg">
-            {platform
-              ? totalResults === undefined
+          </span>
+        )}
+      </nav>
+
+      <div className="max-w-3xl">
+        <p className="eyebrow mb-3">
+          {t("Genre", "Žánr")}
+          {platform && ` · ${platform.name}`}
+        </p>
+        <h1 className="heading-display text-[2.75rem] text-fg sm:text-6xl">
+          {title}
+          {platform && ` ${onPlatform(platform, locale)}`}
+        </h1>
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-fg-muted">
+          {platform
+            ? totalResults === undefined
+              ? t(
+                  `${genre.name} ${mediaNoun} streaming on ${platform.name}`,
+                  `${title} ke streamování ${onPlatform(platform, locale)}`,
+                )
+              : totalResults > 0
                 ? t(
-                    `${genre.name} ${mediaNoun} streaming on ${platform.name}`,
-                    `${title} ke streamování ${onPlatform(platform, locale)}`,
-                  )
-                : totalResults > 0
-                  ? t(
-                      `${formatNumber(totalResults, locale)} ${genreLower} ${
-                        totalResults === 1
-                          ? mediaNoun.replace(/s$/, "")
-                          : mediaNoun
-                      } streaming on ${platform.name}, most popular first`,
-                      `${title} ${onPlatform(platform, locale)}: ${formatCount(
-                        totalResults,
-                        locale,
-                        {
-                          en: ["title", "titles"],
-                          cs: ["titul", "tituly", "titulů"],
-                        },
-                      )}, od nejpopulárnějších`,
-                    )
-                  : t(
-                      `Nothing in ${genreLower} is streaming on ${platform.name} in your region right now`,
-                      `${title} teď ve vašem regionu ${onPlatform(platform, locale)} nenajdete`,
-                    )
-              : isFiltered
-                ? t(
-                    `Browse ${genreLower} ${mediaNoun} matching your filters`,
-                    `${title} odpovídající vašim filtrům`,
+                    `${formatNumber(totalResults, locale)} ${genreLower} ${
+                      totalResults === 1
+                        ? mediaNoun.replace(/s$/, "")
+                        : mediaNoun
+                    } streaming on ${platform.name}, most popular first`,
+                    `${title} ${onPlatform(platform, locale)}: ${formatCount(
+                      totalResults,
+                      locale,
+                      {
+                        en: ["title", "titles"],
+                        cs: ["titul", "tituly", "titulů"],
+                      },
+                    )}, od nejpopulárnějších`,
                   )
                 : t(
-                    `Discover popular ${genreLower} ${mediaNoun}`,
-                    `Objevte populární ${phrase}`,
-                  )}
-            {page > 1 && t(` – page ${page}`, ` – stránka ${page}`)}
-          </p>
-        </div>
-
-        {filterBar}
-
-        {results}
-
-        {/* Sideways links between the genre and its per-platform views. */}
-        <section className="mt-16">
-          <h2 className="text-lg font-semibold text-white mb-3">
-            {platform
+                    `Nothing in ${genreLower} is streaming on ${platform.name} in your region right now`,
+                    `${title} teď ve vašem regionu ${onPlatform(platform, locale)} nenajdete`,
+                  )
+            : isFiltered
               ? t(
-                  `${genre.name} ${mediaNoun} on other platforms`,
-                  `${title} v dalších službách`,
+                  `Browse ${genreLower} ${mediaNoun} matching your filters`,
+                  `${title} odpovídající vašim filtrům`,
                 )
               : t(
-                  `Where to stream ${genreLower} ${mediaNoun}`,
-                  `Kde streamovat ${phrase}`,
+                  `Discover popular ${genreLower} ${mediaNoun}`,
+                  `Objevte populární ${phrase}`,
                 )}
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            {STREAMING_LANDING_PLATFORMS.filter(
-              (p) => p.slug !== platform?.slug,
-            ).map((p) => (
-              <Link
-                key={p.slug}
-                href={genreHref(mediaType, slug, { provider: p.slug })}
-                prefetch={false}
-                className="px-3 py-1.5 rounded-full bg-gray-800 text-gray-300 text-sm hover:bg-gray-700 hover:text-white transition-colors"
-              >
-                {platform
-                  ? p.name
-                  : t(
-                      `${genre.name} on ${p.name}`,
-                      `${title} ${onPlatform(p, locale)}`,
-                    )}
-              </Link>
-            ))}
-          </div>
-        </section>
-
-        {wikiContent && (
-          <div className="mt-20 max-w-3xl">
-            <WikipediaInsights content={wikiContent} />
-          </div>
-        )}
+          {page > 1 && t(` – page ${page}`, ` – stránka ${page}`)}
+        </p>
       </div>
+
+      {filterBar && (
+        <div className="panel mt-8 p-4 sm:mt-10 sm:p-5">{filterBar}</div>
+      )}
+
+      <div className="mt-8 sm:mt-10">{results}</div>
+
+      {/* Sideways links between the genre and its per-platform views. */}
+      <section className="mt-16 border-t border-line pt-12 sm:mt-20 sm:pt-14">
+        <h2 className="section-title mb-5 sm:mb-6">
+          {platform
+            ? t(
+                `${genre.name} ${mediaNoun} on other platforms`,
+                `${title} v dalších službách`,
+              )
+            : t(
+                `Where to stream ${genreLower} ${mediaNoun}`,
+                `Kde streamovat ${phrase}`,
+              )}
+        </h2>
+        <div className="flex flex-wrap gap-2">
+          {STREAMING_LANDING_PLATFORMS.filter(
+            (p) => p.slug !== platform?.slug,
+          ).map((p) => (
+            <Link
+              key={p.slug}
+              href={genreHref(mediaType, slug, { provider: p.slug })}
+              prefetch={false}
+              className="chip h-10 px-4"
+            >
+              {platform
+                ? p.name
+                : t(
+                    `${genre.name} on ${p.name}`,
+                    `${title} ${onPlatform(p, locale)}`,
+                  )}
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {wikiContent && (
+        <div className="mt-16 max-w-3xl sm:mt-20">
+          <WikipediaInsights content={wikiContent} />
+        </div>
+      )}
     </div>
   );
 }

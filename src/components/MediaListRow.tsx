@@ -3,7 +3,8 @@
 import React from "react";
 import Image from "next/image";
 import Link from "@/i18n/Link";
-import { Star, Calendar, Play } from "lucide-react";
+import { Play } from "lucide-react";
+import { StarIcon } from "@/components/icons";
 import { MediaItem } from "@/types/tmdb";
 import { getImageUrl } from "@/lib/tmdb-image";
 import { GenreTags } from "./GenreTags";
@@ -62,19 +63,20 @@ export function MediaListRow({ item, className }: MediaListRowProps) {
         <Link
           href={detailUrl}
           prefetch={false}
-          className="block rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black"
+          className="block rounded-2xl"
           aria-label={`${t("View details for", "Podrobnosti:")} ${item.title}${
             year ? ` (${year})` : ""
           }${watched ? t(" – watched", " – zhlédnuto") : ""}`}
         >
-          <article
-            className={cn(
-              "flex gap-4 rounded-lg bg-gray-900 p-3 transition-colors group-hover:bg-gray-800",
-              // Marks a title as already seen, same as the poster ring does
-              watched && "ring-2 ring-green-500/60",
-            )}
-          >
-            <div className="relative w-16 sm:w-20 shrink-0 aspect-2/3 overflow-hidden rounded-md bg-gray-800">
+          <article className="panel flex items-center gap-4 rounded-2xl p-3 transition-colors duration-200 group-hover:border-line-strong group-hover:bg-surface-2 sm:gap-5 sm:p-4">
+            <div
+              className={cn(
+                "relative aspect-[2/3] w-16 shrink-0 overflow-hidden rounded-lg bg-surface-2 shadow-[var(--shadow-card)] sm:w-20",
+                // Marks a title as already seen, with the ring the card's
+                // poster wears
+                watched ? "ring-2 ring-success/70" : "ring-1 ring-white/[0.06]",
+              )}
+            >
               <Image
                 src={imageUrl}
                 alt={`${t("Poster for", "Plakát:")} ${item.title}`}
@@ -85,78 +87,85 @@ export function MediaListRow({ item, className }: MediaListRowProps) {
             </div>
 
             <div className="min-w-0 flex-1">
-              <h3 className="font-semibold text-white line-clamp-1">
+              <h3 className="line-clamp-1 text-[0.9375rem] font-semibold leading-snug text-fg transition-colors group-hover:text-accent sm:text-base">
                 {item.title}
               </h3>
 
-              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-400">
-                <span>
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.8125rem] text-fg-subtle">
+                <span className="tag">
                   {item.media_type === "tv"
                     ? t("TV show", "Seriál")
                     : t("Movie", "Film")}
                 </span>
 
-                {year && (
-                  <span className="flex items-center gap-1">
-                    <Calendar className="w-3 h-3" aria-hidden="true" />
-                    {year}
-                  </span>
-                )}
+                {year && <span className="tabular">{year}</span>}
 
                 <span
-                  className="flex items-center gap-1"
+                  className="flex items-center gap-1 font-semibold text-fg-muted"
                   role="img"
                   aria-label={t(
                     `Rating: ${rating} out of 10 stars`,
                     `Hodnocení: ${rating} z 10 hvězdiček`,
                   )}
                 >
-                  <Star
-                    className="w-3 h-3 fill-yellow-400 text-yellow-400"
+                  <StarIcon
+                    className="size-3.5 fill-accent text-accent"
                     aria-hidden="true"
                   />
-                  {rating}
+                  <span className="tabular">{rating}</span>
                 </span>
               </div>
 
-              <GenreTags
-                genreIds={item.genre_ids}
-                mediaType={item.media_type}
-                maxTags={3}
-                variant="card"
-                className="mt-2"
-              />
+              {/* Genres are for the wider rows; on a phone the row stays a
+                  compact title line. Hidden on a wrapper, as `GenreTags` owns
+                  the `display` of its own element. */}
+              <div className="hidden sm:block">
+                <GenreTags
+                  genreIds={item.genre_ids}
+                  mediaType={item.media_type}
+                  maxTags={3}
+                  variant="card"
+                  className="mt-2.5"
+                />
+              </div>
 
               {/* Hiding happens on the wrapper: `line-clamp` owns the `display`
                   of the paragraph itself. */}
               {item.overview && (
                 <div className="hidden sm:block">
-                  <p className="mt-2 text-sm text-gray-400 line-clamp-2">
+                  <p className="mt-2.5 max-w-3xl text-sm leading-relaxed text-fg-muted line-clamp-2">
                     {item.overview}
                   </p>
                 </div>
               )}
+
+              {/* On a phone the three buttons below sit in a row under the
+                  title: this is their 40px of height. */}
+              <div className="mt-3 h-10 sm:hidden" aria-hidden="true" />
             </div>
 
-            {/* The footprint of the three buttons below: stacked on a phone,
-                in a row from `sm` up. Three 32px buttons and two 8px gaps. */}
+            {/* The footprint of the three buttons below from `sm` up, where
+                they sit in a row beside the text: three 40px buttons and two
+                8px gaps. */}
             <div
-              className="w-8 h-28 sm:w-28 sm:h-8 shrink-0 self-center"
+              className="hidden h-10 w-34 shrink-0 sm:block"
               aria-hidden="true"
             />
           </article>
         </Link>
 
-        <div className="absolute right-3 top-1/2 -translate-y-1/2 flex flex-col items-center gap-2 sm:flex-row">
+        {/* Under the title on a phone, lined up with the text; beside it,
+            centred on the row, from `sm` up. */}
+        <div className="absolute bottom-[0.8125rem] left-[5.8125rem] flex items-center gap-2 sm:bottom-auto sm:left-auto sm:right-[1.0625rem] sm:top-1/2 sm:-translate-y-1/2">
           <button
             type="button"
             onClick={handlePlayClick}
             disabled={isLoading}
-            className="bg-black/70 backdrop-blur-sm rounded-full p-2 transition-all duration-300 hover:bg-black/80 hover:scale-110 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-transparent"
+            className="btn btn-icon h-10 bg-canvas/55 text-fg ring-1 ring-inset ring-white/15 backdrop-blur-md hover:bg-canvas/80 hover:ring-white/30"
             aria-label={`${t("Play trailer for", "Přehrát trailer:")} ${item.title}`}
             title={t("Play trailer", "Přehrát trailer")}
           >
-            <Play className="w-4 h-4 text-white" aria-hidden="true" />
+            <Play className="size-4 fill-current" aria-hidden="true" />
           </button>
 
           <WatchlistButton item={item} />

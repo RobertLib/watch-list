@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "@/i18n/Link";
-import { Sparkles, X } from "lucide-react";
+import { Clapperboard, Sparkles, Tv, X } from "lucide-react";
 import { LoadFailureNotice } from "@/components/LoadFailureNotice";
 import { getReleasesSinceLastVisit } from "@/lib/api";
 import { useWatchlist } from "@/contexts/WatchlistContext";
@@ -213,72 +213,92 @@ export function WelcomeBack() {
   return (
     <section
       aria-labelledby="welcome-back-heading"
-      className="rounded-2xl border border-blue-500/30 bg-linear-to-br from-blue-500/10 to-purple-500/5 p-5"
+      className="panel relative isolate overflow-hidden p-5 shadow-[var(--shadow-card)] sm:p-6"
     >
-      <div className="flex items-start justify-between gap-4 mb-4">
-        <div>
-          <h2
-            id="welcome-back-heading"
-            className="text-lg font-semibold text-white flex items-center gap-2"
-          >
-            <Sparkles className="w-5 h-5 text-blue-400" aria-hidden="true" />
-            {locale === "cs" ? (
-              <>Naposledy jste tu byli {describeGap(previousVisit, undefined, locale)}</>
-            ) : (
-              <>Since you were here {describeGap(previousVisit)}</>
-            )}
-          </h2>
-          <p className="text-sm text-gray-400 mt-1">
-            {locale === "cs" ? (
-              // The verb agrees with the count: vyšla 1 novinka, vyšly 2
-              // novinky, vyšlo 5 novinek.
-              pluralForm(releases.length, locale, {
-                en: ["", ""],
-                cs: [
-                  `Mezitím vyšla ${formatNumber(releases.length, locale)} novinka z toho, co sledujete.`,
-                  `Mezitím vyšly ${formatNumber(releases.length, locale)} novinky z toho, co sledujete.`,
-                  `Mezitím vyšlo ${formatNumber(releases.length, locale)} novinek z toho, co sledujete.`,
-                ],
-              })
-            ) : (
-              <>
-                {releases.length} thing{releases.length === 1 ? "" : "s"} you follow
-                came out.
-              </>
-            )}
-          </p>
+      {/* The faintest warm wash, so the one panel that is news reads as such. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-24 -top-32 -z-10 size-80 rounded-full bg-accent/[0.07] blur-3xl"
+      />
+
+      <div className="mb-5 flex items-start justify-between gap-4">
+        <div className="flex min-w-0 items-start gap-4">
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
+            <Sparkles className="size-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0 pt-0.5">
+            <h2
+              id="welcome-back-heading"
+              className="font-display text-2xl leading-tight tracking-[-0.01em] text-fg sm:text-[1.75rem]"
+            >
+              {locale === "cs" ? (
+                <>Naposledy jste tu byli {describeGap(previousVisit, undefined, locale)}</>
+              ) : (
+                <>Since you were here {describeGap(previousVisit)}</>
+              )}
+            </h2>
+            <p className="mt-1 text-sm text-fg-muted">
+              {locale === "cs" ? (
+                // The verb agrees with the count: vyšla 1 novinka, vyšly 2
+                // novinky, vyšlo 5 novinek.
+                pluralForm(releases.length, locale, {
+                  en: ["", ""],
+                  cs: [
+                    `Mezitím vyšla ${formatNumber(releases.length, locale)} novinka z toho, co sledujete.`,
+                    `Mezitím vyšly ${formatNumber(releases.length, locale)} novinky z toho, co sledujete.`,
+                    `Mezitím vyšlo ${formatNumber(releases.length, locale)} novinek z toho, co sledujete.`,
+                  ],
+                })
+              ) : (
+                <>
+                  {releases.length} thing{releases.length === 1 ? "" : "s"} you follow
+                  came out.
+                </>
+              )}
+            </p>
+          </div>
         </div>
         <button
+          type="button"
           onClick={() => setDismissed(true)}
           aria-label={t("Dismiss", "Zavřít")}
-          className="p-1.5 rounded-lg text-gray-500 hover:text-white hover:bg-white/10 transition-colors shrink-0"
+          className="btn btn-ghost btn-icon -mr-1.5 -mt-1.5 h-10 shrink-0"
         >
-          <X className="w-4 h-4" aria-hidden="true" />
+          <X className="size-[18px]" aria-hidden="true" />
         </button>
       </div>
 
-      <ul className="flex gap-3 overflow-x-auto pb-1">
+      {/* Bleeds to the panel's edges so a long digest reads as continuing. */}
+      <ul className="-mx-5 -my-2 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto overscroll-x-contain px-5 py-2 scrollbar-hide sm:-mx-6 sm:scroll-px-6 sm:gap-4 sm:px-6">
         {releases.map((release) => (
-          <li key={release.key} className="shrink-0 w-32">
+          <li key={release.key} className="w-28 shrink-0 snap-start sm:w-32">
             <Link
               href={mediaHref(release.mediaType, release.slug)}
               prefetch={false}
-              className="group block focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-lg"
+              className="group block rounded-xl"
             >
-              <div className="relative aspect-2/3 rounded-lg overflow-hidden bg-gray-800 mb-2">
-                {release.posterPath && (
+              <div className="relative aspect-2/3 overflow-hidden rounded-xl bg-surface-2 shadow-[var(--shadow-card)] ring-1 ring-inset ring-white/[0.06] transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:-translate-y-1">
+                {release.posterPath ? (
                   <Image
                     src={getImageUrl(release.posterPath, "w185")}
                     alt={release.title}
                     fill
-                    className="object-cover"
+                    className="poster-zoom"
                   />
+                ) : (
+                  <div className="grid h-full place-items-center text-fg-subtle">
+                    {release.mediaType === "tv" ? (
+                      <Tv className="size-6" aria-hidden="true" />
+                    ) : (
+                      <Clapperboard className="size-6" aria-hidden="true" />
+                    )}
+                  </div>
                 )}
               </div>
-              <p className="text-xs font-medium text-white group-hover:text-blue-300 transition-colors line-clamp-2">
+              <p className="mt-2.5 line-clamp-2 px-0.5 text-[0.8125rem] font-medium leading-snug text-fg transition-colors group-hover:text-accent">
                 {release.title}
               </p>
-              <p className="text-[11px] text-gray-500 line-clamp-1">
+              <p className="mt-0.5 line-clamp-1 px-0.5 text-[0.6875rem] text-fg-subtle tabular">
                 {release.seasonNumber !== null && release.episodeNumber !== null
                   ? episodeCode(release.seasonNumber, release.episodeNumber)
                   : release.movieReleaseSource === "regional-theatrical"

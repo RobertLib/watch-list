@@ -22,32 +22,37 @@ function TVCastContent({ credits }: TVCastProps) {
   }
 
   return (
-    <section className="mb-12">
-      <h2 className="text-2xl font-bold mb-6">
+    <section>
+      <h2 className="section-title mb-5 sm:mb-6">
         {t("Main Cast", "Hlavní obsazení")}
       </h2>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      {/* A snap-scrolling row on phones and tablets, bleeding to the page's
+          edge like the title rows; a grid beside the side column on a desktop,
+          where a mouse has no easy way to scroll a row sideways. */}
+      <div className="-mx-4 -my-2 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto overscroll-x-contain px-4 py-2 scrollbar-hide sm:-mx-6 sm:scroll-px-6 sm:gap-4 sm:px-6 lg:mx-0 lg:my-0 lg:grid lg:grid-cols-4 lg:gap-x-4 lg:gap-y-7 lg:overflow-visible lg:p-0 xl:grid-cols-6">
         {mainCast.map((actor, index) => (
           <Link
             key={actor.id}
             href={personHref(createSlug(actor.name, actor.id))}
             prefetch={false}
-            className="text-center group block"
+            className="group block w-[7.25rem] shrink-0 snap-start rounded-xl sm:w-36 lg:w-auto"
           >
-            {/* Two or four to a row: ~140–230px wide, so w300 at 2x. */}
-            <div className="relative aspect-2/3 mb-3 overflow-hidden rounded-lg">
+            {/* About 116–150px wide wherever it is, so w300 at 2x. */}
+            <div className="relative aspect-2/3 overflow-hidden rounded-xl bg-surface-2 shadow-[var(--shadow-card)] ring-1 ring-white/[0.06] transition-[transform,box-shadow] duration-500 ease-[var(--ease-out-expo)] group-hover:-translate-y-1 group-hover:shadow-[0_24px_48px_-20px_rgb(0_0_0/0.9)]">
               <Image
                 src={tmdbApi.getImageUrl(actor.profile_path, "w300")}
                 alt={actor.name}
                 fill
-                className="object-cover group-hover:scale-105 transition-transform duration-200"
+                className="poster-zoom"
                 loading={index < 4 ? "eager" : "lazy"}
               />
             </div>
-            <h3 className="font-semibold text-sm text-white group-hover:text-blue-400 transition-colors">
+            <h3 className="mt-3 line-clamp-2 px-0.5 text-sm font-medium leading-snug text-fg transition-colors group-hover:text-accent">
               {actor.name}
             </h3>
-            <p className="text-gray-300 text-sm">{actor.character}</p>
+            <p className="mt-0.5 line-clamp-2 px-0.5 text-[0.8125rem] leading-snug text-fg-subtle">
+              {actor.character}
+            </p>
           </Link>
         ))}
       </div>

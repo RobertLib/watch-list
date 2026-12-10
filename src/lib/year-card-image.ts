@@ -17,6 +17,14 @@ export const YEAR_CARD_HEIGHT = 1350;
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 const MARGIN = 88;
 
+// The site's palette, as plain colours a canvas understands: the warm ink
+// canvas and its first surface, the marigold accent, and the two text inks.
+const CANVAS = "#0f0e0c";
+const SURFACE = "#191715";
+const ACCENT = "#ffbd47";
+const FG = "#f7f5f1";
+const MUTED = "#c1bdb7";
+
 function font(weight: number, size: number): string {
   return `${weight} ${size}px ${FONT}`;
 }
@@ -61,17 +69,17 @@ export function drawYearCard(context: CanvasRenderingContext2D, card: YearCard):
   const height = YEAR_CARD_HEIGHT;
   const inner = width - MARGIN * 2;
 
-  // The site's own night: near-black into the theme colour.
+  // The site's own night: its canvas into its first surface.
   const background = context.createLinearGradient(0, 0, width, height);
-  background.addColorStop(0, "#0b0b14");
-  background.addColorStop(1, "#1a1a2e");
+  background.addColorStop(0, CANVAS);
+  background.addColorStop(1, SURFACE);
   context.fillStyle = background;
   context.fillRect(0, 0, width, height);
 
   // One soft light, top right, so the card is not a flat panel.
   const glow = context.createRadialGradient(width * 0.85, height * 0.08, 0, width * 0.85, height * 0.08, width * 0.9);
-  glow.addColorStop(0, "rgba(59, 130, 246, 0.35)");
-  glow.addColorStop(1, "rgba(59, 130, 246, 0)");
+  glow.addColorStop(0, "rgba(255, 189, 71, 0.2)");
+  glow.addColorStop(1, "rgba(255, 189, 71, 0)");
   context.fillStyle = glow;
   context.fillRect(0, 0, width, height);
 
@@ -79,24 +87,24 @@ export function drawYearCard(context: CanvasRenderingContext2D, card: YearCard):
   context.textAlign = "left";
 
   // Heading
-  context.fillStyle = "#93c5fd";
+  context.fillStyle = ACCENT;
   context.font = font(700, 44);
   context.fillText(card.heading.toUpperCase(), MARGIN, 150);
 
   // The big number
-  context.fillStyle = "#ffffff";
+  context.fillStyle = FG;
   const totalSize = fitted(context, card.total.value, 800, 300, inner, 160);
   context.font = font(800, totalSize);
   context.fillText(card.total.value, MARGIN - 8, 150 + 60 + totalSize * 0.78);
 
   let y = 150 + 60 + totalSize * 0.78 + 78;
-  context.fillStyle = "#e5e7eb";
+  context.fillStyle = FG;
   context.font = font(600, 56);
   context.fillText(card.total.label, MARGIN, y);
 
   if (card.breakdown) {
     y += 62;
-    context.fillStyle = "#9ca3af";
+    context.fillStyle = MUTED;
     context.font = font(500, 40);
     context.fillText(card.breakdown, MARGIN, y);
   }
@@ -110,15 +118,15 @@ export function drawYearCard(context: CanvasRenderingContext2D, card: YearCard):
     card.tiles.forEach((tile, index) => {
       const x = MARGIN + index * (tileWidth + gap);
       roundedRect(context, x, y, tileWidth, tileHeight, 28);
-      context.fillStyle = "rgba(255, 255, 255, 0.07)";
+      context.fillStyle = "rgba(255, 255, 255, 0.06)";
       context.fill();
 
-      context.fillStyle = "#ffffff";
+      context.fillStyle = FG;
       const size = fitted(context, tile.value, 700, 72, tileWidth - 56, 36);
       context.font = font(700, size);
       context.fillText(tile.value, x + 28, y + 100);
 
-      context.fillStyle = "#9ca3af";
+      context.fillStyle = MUTED;
       fitted(context, tile.label, 500, 32, tileWidth - 56, 22);
       context.fillText(tile.label, x + 28, y + 150);
     });
@@ -128,16 +136,17 @@ export function drawYearCard(context: CanvasRenderingContext2D, card: YearCard):
   // Genres: a bar each, the longest full width.
   if (card.genres.length > 0) {
     y += 84;
-    context.fillStyle = "#93c5fd";
+    context.fillStyle = ACCENT;
     context.font = font(700, 34);
     context.fillText(card.genresHeading.toUpperCase(), MARGIN, y);
 
     const labelWidth = 330;
     const barMax = inner - labelWidth;
-    const colours = ["#3b82f6", "#8b5cf6", "#ec4899", "#f59e0b"];
+    // One series, one colour: the accent, as on the stats page's own bars.
+    const colours = [ACCENT];
     card.genres.forEach((genre, index) => {
       y += 70;
-      context.fillStyle = "#e5e7eb";
+      context.fillStyle = FG;
       fitted(context, genre.name, 600, 40, labelWidth - 24, 26);
       context.fillText(genre.name, MARGIN, y);
 
@@ -151,10 +160,10 @@ export function drawYearCard(context: CanvasRenderingContext2D, card: YearCard):
   // Footer, pinned to the bottom whatever is above it.
   context.fillStyle = "rgba(255, 255, 255, 0.12)";
   context.fillRect(MARGIN, height - 170, inner, 2);
-  context.fillStyle = "#ffffff";
+  context.fillStyle = FG;
   context.font = font(700, 40);
   context.fillText(card.site, MARGIN, height - 100);
-  context.fillStyle = "#9ca3af";
+  context.fillStyle = MUTED;
   context.font = font(500, 32);
   context.fillText(card.tagline, MARGIN, height - 54);
 }

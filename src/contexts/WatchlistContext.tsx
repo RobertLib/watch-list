@@ -51,6 +51,18 @@ export function useWatchlist() {
   return context;
 }
 
+/**
+ * Whether a title is on the list, for presentation only – a card deciding
+ * whether its save button stays in view. False until storage has been read,
+ * so the prerendered markup and the first client render agree, and false
+ * outside a provider rather than an error: a card rendered on its own (in a
+ * test, say) simply has nothing saved.
+ */
+export function useIsInWatchlist(id: number, mediaType: "movie" | "tv"): boolean {
+  const context = useContext(WatchlistContext);
+  return !!context && !context.isLoading && context.isInWatchlist(id, mediaType);
+}
+
 interface WatchlistProviderProps {
   children: React.ReactNode;
 }

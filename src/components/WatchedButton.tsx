@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Eye } from "lucide-react";
+import { CheckIcon, EyeIcon } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { useTransientFlag } from "@/hooks/useTransientFlag";
 import { useProfileGuard } from "@/hooks/useProfileGuard";
@@ -116,22 +116,22 @@ export function WatchedButton({
   const getVariantStyles = () => {
     switch (variant) {
       case "compact":
-        return "p-1.5";
+        return "size-8";
       case "large":
-        return "p-3 text-base";
+        return "size-[3.25rem]";
       default:
-        return "p-2";
+        return "size-10";
     }
   };
 
   const getIconSize = () => {
     switch (variant) {
       case "compact":
-        return "w-3 h-3";
+        return "size-4";
       case "large":
-        return "w-6 h-6";
+        return "size-5";
       default:
-        return "w-4 h-4";
+        return "size-[18px]";
     }
   };
 
@@ -143,17 +143,18 @@ export function WatchedButton({
       aria-disabled={isSaving}
       aria-busy={isSaving}
       className={cn(
-        "group relative bg-black/70 backdrop-blur-sm rounded-full transition-all duration-300 hover:bg-black/80 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 focus:ring-offset-transparent",
+        "toggle-btn",
         getVariantStyles(),
-        isAnimating && "scale-125",
-        watched && "bg-green-600/80 hover:bg-green-600/90",
-        "aria-disabled:cursor-wait",
+        isAnimating && "animate-pop",
+        watched
+          ? "bg-success text-canvas hover:brightness-110"
+          : "toggle-btn-idle",
         className,
       )}
       // The name says what pressing it does, and so carries the state with
       // it – which is why there is no `aria-pressed` alongside. The two
       // together announced "Mark Fight Club as not watched, pressed", a
-      // toggle whose label flips as well as its state. The heart next to it
+      // toggle whose label flips as well as its state. The bookmark next to it
       // is built the same way.
       aria-label={
         watched
@@ -172,14 +173,11 @@ export function WatchedButton({
           : t("Mark as watched", "Označit jako zhlédnuté")
       }
     >
-      <Eye
-        className={cn(
-          "text-white transition-all duration-300",
-          getIconSize(),
-          isAnimating && "scale-110",
-        )}
-        aria-hidden="true"
-      />
+      {watched ? (
+        <CheckIcon className={getIconSize()} strokeWidth={2.75} />
+      ) : (
+        <EyeIcon className={getIconSize()} />
+      )}
     </button>
   );
 }

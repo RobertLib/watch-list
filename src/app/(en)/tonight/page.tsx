@@ -12,13 +12,13 @@ export const metadata: Metadata = pageMetadata({
 
 export default function TonightPage() {
   return (
-    <div className="container mx-auto px-4 py-8 max-w-3xl">
-      <div className="mb-8">
-        <div className="flex items-center gap-3 mb-2">
-          <Dices className="h-8 w-8 text-blue-400" aria-hidden="true" />
-          <h1 className="text-3xl font-bold">Tonight</h1>
+    <div className="page-container max-w-4xl pb-16 pt-10 sm:pt-14">
+      <div className="mb-10 animate-fade-up sm:mb-12">
+        <div className="mb-6 grid size-14 place-items-center rounded-2xl bg-accent-soft text-accent ring-1 ring-inset ring-accent/25 shadow-[var(--shadow-glow)]">
+          <Dices className="size-7" aria-hidden="true" />
         </div>
-        <p className="text-gray-400">
+        <h1 className="heading-display text-5xl text-fg sm:text-6xl">Tonight</h1>
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-fg-muted">
           One title off your own list, chosen for the evening in front of you.
           Not another grid to scroll.
         </p>

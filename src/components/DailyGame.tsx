@@ -11,20 +11,27 @@ import {
 import Image from "next/image";
 import Link from "@/i18n/Link";
 import {
+  AlertTriangle,
+  CalendarDays,
   Check,
+  Clapperboard,
   Clock,
   Film,
   Flame,
   History,
+  Info,
+  Quote,
   RotateCcw,
   Search,
   Share2,
+  Tags,
   Trophy,
+  Users,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import { checkDailyGuess, getDailyPuzzle, searchMovies } from "@/lib/api";
 import { toast } from "@/components/Toast";
-import { LoadingSpinner } from "@/components/LoadingSpinner";
 import { LoadFailureNotice } from "@/components/LoadFailureNotice";
 import { useTransientFlag } from "@/hooks/useTransientFlag";
 import { useUtcDay } from "@/hooks/useUtcDay";
@@ -84,6 +91,12 @@ const getServerProfileId = () => DEFAULT_PROFILE_ID;
 // Long enough to read a sentence about where a guess went; the default three
 // seconds is for "saved".
 const LATE_GUESS_TOAST_MS = 10_000;
+
+// The board's two columns on a wide screen: the picture and its six slots on
+// the left, everything typed and revealed on the right. Shared with the
+// skeleton, so the board lands exactly where its placeholder stood.
+const BOARD_GRID =
+  "grid gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:items-start lg:gap-8 xl:gap-10";
 
 type SaveOutcome =
   | "saved"
@@ -447,8 +460,11 @@ function PuzzleBoard({
   // guess leaves the previous view on screen – stale hints beat a blank board.
   if (loadFailed && !puzzle) {
     return (
-      <div className="max-w-2xl mx-auto text-center py-16 space-y-4">
-        <p className="text-gray-400">
+      <div className="mx-auto max-w-md py-16 text-center sm:py-20">
+        <div className="mx-auto mb-5 grid size-12 place-items-center rounded-xl bg-danger-soft text-danger ring-1 ring-inset ring-danger/20">
+          <AlertTriangle className="size-5" aria-hidden="true" />
+        </div>
+        <p className="text-lg font-medium leading-snug text-fg">
           {locale === "cs" ? (
             isArchive
               ? "Tuhle hádanku se teď nepodařilo načíst."
@@ -457,11 +473,8 @@ function PuzzleBoard({
             <>Could not load {isArchive ? "that" : "today's"} puzzle just now.</>
           )}
         </p>
-        <button
-          onClick={retryLoad}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 font-semibold text-white transition-colors"
-        >
-          <RotateCcw className="w-4 h-4" aria-hidden="true" />
+        <button onClick={retryLoad} className="btn btn-primary mt-6">
+          <RotateCcw className="size-4" aria-hidden="true" />
           {t("Try again", "Zkusit znovu")}
         </button>
       </div>
@@ -469,11 +482,7 @@ function PuzzleBoard({
   }
 
   if (!puzzle) {
-    return (
-      <div className="py-16">
-        <LoadingSpinner />
-      </div>
-    );
+    return <BoardSkeleton />;
   }
 
   const streak = effectiveStreak(state, day);
@@ -481,22 +490,23 @@ function PuzzleBoard({
   const shownDay = formatPuzzleDay(day, locale);
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-gray-400">
+    <div className="space-y-6">
+      {/* The board's header: which puzzle, and what is riding on it. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-line pb-4">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-fg-subtle tabular">
           {t("Puzzle", "Hádanka")} #{puzzle.number} · {shownDay}
         </p>
-        <div className="flex items-center gap-4 text-sm">
+        <div className="flex flex-wrap items-center gap-2">
           {isArchive ? (
-            <span className="flex items-center gap-1.5 text-gray-400">
-              <History className="w-4 h-4" aria-hidden="true" />
+            <span className="tag h-7 gap-1.5 px-2.5 text-xs">
+              <History className="size-3.5" aria-hidden="true" />
               {t("From the archive", "Z archivu")}
             </span>
           ) : (
             <>
               {streak > 0 && (
-                <span className="flex items-center gap-1.5 text-orange-300">
-                  <Flame className="w-4 h-4" aria-hidden="true" />
+                <span className="tag h-7 gap-1.5 bg-accent-soft px-2.5 text-xs text-accent tabular">
+                  <Flame className="size-3.5" aria-hidden="true" />
                   {locale === "cs" ? (
                     `${formatCount(streak, locale, { en: ["day", "days"], cs: ["den", "dny", "dní"] })} v řadě`
                   ) : (
@@ -505,8 +515,8 @@ function PuzzleBoard({
                 </span>
               )}
               {state.bestStreak > 0 && (
-                <span className="flex items-center gap-1.5 text-gray-400">
-                  <Trophy className="w-4 h-4" aria-hidden="true" />
+                <span className="tag h-7 gap-1.5 px-2.5 text-xs tabular">
+                  <Trophy className="size-3.5 text-fg-subtle" aria-hidden="true" />
                   {t("best", "rekord")} {formatNumber(state.bestStreak, locale)}
                 </span>
               )}
@@ -516,35 +526,38 @@ function PuzzleBoard({
       </div>
 
       {isArchive && (
-        <p className="text-sm text-gray-500 rounded-lg border border-gray-800 bg-gray-900/40 px-4 py-3">
-          {locale === "cs" ? (
-            playedLive ? (
+        <div className="flex gap-3 rounded-2xl border border-line bg-surface px-4 py-3.5">
+          <Info className="mt-0.5 size-4 shrink-0 text-info" aria-hidden="true" />
+          <p className="text-sm leading-relaxed text-fg-muted">
+            {locale === "cs" ? (
+              playedLive ? (
+                <>
+                  Hádanku #{puzzleNumberForDay(day)} jste hráli přímo v den, kdy
+                  vyšla ({shownDay}), takže zůstává tak, jak skončila. Archiv je
+                  na dohánění dnů, které jste vynechali.
+                </>
+              ) : (
+                <>
+                  Hádanka #{puzzleNumberForDay(day)} původně vyšla {shownDay}.
+                  Počítá se do odznaku za archiv, do série ale ne – ta je za to,
+                  že dorazíte v ten správný den.
+                </>
+              )
+            ) : playedLive ? (
               <>
-                Hádanku #{puzzleNumberForDay(day)} jste hráli přímo v den, kdy
-                vyšla ({shownDay}), takže zůstává tak, jak skončila. Archiv je
-                na dohánění dnů, které jste vynechali.
+                You played puzzle #{puzzleNumberForDay(day)} on {day}, the day it
+                ran, so it stays as it finished. The archive is for catching up on
+                the days you missed.
               </>
             ) : (
               <>
-                Hádanka #{puzzleNumberForDay(day)} původně vyšla {shownDay}.
-                Počítá se do odznaku za archiv, do série ale ne – ta je za to,
-                že dorazíte v ten správný den.
+                Puzzle #{puzzleNumberForDay(day)} originally ran on {day}. It
+                counts towards your archive badge, but not towards the streak –
+                that one is for turning up on the day.
               </>
-            )
-          ) : playedLive ? (
-            <>
-              You played puzzle #{puzzleNumberForDay(day)} on {day}, the day it
-              ran, so it stays as it finished. The archive is for catching up on
-              the days you missed.
-            </>
-          ) : (
-            <>
-              Puzzle #{puzzleNumberForDay(day)} originally ran on {day}. It
-              counts towards your archive badge, but not towards the streak –
-              that one is for turning up on the day.
-            </>
-          )}
-        </p>
+            )}
+          </p>
+        </div>
       )}
 
       <p role="status" className="sr-only">
@@ -552,100 +565,148 @@ function PuzzleBoard({
       </p>
 
       {loadFailed && (
-        <LoadFailureNotice
-          compact
-          title={t("Could not refresh this puzzle", "Hádanku se nepodařilo obnovit")}
-          description={
-            isOver
-              ? t(
-                  "Your result is saved. Try again to reveal the film and share your result.",
-                  "Váš výsledek je uložený. Zkuste to znovu – odhalí se film a výsledek budete moct sdílet.",
-                )
-              : t(
-                  "Your guesses are saved. Try again to load the latest clue and picture.",
-                  "Vaše tipy jsou uložené. Zkuste to znovu a načte se nejnovější nápověda i obrázek.",
-                )
-          }
-          onRetry={retryLoad}
-        />
-      )}
-
-      <PuzzleImage
-        src={puzzle.imageUrl}
-        guessCount={guessCount}
-        isOver={isOver}
-      />
-
-      {/* A result kept without its board has no guesses to draw, and six empty
-          pips would read as a day never played. */}
-      {!(isOver && guessCount === 0) && (
-        <GuessPips guesses={board?.guesses ?? []} />
-      )}
-
-      {!isOver && (
-        <>
-          <GuessPicker
-            onPick={submitGuess}
-            disabled={isChecking}
-            alreadyGuessed={new Set((board?.guesses ?? []).map((g) => g.id))}
+        <div className="panel">
+          <LoadFailureNotice
+            compact
+            title={t("Could not refresh this puzzle", "Hádanku se nepodařilo obnovit")}
+            description={
+              isOver
+                ? t(
+                    "Your result is saved. Try again to reveal the film and share your result.",
+                    "Váš výsledek je uložený. Zkuste to znovu – odhalí se film a výsledek budete moct sdílet.",
+                  )
+                : t(
+                    "Your guesses are saved. Try again to load the latest clue and picture.",
+                    "Vaše tipy jsou uložené. Zkuste to znovu a načte se nejnovější nápověda i obrázek.",
+                  )
+            }
+            onRetry={retryLoad}
           />
-          <p className="text-sm text-gray-500 text-center">
-            {locale === "cs" ? (
-              `${guessesLeftCs(remaining)}. Každý špatný tip zaostří obrázek a odemkne nápovědu.`
-            ) : (
-              <>
-                {remaining} guess{remaining === 1 ? "" : "es"} left. Each wrong one
-                sharpens the image and unlocks a clue.
-              </>
-            )}
-          </p>
-        </>
+        </div>
       )}
 
-      <Hints hints={puzzle.hints} />
+      <div className={BOARD_GRID}>
+        {/* The picture and its six slots stay in view on a wide screen while
+            the clues and guesses beside them grow. */}
+        <div className="space-y-4 lg:sticky lg:top-24">
+          <PuzzleImage
+            src={puzzle.imageUrl}
+            guessCount={guessCount}
+            isOver={isOver}
+          />
 
-      {board && board.guesses.length > 0 && (
-        <ol className="space-y-2">
-          {board.guesses.map((guess, index) => (
-            <li
-              key={guess.id}
-              className={cn(
-                "flex items-center gap-3 px-4 py-2.5 rounded-lg border text-sm",
-                guess.correct
-                  ? "border-green-500/50 bg-green-500/10 text-green-200"
-                  : "border-gray-800 bg-gray-900/60 text-gray-300",
-              )}
-            >
-              <span className="text-gray-500 font-mono text-xs shrink-0">
-                {index + 1}
-              </span>
-              {guess.correct ? (
-                <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
-              ) : (
-                <X className="w-4 h-4 shrink-0 text-red-400" aria-hidden="true" />
-              )}
-              {/* The icons are the only other place this is said. */}
-              <span className="sr-only">
-                {guess.correct ? t("Right:", "Správně:") : t("Wrong:", "Špatně:")}
-              </span>
-              <span className="truncate">{guess.title}</span>
-            </li>
-          ))}
-        </ol>
-      )}
+          {/* A result kept without its board has no guesses to draw, and six empty
+              pips would read as a day never played. */}
+          {!(isOver && guessCount === 0) && (
+            <GuessPips guesses={board?.guesses ?? []} />
+          )}
+        </div>
 
-      {board && board.status !== "playing" && puzzle.answer && (
-        <Result
-          answer={puzzle.answer}
-          puzzleNumber={puzzle.number}
-          guesses={board.guesses}
-          status={board.status}
-          state={state}
-          isArchive={isArchive}
-          playedLive={playedLive}
-          takeFocus={finishedHere}
-        />
-      )}
+        <div className="min-w-0 space-y-5">
+          {!isOver && (
+            <div className="space-y-3">
+              <GuessPicker
+                onPick={submitGuess}
+                disabled={isChecking}
+                alreadyGuessed={new Set((board?.guesses ?? []).map((g) => g.id))}
+              />
+              <p className="px-1 text-sm leading-relaxed text-fg-subtle">
+                {locale === "cs" ? (
+                  `${guessesLeftCs(remaining)}. Každý špatný tip zaostří obrázek a odemkne nápovědu.`
+                ) : (
+                  <>
+                    {remaining} guess{remaining === 1 ? "" : "es"} left. Each wrong one
+                    sharpens the image and unlocks a clue.
+                  </>
+                )}
+              </p>
+            </div>
+          )}
+
+          <Hints hints={puzzle.hints} />
+
+          {board && board.guesses.length > 0 && (
+            <ol className="space-y-2">
+              {board.guesses.map((guess, index) => (
+                <li
+                  key={guess.id}
+                  className={cn(
+                    "flex animate-slide-up items-center gap-3 rounded-xl border px-3.5 py-2.5 text-sm",
+                    guess.correct
+                      ? "border-success/30 bg-success-soft font-medium text-fg"
+                      : "border-line bg-white/[0.03] text-fg-muted",
+                  )}
+                >
+                  <span className="w-4 shrink-0 text-center text-xs font-semibold text-fg-subtle tabular">
+                    {index + 1}
+                  </span>
+                  {guess.correct ? (
+                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-success text-canvas">
+                      <Check className="size-3.5" strokeWidth={3} aria-hidden="true" />
+                    </span>
+                  ) : (
+                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-danger-soft text-danger">
+                      <X className="size-3.5" strokeWidth={2.75} aria-hidden="true" />
+                    </span>
+                  )}
+                  {/* The icons are the only other place this is said. */}
+                  <span className="sr-only">
+                    {guess.correct ? t("Right:", "Správně:") : t("Wrong:", "Špatně:")}
+                  </span>
+                  <span className="truncate">{guess.title}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+
+          {board && board.status !== "playing" && puzzle.answer && (
+            <Result
+              answer={puzzle.answer}
+              puzzleNumber={puzzle.number}
+              guesses={board.guesses}
+              status={board.status}
+              state={state}
+              isArchive={isArchive}
+              playedLive={playedLive}
+              takeFocus={finishedHere}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The board's shape while the puzzle is fetched, so it lands where its
+ * placeholder stood instead of pushing the page about.
+ */
+function BoardSkeleton() {
+  const t = useT();
+
+  return (
+    <div role="status" aria-live="polite">
+      <span className="sr-only">{t("Loading...", "Načítání…")}</span>
+      <div className="space-y-6" aria-hidden="true">
+        <div className="flex items-center justify-between gap-4 border-b border-line pb-4">
+          <div className="skeleton h-3.5 w-44 rounded-full" />
+          <div className="skeleton h-7 w-28 rounded-full" />
+        </div>
+        <div className={BOARD_GRID}>
+          <div className="space-y-4">
+            <div className="skeleton aspect-video rounded-2xl" />
+            <div className="grid grid-cols-6 gap-2">
+              {Array.from({ length: MAX_GUESSES }).map((_, index) => (
+                <div key={index} className="skeleton h-2 rounded-full" />
+              ))}
+            </div>
+          </div>
+          <div className="space-y-3">
+            <div className="skeleton h-14 rounded-2xl" />
+            <div className="skeleton h-4 w-3/4 rounded-full" />
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -666,12 +727,14 @@ function PuzzleImage({
 
   if (!src) {
     return (
-      <div className="aspect-video rounded-xl bg-gray-900 border border-gray-800" />
+      <div className="grid aspect-video place-items-center rounded-2xl bg-surface-2 text-fg-subtle ring-1 ring-inset ring-line">
+        <Film className="size-8" aria-hidden="true" />
+      </div>
     );
   }
 
   return (
-    <div className="relative aspect-video rounded-xl overflow-hidden bg-gray-900 border border-gray-800">
+    <div className="relative aspect-video overflow-hidden rounded-2xl bg-surface-2 shadow-card">
       {/* eslint-disable-next-line @next/next/no-img-element -- the size is chosen
           per guess, which is exactly what next/image would try to override */}
       <img
@@ -684,26 +747,41 @@ function PuzzleImage({
                 "Rozmazaný záběr z hledaného filmu, který se s každým tipem zaostří",
               )
         }
-        className="w-full h-full object-cover transition-[filter] duration-500"
+        // A blurred picture fades to transparent at its edges; the slight
+        // zoom keeps that fringe outside the frame until the reveal.
+        className={cn(
+          "size-full object-cover transition-[filter,scale] duration-700 ease-[var(--ease-out-expo)]",
+          blur > 0 && "scale-[1.06]",
+        )}
         style={{ filter: blur > 0 ? `blur(${blur}px)` : undefined }}
+      />
+      {/* Over the picture rather than on the frame, which the picture covers. */}
+      <div
+        className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-white/10"
+        aria-hidden="true"
       />
     </div>
   );
 }
 
 function GuessPips({ guesses }: { guesses: DailyGuess[] }) {
+  // The slot the next guess fills, while there is one to make.
+  const finished =
+    guesses.some((guess) => guess.correct) || guesses.length >= MAX_GUESSES;
+  const next = finished ? -1 : guesses.length;
+
   return (
-    <div className="flex justify-center gap-2" aria-hidden="true">
+    <div className="grid grid-cols-6 gap-2" aria-hidden="true">
       {Array.from({ length: MAX_GUESSES }).map((_, index) => {
         const guess = guesses[index];
         return (
           <span
             key={index}
             className={cn(
-              "h-2.5 w-8 rounded-full",
-              !guess && "bg-gray-800",
-              guess?.correct && "bg-green-500",
-              guess && !guess.correct && "bg-red-500/70",
+              "h-2 rounded-full transition-colors duration-500",
+              !guess && (index === next ? "bg-white/25" : "bg-white/10"),
+              guess?.correct && "bg-success shadow-[0_0_14px_-2px_var(--color-success)]",
+              guess && !guess.correct && "bg-danger",
             )}
           />
         );
@@ -794,13 +872,13 @@ function GuessPicker({
   }
 
   return (
-    <div className="space-y-2">
+    <div>
       <label htmlFor="daily-guess" className="sr-only">
         {t("Guess the film", "Hádejte film")}
       </label>
       <div className="relative">
         <Search
-          className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500 pointer-events-none"
+          className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-fg-subtle"
           aria-hidden="true"
         />
         <input
@@ -818,20 +896,30 @@ function GuessPicker({
             if (!disabled) updateQuery(event.target.value);
           }}
           placeholder={t("Type a film title…", "Napište název filmu…")}
-          className="w-full pl-12 pr-4 py-3 bg-gray-900 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/40 aria-disabled:opacity-60 aria-disabled:cursor-wait"
+          // 1rem type: anything smaller makes iOS zoom the page on focus.
+          className="field h-14 rounded-2xl pl-12 pr-11 text-base aria-disabled:cursor-wait aria-disabled:opacity-60"
         />
+        {isSearching && (
+          <span
+            className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 animate-spin rounded-full border-2 border-fg/15 border-t-accent"
+            aria-hidden="true"
+          />
+        )}
       </div>
 
       {isSearching && results.length === 0 && (
-        <p className="text-xs text-gray-500 px-1">
+        <p className="popover mt-2 animate-scale-in px-4 py-3 text-sm text-fg-subtle">
           {t("Searching…", "Hledám…")}
         </p>
       )}
 
+      {/* In the flow rather than floating: the list stays open until a pick
+          or an edit closes it, and floating it would cover the clues below
+          for as long as it did. */}
       {results.length > 0 && (
         <ul
           ref={listRef}
-          className="rounded-lg border border-gray-800 bg-gray-900 divide-y divide-gray-800 overflow-hidden"
+          className="popover mt-2 animate-scale-in space-y-0.5 p-1.5"
         >
           {results.map((item) => {
             const guessed = alreadyGuessed.has(item.id);
@@ -840,19 +928,21 @@ function GuessPicker({
                 <button
                   onClick={() => pick(item)}
                   disabled={disabled || guessed}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-white/5 disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus-visible:bg-white/10"
+                  className="flex min-h-12 w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-white/[0.06] focus-visible:bg-white/[0.08] focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
                 >
-                  <Film className="w-4 h-4 text-gray-500 shrink-0" aria-hidden="true" />
-                  <span className="text-sm text-white truncate">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-white/[0.06] text-fg-subtle">
+                    <Film className="size-4" aria-hidden="true" />
+                  </span>
+                  <span className="truncate text-[0.9375rem] font-medium text-fg">
                     {item.title}
                   </span>
                   {item.release_date && (
-                    <span className="text-xs text-gray-500 shrink-0">
+                    <span className="shrink-0 text-sm text-fg-subtle tabular">
                       {item.release_date.slice(0, 4)}
                     </span>
                   )}
                   {guessed && (
-                    <span className="text-xs text-gray-500 ml-auto shrink-0">
+                    <span className="tag ml-auto shrink-0">
                       {t("already guessed", "už tipnuto")}
                     </span>
                   )}
@@ -881,7 +971,15 @@ function czechDecade(decade: string): string {
 function Hints({ hints }: { hints: DailyPuzzleView["hints"] }) {
   const locale = useLocale();
   const t = useT();
-  const rows: Array<{ label: string; value: string }> = [];
+  const rows: Array<{
+    label: string;
+    value: string;
+    icon: LucideIcon;
+    /** Long enough to want the full width of the board. */
+    wide?: boolean;
+    /** A line from the poster, set as one. */
+    quote?: boolean;
+  }> = [];
 
   if (hints.decade) {
     rows.push({
@@ -890,10 +988,15 @@ function Hints({ hints }: { hints: DailyPuzzleView["hints"] }) {
         locale === "cs"
           ? `v letech ${czechDecade(hints.decade)}`
           : `The ${hints.decade}`,
+      icon: CalendarDays,
     });
   }
   if (hints.genres?.length) {
-    rows.push({ label: t("Genre", "Žánr"), value: hints.genres.join(", ") });
+    rows.push({
+      label: t("Genre", "Žánr"),
+      value: hints.genres.join(", "),
+      icon: Tags,
+    });
   }
   if (hints.runtime) {
     rows.push({
@@ -905,6 +1008,7 @@ function Hints({ hints }: { hints: DailyPuzzleView["hints"] }) {
               cs: ["minuta", "minuty", "minut"],
             })
           : `${hints.runtime} minutes`,
+      icon: Clock,
     });
   }
   // A film with no tagline on TMDB still spends its rung – saying so is honest,
@@ -913,28 +1017,60 @@ function Hints({ hints }: { hints: DailyPuzzleView["hints"] }) {
     rows.push({
       label: t("Tagline", "Slogan"),
       value: hints.tagline || t("No tagline on record", "Slogan neuveden"),
+      icon: Quote,
+      wide: true,
+      quote: Boolean(hints.tagline),
     });
   }
   if ("director" in hints) {
     rows.push({
       label: t("Directed by", "Režie"),
       value: hints.director || t("Not credited on TMDb", "Na TMDb neuvedeno"),
+      icon: Clapperboard,
     });
   }
   if (hints.cast?.length) {
-    rows.push({ label: t("Starring", "Hrají"), value: hints.cast.join(", ") });
+    rows.push({
+      label: t("Starring", "Hrají"),
+      value: hints.cast.join(", "),
+      icon: Users,
+      wide: true,
+    });
   }
 
   if (rows.length === 0) return null;
 
   return (
-    <dl className="rounded-xl border border-gray-800 bg-gray-900/60 divide-y divide-gray-800">
-      {rows.map((row) => (
-        <div key={row.label} className="flex gap-4 px-4 py-3 text-sm">
-          <dt className="text-gray-500 w-28 shrink-0">{row.label}</dt>
-          <dd className="text-white">{row.value}</dd>
-        </div>
-      ))}
+    <dl className="grid gap-2.5 sm:grid-cols-2">
+      {rows.map((row) => {
+        const Icon = row.icon;
+        return (
+          // Each clue slides in as it is earned; the ones already on the
+          // board keep their place, so only the new one moves.
+          <div
+            key={row.label}
+            className={cn(
+              "animate-slide-up rounded-2xl border border-line bg-surface px-4 py-3.5",
+              row.wide && "sm:col-span-2",
+            )}
+          >
+            <dt className="flex items-center gap-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-fg-subtle">
+              <Icon className="size-3.5" aria-hidden="true" />
+              {row.label}
+            </dt>
+            <dd
+              className={cn(
+                "mt-1.5 text-fg",
+                row.quote
+                  ? "font-display text-xl italic leading-snug"
+                  : "text-[0.9375rem] font-medium leading-snug",
+              )}
+            >
+              {row.value}
+            </dd>
+          </div>
+        );
+      })}
     </dl>
   );
 }
@@ -1006,32 +1142,46 @@ function Result({
   return (
     <div
       className={cn(
-        "rounded-xl border p-5 space-y-4",
-        status === "won"
-          ? "border-green-500/40 bg-green-500/10"
-          : "border-gray-700 bg-gray-900/60",
+        "relative animate-fade-up overflow-hidden rounded-2xl border bg-surface p-5 shadow-card sm:p-6",
+        status === "won" ? "border-success/30" : "border-line",
       )}
     >
-      <div className="flex items-start gap-4">
-        <div className="relative w-16 aspect-2/3 shrink-0 rounded-lg overflow-hidden bg-gray-800">
-          {answer.posterPath && (
+      {/* A wash of the result's colour across the top of the card. */}
+      <div
+        className={cn(
+          "pointer-events-none absolute inset-x-0 top-0 h-40 bg-linear-to-b to-transparent",
+          status === "won" ? "from-success/[0.12]" : "from-white/[0.04]",
+        )}
+        aria-hidden="true"
+      />
+
+      <div className="relative flex items-start gap-4 sm:gap-5">
+        <div className="relative grid aspect-2/3 w-20 shrink-0 place-items-center overflow-hidden rounded-xl bg-surface-2 text-fg-subtle shadow-card ring-1 ring-inset ring-line sm:w-24">
+          {answer.posterPath ? (
             <Image
               src={getImageUrl(answer.posterPath, "w185")}
               alt={answer.title}
               fill
               className="object-cover"
             />
+          ) : (
+            <Film className="size-6" aria-hidden="true" />
           )}
         </div>
-        <div className="min-w-0">
+        <div className="min-w-0 pt-0.5">
           <p
             ref={heading}
             tabIndex={-1}
             className={cn(
-              "text-sm font-semibold focus:outline-none",
-              status === "won" ? "text-green-300" : "text-red-300",
+              "flex items-center gap-1.5 text-sm font-semibold focus:outline-none",
+              status === "won" ? "text-success" : "text-danger",
             )}
           >
+            {status === "won" ? (
+              <Trophy className="size-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <X className="size-4 shrink-0" strokeWidth={2.75} aria-hidden="true" />
+            )}
             {status === "won"
               ? resultOnly
                 ? t("Solved on the day", "Vyřešeno ještě ten den")
@@ -1043,18 +1193,20 @@ function Result({
                 ? t("Not solved on the day", "Ten den nevyřešeno")
                 : t("Out of guesses", "Došly pokusy")}
           </p>
-          <Link
-            href={movieHref(answer.slug)}
-            prefetch={false}
-            className="text-lg font-bold text-white hover:text-blue-300 transition-colors"
-          >
-            {answer.title}
-          </Link>
-          {answer.year && (
-            <span className="text-gray-400 text-sm ml-2">{answer.year}</span>
-          )}
+          <div className="mt-2">
+            <Link
+              href={movieHref(answer.slug)}
+              prefetch={false}
+              className="heading-display text-[1.75rem] text-fg transition-colors hover:text-accent sm:text-3xl"
+            >
+              {answer.title}
+            </Link>
+            {answer.year && (
+              <span className="ml-2 text-sm text-fg-subtle tabular">{answer.year}</span>
+            )}
+          </div>
           {answer.overview && (
-            <p className="text-sm text-gray-400 mt-1 line-clamp-3 leading-relaxed">
+            <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-fg-muted">
               {answer.overview}
             </p>
           )}
@@ -1062,39 +1214,39 @@ function Result({
       </div>
 
       {!isArchive && (
-        <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-gray-400">
+        <div className="relative mt-5 grid grid-cols-3 gap-2">
           {locale === "cs" ? (
             <>
-              <span>Odehráno {formatNumber(state.played, locale)}</span>
-              <span>Vyhráno {formatNumber(winRate, locale)} %</span>
+              <ResultStat label="Odehráno" value={formatNumber(state.played, locale)} />
+              <ResultStat label="Vyhráno" value={`${formatNumber(winRate, locale)} %`} />
               {state.bestStreak > 0 && (
-                <span>
-                  Nejdelší série {formatNumber(state.bestStreak, locale)}
-                </span>
+                <ResultStat
+                  label="Nejdelší série"
+                  value={formatNumber(state.bestStreak, locale)}
+                />
               )}
             </>
           ) : (
             <>
-              <span>Played {state.played}</span>
-              <span>Won {winRate}%</span>
-              {state.bestStreak > 0 && <span>Best streak {state.bestStreak}</span>}
+              <ResultStat label="Played" value={String(state.played)} />
+              <ResultStat label="Won" value={`${winRate}%`} />
+              {state.bestStreak > 0 && (
+                <ResultStat label="Best streak" value={String(state.bestStreak)} />
+              )}
             </>
           )}
         </div>
       )}
 
-      <div className="flex flex-wrap gap-3">
+      <div className="relative mt-5 flex flex-wrap gap-2.5">
         {/* The grid is the whole of a shared result; without the guesses there
             is nothing to post. */}
         {!resultOnly && (
-          <button
-            onClick={share}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-sm font-semibold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
-          >
+          <button onClick={share} className="btn btn-primary w-full">
             {copied ? (
-              <Check className="w-4 h-4" aria-hidden="true" />
+              <Check className="size-[18px]" aria-hidden="true" />
             ) : (
-              <Share2 className="w-4 h-4" aria-hidden="true" />
+              <Share2 className="size-[18px]" aria-hidden="true" />
             )}
             {copied
               ? t("Copied", "Zkopírováno")
@@ -1104,17 +1256,17 @@ function Result({
         <Link
           href={movieHref(answer.slug)}
           prefetch={false}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-sm font-semibold text-white transition-colors"
+          className="btn btn-secondary flex-auto"
         >
-          <Film className="w-4 h-4" aria-hidden="true" />
+          <Film className="size-[18px]" aria-hidden="true" />
           {t("About this film", "O filmu")}
         </Link>
         <Link
           href="/daily/archive"
           prefetch={false}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-sm font-semibold text-white transition-colors"
+          className="btn btn-secondary flex-auto"
         >
-          <History className="w-4 h-4" aria-hidden="true" />
+          <History className="size-[18px]" aria-hidden="true" />
           {isArchive
             ? t("Back to the archive", "Zpět do archivu")
             : t("Play an older one", "Zahrát si starší")}
@@ -1124,11 +1276,26 @@ function Result({
       {/* The one moment a countdown is worth showing: the board is finished, and
           the honest answer to "what now" is a time. */}
       {!isArchive && (
-        <p className="flex items-center gap-2 text-xs text-gray-500">
-          <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-          {t("Next puzzle in", "Další hádanka za")} <NextPuzzleCountdown />
+        <p className="relative mt-6 grid gap-2.5 border-t border-line pt-5">
+          <span className="flex items-center gap-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-fg-subtle">
+            <Clock className="size-3.5" aria-hidden="true" />
+            {t("Next puzzle in", "Další hádanka za")}
+          </span>{" "}
+          <NextPuzzleCountdown />
         </p>
       )}
+    </div>
+  );
+}
+
+/** One figure from the player's record under a finished board. */
+function ResultStat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex flex-col justify-between gap-1 rounded-xl bg-white/[0.04] px-3 py-2.5 ring-1 ring-inset ring-line">
+      <p className="text-[0.6875rem] font-semibold uppercase leading-tight tracking-[0.06em] text-fg-subtle">
+        {label}
+      </p>
+      <p className="text-xl font-semibold text-fg tabular">{value}</p>
     </div>
   );
 }

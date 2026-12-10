@@ -44,7 +44,7 @@ export function MoviesContent({
   const topRatedTitle = t("Top Rated Movies", "Nejlépe hodnocené filmy");
 
   return (
-    <>
+    <div className="space-y-16 sm:space-y-20">
       <Suspense
         fallback={
           <LoadingSection
@@ -119,7 +119,7 @@ export function MoviesContent({
           />
         )}
       </AsyncDiscoverySection>
-    </>
+    </div>
   );
 }
 

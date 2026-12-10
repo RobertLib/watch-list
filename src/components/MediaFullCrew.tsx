@@ -43,27 +43,27 @@ export function MediaFullCrew({ credits }: MediaFullCrewProps) {
   if (grouped.length === 0) return null;
 
   return (
-    <section className="mb-12">
-      <h2 className="text-2xl font-bold mb-6">{t("Full Crew", "Štáb")}</h2>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <section>
+      <h2 className="section-title mb-5 sm:mb-6">{t("Full Crew", "Štáb")}</h2>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {grouped.map(({ label, members }) => (
-          <div key={label}>
-            <h3 className="font-semibold text-gray-300 mb-2 text-sm uppercase tracking-wide">
+          <div key={label} className="panel p-4 sm:p-5">
+            <h3 className="mb-3 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-fg-subtle">
               {label}
             </h3>
-            <ul className="space-y-1">
+            <ul className="space-y-1.5">
               {members.map((member) => (
                 <li
                   key={`${member.id}-${member.job}`}
-                  className="text-white text-sm"
+                  className="text-sm leading-snug text-fg"
                 >
-                  <span className="text-gray-400">
+                  <span className="text-fg-subtle">
                     {crewJobLabel(member.job, locale)}:{" "}
                   </span>
                   <Link
                     href={personHref(createSlug(member.name, member.id))}
                     prefetch={false}
-                    className="hover:text-blue-400 transition-colors"
+                    className="rounded font-medium transition-colors hover:text-accent"
                   >
                     {member.name}
                   </Link>

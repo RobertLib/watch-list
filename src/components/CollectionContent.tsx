@@ -28,15 +28,36 @@ export function CollectionContent() {
   );
 }
 
+/** The parts grid: the same tracks `LoadingSection` lays its skeleton on. */
+const PARTS_GRID =
+  "grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-9 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6";
+
 function CollectionSkeleton() {
   const t = useT();
   return (
-    <div className="min-h-screen bg-gray-900">
+    <div>
       {/* The page's heading until the collection's name replaces it – and,
           as the HTML is built without the `?id=`, all a crawler finds. */}
       <h1 className="sr-only">{t("Collection", "Kolekce")}</h1>
-      <div className="h-64 sm:h-80 w-full bg-gray-800 animate-pulse" />
-      <div className="container mx-auto px-4 py-8 max-w-6xl">
+      <div className="relative -mt-16 overflow-hidden" aria-hidden="true">
+        <div className="absolute inset-0">
+          <div className="skeleton absolute inset-0 opacity-60" />
+          <div className="absolute inset-0 bg-linear-to-r from-canvas via-canvas/70 to-canvas/0 lg:w-3/4" />
+          <div className="absolute inset-x-0 bottom-0 h-2/3 bg-linear-to-t from-canvas via-canvas/80 to-canvas/0" />
+        </div>
+        <div className="page-container relative flex min-h-[24rem] flex-col justify-between gap-10 pb-10 pt-24 sm:min-h-[30rem] sm:pb-14 sm:pt-28">
+          <div className="skeleton h-4 w-48 rounded-full" />
+          <div className="flex items-end gap-5 sm:gap-8">
+            <div className="skeleton aspect-2/3 w-24 shrink-0 rounded-xl sm:w-36 sm:rounded-2xl" />
+            <div className="min-w-0 flex-1 pb-1">
+              <div className="skeleton h-3 w-20 rounded-full" />
+              <div className="skeleton mt-4 h-10 w-4/5 max-w-lg rounded-xl sm:h-14" />
+              <div className="skeleton mt-4 h-4 w-16 rounded-full" />
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="page-container pt-4 sm:pt-6">
         <LoadingSection
           title={t("Loading collection...", "Načítání kolekce…")}
           count={4}
@@ -124,7 +145,7 @@ function CollectionDetail() {
   }));
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white">
+    <div>
       <StructuredData
         type="MovieCollection"
         data={{
@@ -152,68 +173,75 @@ function CollectionDetail() {
         }}
         locale={locale}
       />
-      {/* Hero */}
-      <div className="relative">
-        {collection.backdrop_path ? (
-          <div className="relative h-64 sm:h-80 w-full">
+      {/* Header: the backdrop runs up under the see-through fixed header
+          (`-mt-16`), like a title's own page. */}
+      <div className="relative -mt-16">
+        {collection.backdrop_path && (
+          <div className="grain absolute inset-0 overflow-hidden">
             <Image
               src={tmdbApi.getImageUrl(collection.backdrop_path, "w1280")}
               alt={collection.name}
               fill
-              className="object-cover"
+              className="animate-hero-zoom object-cover object-[center_25%]"
               preload
             />
-            <div className="absolute inset-0 bg-linear-to-b from-black/40 via-black/50 to-gray-900" />
+            {/* Left fade for the text, bottom fade into the page, a top wash
+                for the header that floats over it. */}
+            <div className="absolute inset-0 bg-linear-to-r from-canvas via-canvas/70 to-canvas/0 sm:via-canvas/55 lg:w-3/4" />
+            <div className="absolute inset-x-0 bottom-0 h-3/4 bg-linear-to-t from-canvas via-canvas/80 to-canvas/0" />
+            <div className="absolute inset-x-0 top-0 h-40 bg-linear-to-b from-canvas/70 to-canvas/0" />
           </div>
-        ) : (
-          <div className="h-64 sm:h-80 w-full bg-gray-800" />
         )}
 
-        {/* Poster + title overlay */}
-        <div className="absolute bottom-0 left-0 right-0 container mx-auto px-4 max-w-6xl pb-6 flex items-end gap-5">
-          {collection.poster_path && (
-            <div className="relative w-24 h-36 sm:w-32 sm:h-48 shrink-0 rounded-lg shadow-2xl overflow-hidden hidden sm:block">
-              {/* Shown at 128px wide at most: w300 covers that at 2x. */}
-              <Image
-                src={tmdbApi.getImageUrl(collection.poster_path, "w300")}
-                alt={collection.name}
-                fill
-                className="object-cover"
-              />
+        <div className="page-container relative flex min-h-[24rem] flex-col justify-between gap-10 pb-10 pt-24 sm:min-h-[30rem] sm:pb-14 sm:pt-28">
+          <Breadcrumbs
+            items={[
+              { label: t("Movies", "Filmy"), href: "/movies" },
+              { label: collection.name, href: "#" },
+            ]}
+          />
+
+          <div className="animate-fade-up">
+            {/* Poster + title */}
+            <div className="flex items-end gap-5 sm:gap-8">
+              {collection.poster_path && (
+                <div className="relative aspect-2/3 w-24 shrink-0 overflow-hidden rounded-xl bg-surface-2 shadow-[0_30px_60px_-24px_rgb(0_0_0/0.9)] ring-1 ring-white/10 sm:w-36 sm:rounded-2xl">
+                  {/* Shown at 144px wide at most: w300 covers that at 2x. */}
+                  <Image
+                    src={tmdbApi.getImageUrl(collection.poster_path, "w300")}
+                    alt={collection.name}
+                    fill
+                    className="object-cover"
+                  />
+                </div>
+              )}
+              <div className="min-w-0 pb-1">
+                <p className="eyebrow mb-3">
+                  {t("Collection", "Kolekce")}
+                </p>
+                <h1 className="heading-display text-[2.25rem] text-fg drop-shadow-[0_2px_24px_rgb(0_0_0/0.5)] sm:text-6xl lg:text-7xl">
+                  {collection.name}
+                </h1>
+                <p className="tabular mt-3 text-sm text-fg-muted sm:text-base">
+                  {formatCount(movies.length, locale, {
+                    en: ["film", "films"],
+                    cs: ["film", "filmy", "filmů"],
+                  })}
+                </p>
+              </div>
             </div>
-          )}
-          <div className="pb-1">
-            <p className="text-gray-300 text-xs uppercase tracking-widest mb-1">
-              {t("Collection", "Kolekce")}
-            </p>
-            <h1 className="text-2xl sm:text-4xl font-bold text-white drop-shadow">
-              {collection.name}
-            </h1>
-            <p className="text-gray-300 text-sm mt-1">
-              {formatCount(movies.length, locale, {
-                en: ["film", "films"],
-                cs: ["film", "filmy", "filmů"],
-              })}
-            </p>
+
+            {collection.overview && (
+              <p className="mt-6 max-w-3xl text-base leading-relaxed text-fg-muted sm:mt-8 sm:text-lg">
+                {collection.overview}
+              </p>
+            )}
           </div>
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-8 max-w-6xl">
-        <Breadcrumbs
-          items={[
-            { label: t("Movies", "Filmy"), href: "/movies" },
-            { label: collection.name, href: "#" },
-          ]}
-        />
-
-        {collection.overview && (
-          <p className="mt-6 text-gray-300 max-w-3xl leading-relaxed">
-            {collection.overview}
-          </p>
-        )}
-
-        <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-6">
+      <div className="page-container pt-4 sm:pt-6">
+        <div className={PARTS_GRID}>
           {movies.map((movie, index) => (
             <MemoizedMediaCard key={`${movie.id}-${index}`} item={movie} fluid />
           ))}

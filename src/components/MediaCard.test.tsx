@@ -302,7 +302,7 @@ describe("watched titles", () => {
       </WatchedProvider>,
     );
 
-    expect(html).not.toContain("ring-green-500");
+    expect(html).not.toContain("data-seen");
     expect(html).toContain("Fight Club");
   });
 
@@ -324,7 +324,7 @@ describe("watched titles", () => {
 
     renderCard();
 
-    expect(poster().className).toContain("ring-green-500");
+    expect(poster().hasAttribute("data-seen")).toBe(true);
   });
 });
 
@@ -731,67 +731,40 @@ describe("what a screen reader is told", () => {
 
 describe("on a phone", () => {
   /**
-   * The first tap reveals the details rather than navigating – the overlay has
-   * no hover to appear on. The mobile-only close button that comes with it is
-   * an icon alone, and it used to have no name at all.
+   * A tap goes straight to the title. It used to reveal a details layer first
+   * and only navigate on a second tap – a step nobody expects from a poster.
+   * The quick actions stay on the poster, so nothing the layer offered is
+   * further than the title's own page.
    */
-  it("reveals the details on the first tap and names the close button", async () => {
+  it("navigates on the first tap, telling the owner about it", async () => {
+    pretendPhone();
+    const onCardClick = vi.fn();
+    renderCard({ onCardClick });
+
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    await act(async () => {
+      fireEvent(screen.getByRole("link"), click);
+    });
+
+    expect(onCardClick).toHaveBeenCalledOnce();
+    expect(click.defaultPrevented).toBe(false);
+  });
+
+  it("leaves the hover layer out, keeping the save and seen buttons", () => {
     pretendPhone();
     renderCard();
 
-    await act(async () => {
-      fireEvent.click(screen.getByRole("link"));
-    });
-
-    expect(screen.getByLabelText("Hide details for Fight Club")).toBeTruthy();
-  });
-
-  it("hides them again from that button", async () => {
-    pretendPhone();
-    renderCard();
-
-    await act(async () => {
-      fireEvent.click(screen.getByRole("link"));
-    });
-    await act(async () => {
-      fireEvent.click(screen.getByLabelText("Hide details for Fight Club"));
-    });
-
-    expect(screen.queryByLabelText("Hide details for Fight Club")).toBeNull();
-    expect(screen.getByText("Tap for details")).toBeTruthy();
-  });
-
-  it("restores focus after a long trailer and restarts the details timeout on close", async () => {
-    vi.useFakeTimers();
-    pretendPhone();
-    const { rerender } = renderCard();
-
-    await act(async () => {
-      fireEvent.click(screen.getByRole("link"));
-    });
-    act(() => vi.advanceTimersByTime(4000));
-    const play = screen.getByRole("button", { name: "Play trailer for Fight Club" });
-    act(() => play.focus());
-
-    videoIsOpen = true;
-    rerender(<MediaCard item={item()} />);
-    expect(document.activeElement).toBe(
-      screen.getByRole("button", { name: "Close video player" }),
-    );
-
-    act(() => vi.advanceTimersByTime(15000));
-    expect(play.isConnected).toBe(true);
-    expect(play.closest("[inert]")).toBeNull();
-
-    videoIsOpen = false;
-    rerender(<MediaCard item={item()} />);
-    expect(document.activeElement).toBe(play);
-
-    act(() => vi.advanceTimersByTime(4999));
-    expect(screen.getByRole("button", { name: "Play trailer for Fight Club" })).toBe(play);
-    act(() => vi.advanceTimersByTime(1));
     expect(screen.queryByRole("button", { name: "Play trailer for Fight Club" })).toBeNull();
-    expect(screen.getByText("Tap for details")).toBeTruthy();
+    expect(screen.queryByTestId("providers")).toBeNull();
+    expect(getTitleProviders).not.toHaveBeenCalled();
+    expect(screen.getAllByRole("button").length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("still opens the hover layer where a page forces it", () => {
+    pretendPhone();
+    renderCard({ forceShowOverlay: true });
+
+    expect(screen.getByRole("button", { name: "Play trailer for Fight Club" })).toBeTruthy();
   });
 });
 
@@ -817,7 +790,7 @@ describe("the overlay", () => {
 
     const play = screen.getByRole("button", { name: "Play trailer for Fight Club" });
     expect(play.closest("[inert]")).toBeNull();
-    expect(play.closest(".transition-opacity")?.className).toContain("opacity-100");
+    expect(play.closest(".card-wash")?.className).toContain("opacity-100");
     expect(getTitleProviders).toHaveBeenCalledWith(550, "movie");
 
     // Tabbing from the poster to its controls and moving the mouse away must
@@ -900,7 +873,7 @@ describe("a click on the poster", () => {
     expect(click.defaultPrevented).toBe(false);
   });
 
-  it("lets a modified tap through on a phone instead of revealing the details first", async () => {
+  it("lets a modified tap through on a phone", async () => {
     pretendPhone();
     renderCard();
 
@@ -910,6 +883,5 @@ describe("a click on the poster", () => {
     });
 
     expect(click.defaultPrevented).toBe(false);
-    expect(screen.queryByLabelText("Hide details for Fight Club")).toBeNull();
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Check, Globe, SlidersHorizontal } from "lucide-react";
+import { AlertTriangle, Check, Cloud, Globe, SlidersHorizontal } from "lucide-react";
 import { RegionSelector } from "@/components/RegionSelector";
 import { WatchProviderFilterSelector } from "@/components/WatchProviderFilterSelector";
 import { StreamingProviderSelector } from "@/components/StreamingProviderSelector";
@@ -98,83 +98,95 @@ export function ProfileSettings() {
   if (!hydrated) return <ProfileSettingsSkeleton />;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       <SaveStatus status={isSaving ? "saving" : saveStatus} />
 
-      <section className="rounded-lg border border-gray-800 bg-gray-900 p-6">
-        <div className="mb-1 flex items-center gap-3">
-          <Globe className="h-6 w-6 text-blue-500" aria-hidden="true" />
-          <h2 className="text-xl font-semibold">{t("Region", "Region")}</h2>
+      <section className="panel p-5 sm:p-7 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12 lg:p-8">
+        <div className="mb-6 lg:mb-0">
+          <h2 className="flex items-center gap-3 text-lg font-semibold text-fg lg:flex-col lg:items-start lg:gap-4">
+            <span
+              className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/[0.05] text-accent ring-1 ring-inset ring-line"
+              aria-hidden="true"
+            >
+              <Globe className="size-5" />
+            </span>
+            {t("Region", "Region")}
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-fg-muted">
+            {t(
+              "Sets the release dates, ratings and streaming availability you see across WatchList.",
+              "Určuje data premiér, věkové hranice a dostupnost na streamovacích službách, které na WatchListu uvidíte.",
+            )}
+          </p>
         </div>
-        <p className="mb-4 text-gray-400">
-          {t(
-            "Sets the release dates, ratings and streaming availability you see across WatchList.",
-            "Určuje data premiér, věkové hranice a dostupnost na streamovacích službách, které na WatchListu uvidíte.",
-          )}
-        </p>
 
-        <label
-          htmlFor="region-select"
-          className="mb-2 block text-sm font-medium text-gray-300"
-        >
-          {t("Country or region", "Země nebo region")}
-        </label>
-        <RegionSelector
-          id="region-select"
-          value={settings.region}
-          onChange={handleRegionChange}
-          disabled={isSaving}
-        />
+        <div className="lg:pt-1">
+          <label htmlFor="region-select" className="field-label">
+            {t("Country or region", "Země nebo region")}
+          </label>
+          <RegionSelector
+            id="region-select"
+            value={settings.region}
+            onChange={handleRegionChange}
+            disabled={isSaving}
+          />
+        </div>
       </section>
 
-      <section className="rounded-lg border border-gray-800 bg-gray-900 p-6">
-        <div className="mb-1 flex items-center gap-3">
-          <SlidersHorizontal
-            className="h-6 w-6 text-green-500"
-            aria-hidden="true"
-          />
-          <h2 className="text-xl font-semibold">{t("What to show", "Co zobrazovat")}</h2>
+      <section className="panel p-5 sm:p-7 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12 lg:p-8">
+        <div className="mb-6 lg:mb-0">
+          <h2 className="flex items-center gap-3 text-lg font-semibold text-fg lg:flex-col lg:items-start lg:gap-4">
+            <span
+              className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/[0.05] text-accent ring-1 ring-inset ring-line"
+              aria-hidden="true"
+            >
+              <SlidersHorizontal className="size-5" />
+            </span>
+            {t("What to show", "Co zobrazovat")}
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-fg-muted">
+            {t(
+              "Filters discovery lists and carousels. Search and your saved lists always include all titles.",
+              "Filtruje přehledy a řady tipů, co sledovat. Vyhledávání a vaše uložené seznamy vždy obsahují všechny tituly.",
+            )}
+          </p>
         </div>
-        <p className="mb-4 text-gray-400">
-          {t(
-            "Filters discovery lists and carousels. Search and your saved lists always include all titles.",
-            "Filtruje přehledy a řady tipů, co sledovat. Vyhledávání a vaše uložené seznamy vždy obsahují všechny tituly.",
+
+        <div className="min-w-0 lg:pt-1">
+          <WatchProviderFilterSelector
+            value={settings.watchProviderFilter}
+            onChange={handleFilterChange}
+            disabled={isSaving}
+          />
+
+          {settings.watchProviderFilter === "streaming-only" && (
+            <div className="mt-7 border-t border-line pt-7">
+              <h3 className="text-base font-semibold text-fg">
+                {t("Pick your platforms", "Vyberte své streamovací služby")}
+              </h3>
+              <p className="mb-5 mt-1 text-sm leading-relaxed text-fg-muted">
+                {locale === "cs" ? (
+                  <>
+                    Služby dostupné v regionu {getRegionName(settings.region, locale)}.
+                    Klepnutím službu přidáte nebo odeberete.
+                  </>
+                ) : (
+                  <>
+                    Platforms available in {getRegionName(settings.region)}. Tap a
+                    platform to add or remove it.
+                  </>
+                )}
+              </p>
+
+              <StreamingProviderSelector
+                selectedProviderIds={settings.selectedProviderIds}
+                onUpdate={handleProvidersUpdate}
+                region={settings.region}
+                disabled={isSaving}
+              />
+            </div>
           )}
-        </p>
-
-        <WatchProviderFilterSelector
-          value={settings.watchProviderFilter}
-          onChange={handleFilterChange}
-          disabled={isSaving}
-        />
-
-        {settings.watchProviderFilter === "streaming-only" && (
-          <div className="mt-6 border-t border-gray-800 pt-6">
-            <h3 className="mb-1 font-semibold text-white">
-              {t("Pick your platforms", "Vyberte své streamovací služby")}
-            </h3>
-            <p className="mb-4 text-sm text-gray-400">
-              {locale === "cs" ? (
-                <>
-                  Služby dostupné v regionu {getRegionName(settings.region, locale)}.
-                  Klepnutím službu přidáte nebo odeberete.
-                </>
-              ) : (
-                <>
-                  Platforms available in {getRegionName(settings.region)}. Tap a
-                  platform to add or remove it.
-                </>
-              )}
-            </p>
-
-            <StreamingProviderSelector
-              selectedProviderIds={settings.selectedProviderIds}
-              onUpdate={handleProvidersUpdate}
-              region={settings.region}
-              disabled={isSaving}
-            />
-          </div>
-        )}
+        </div>
       </section>
     </div>
   );
@@ -186,25 +198,39 @@ function SaveStatus({ status }: { status: SaveState }) {
   const t = useT();
   return (
     <div
-      className="flex h-5 items-center gap-2 text-sm text-gray-400"
+      className="flex min-h-5 items-center gap-2 text-sm text-fg-subtle"
       aria-live="polite"
     >
       {status === "saved" ? (
         <>
-          <Check className="h-4 w-4 text-green-500" aria-hidden="true" />
-          {t("All changes saved", "Všechny změny jsou uložené")}
+          <Check className="size-4 text-success" strokeWidth={2.75} aria-hidden="true" />
+          <span className="text-fg-muted">
+            {t("All changes saved", "Všechny změny jsou uložené")}
+          </span>
         </>
       ) : status === "saving" ? (
-        t("Saving changes…", "Ukládání změn…")
+        <>
+          <span
+            className="size-3.5 animate-spin rounded-full border-2 border-fg/15 border-t-accent"
+            aria-hidden="true"
+          />
+          {t("Saving changes…", "Ukládání změn…")}
+        </>
       ) : status === "failed" ? (
-        <span className="text-red-400">
-          {t(
-            "Changes could not be saved. Please try again.",
-            "Změny se nepodařilo uložit. Zkuste to prosím znovu.",
-          )}
-        </span>
+        <>
+          <AlertTriangle className="size-4 text-danger" aria-hidden="true" />
+          <span className="text-danger">
+            {t(
+              "Changes could not be saved. Please try again.",
+              "Změny se nepodařilo uložit. Zkuste to prosím znovu.",
+            )}
+          </span>
+        </>
       ) : (
-        t("Changes are saved automatically.", "Změny se ukládají automaticky.")
+        <>
+          <Cloud className="size-4" aria-hidden="true" />
+          {t("Changes are saved automatically.", "Změny se ukládají automaticky.")}
+        </>
       )}
     </div>
   );

@@ -26,9 +26,9 @@ export function PersonBiography({ biography }: PersonBiographyProps) {
     : null;
 
   return (
-    <section className="mb-8">
-      <h2 className="text-xl font-bold mb-3">{t("Biography", "Životopis")}</h2>
-      <div className="text-gray-300 space-y-3 leading-relaxed">
+    <section>
+      <h2 className="section-title mb-4 sm:mb-5">{t("Biography", "Životopis")}</h2>
+      <div className="max-w-prose space-y-4 text-[0.9375rem] leading-relaxed text-fg-muted sm:text-base sm:leading-[1.7]">
         {(expanded || !isLong ? paragraphs : collapsedParagraphs!).map(
           (paragraph, i, arr) => (
             <p key={i}>
@@ -40,16 +40,17 @@ export function PersonBiography({ biography }: PersonBiographyProps) {
       </div>
       {isLong && (
         <button
+          type="button"
           onClick={() => setExpanded(!expanded)}
-          className="mt-3 flex items-center gap-1 text-blue-400 hover:text-blue-300 text-sm transition-colors"
+          className="btn btn-ghost btn-sm -ml-3.5 mt-3 text-accent hover:text-accent-strong"
         >
           {expanded ? (
             <>
-              <ChevronUp className="w-4 h-4" /> {t("Show less", "Zobrazit méně")}
+              <ChevronUp className="size-4" aria-hidden="true" /> {t("Show less", "Zobrazit méně")}
             </>
           ) : (
             <>
-              <ChevronDown className="w-4 h-4" />{" "}
+              <ChevronDown className="size-4" aria-hidden="true" />{" "}
               {t("Read full biography", "Celý životopis")}
             </>
           )}

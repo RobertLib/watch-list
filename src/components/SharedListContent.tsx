@@ -1,9 +1,10 @@
 "use client";
 
 import { Suspense, useEffect } from "react";
+import Image from "next/image";
 import Link from "@/i18n/Link";
 import { useSearchParams } from "next/navigation";
-import { ListChecks } from "lucide-react";
+import { ArrowRight, Bookmark, Info, Link2, ListChecks } from "lucide-react";
 import { MediaGrid } from "@/components/MediaGrid";
 import { LoadingSection } from "@/components/LoadingSpinner";
 import { LoadFailureNotice } from "@/components/LoadFailureNotice";
@@ -13,6 +14,9 @@ import { useAsyncData } from "@/hooks/useAsyncData";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useSettingsKey } from "@/hooks/useSettings";
 import { getSharedListResolution } from "@/lib/shared-list-data";
+import { getImageUrl } from "@/lib/tmdb-image";
+import { cn } from "@/lib/utils";
+import type { MediaItem } from "@/types/tmdb";
 import {
   decodeSharedList,
   sanitizeSharedListTitle,
@@ -48,7 +52,7 @@ export function SharedListContent() {
     // query string, so this fallback is all a crawler ever finds here.
     <Suspense
       fallback={
-        <div className="container mx-auto px-4 py-8">
+        <div className="page-container pt-10 sm:pt-14">
           <h1 className="sr-only">
             {t("A shared watchlist", "Sdílený seznam ke zhlédnutí")}
           </h1>
@@ -91,25 +95,22 @@ function SharedList() {
 
   if (refs.length === 0) {
     return (
-      <div className="container mx-auto px-4 py-16 text-center">
-        <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-gray-800 flex items-center justify-center">
-          <ListChecks className="w-10 h-10 text-gray-600" aria-hidden="true" />
+      <div className="page-container flex animate-fade-up flex-col items-center py-20 text-center sm:py-28">
+        <div className="mb-7 grid size-16 place-items-center rounded-2xl bg-surface-2 text-fg-subtle ring-1 ring-inset ring-line">
+          <ListChecks className="size-7" aria-hidden="true" />
         </div>
-        <h1 className="text-3xl font-bold mb-3">
+        <h1 className="heading-display text-4xl text-fg sm:text-5xl">
           {t("This list is empty", "Tento seznam je prázdný")}
         </h1>
-        <p className="text-gray-400 max-w-md mx-auto">
+        <p className="mt-4 max-w-md leading-relaxed text-fg-muted">
           {t(
             "The link does not carry any titles. It may have been cut short on its way here – ask for it again, or start your own list.",
             "Odkaz neobsahuje žádné tituly. Možná se cestou zkrátil – požádejte o něj znovu, nebo si založte vlastní seznam.",
           )}
         </p>
-        <Link
-          href="/"
-          prefetch={false}
-          className="mt-6 inline-flex items-center px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-lg font-semibold transition-colors"
-        >
+        <Link href="/" prefetch={false} className="btn btn-primary mt-8">
           {t("Discover Content", "Procházet filmy a seriály")}
+          <ArrowRight className="size-[18px]" aria-hidden="true" />
         </Link>
       </div>
     );
@@ -133,10 +134,12 @@ function SharedList() {
 
   if (isLoading || !resolution) {
     return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="mb-8 space-y-2">
-          <div className="h-4 w-24 bg-gray-800 rounded animate-pulse" />
-          <div className="h-9 w-64 bg-gray-700 rounded animate-pulse" />
+      <div className="page-container pb-16 pt-10 sm:pt-14">
+        <div className="mb-12 sm:mb-14" aria-hidden="true">
+          <div className="skeleton h-3 w-28 rounded-full" />
+          <div className="skeleton mt-4 h-12 w-80 max-w-full rounded-2xl sm:h-16" />
+          <div className="skeleton mt-5 h-4 w-24 rounded-full" />
+          <div className="skeleton mt-8 h-[3.25rem] w-64 max-w-full rounded-full" />
         </div>
         <LoadingSection count={12} />
       </div>
@@ -146,53 +149,63 @@ function SharedList() {
   const listItems = resolution.items;
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="mb-8">
-        <p className="text-sm text-blue-400 font-medium mb-1">
-          {t("Shared list", "Sdílený seznam")}
-        </p>
-        <h1 className="text-3xl font-bold mb-2">
-          {title || fallbackTitle}
-        </h1>
-        {locale === "cs" ? (
-          <p className="text-gray-400">
-            {formatCount(listItems.length, locale, TITLES)}
-            {listItems.length < refs.length &&
-              ` · ${formatNumber(refs.length - listItems.length, locale)} se nepodařilo načíst`}
+    <div className="page-container pb-16 pt-10 sm:pb-20 sm:pt-14">
+      <header className="mb-12 flex items-center justify-between gap-12 sm:mb-14">
+        <div className="min-w-0 max-w-3xl animate-fade-up">
+          <p className="eyebrow mb-4 flex items-center gap-2">
+            <Link2 className="size-4" aria-hidden="true" />
+            {t("Shared list", "Sdílený seznam")}
           </p>
-        ) : (
-          <p className="text-gray-400">
-            {listItems.length} title{listItems.length === 1 ? "" : "s"}
-            {listItems.length < refs.length &&
-              ` · ${refs.length - listItems.length} could not be loaded`}
-          </p>
-        )}
+          <h1 className="heading-display break-words text-5xl text-fg sm:text-6xl lg:text-7xl">
+            {title || fallbackTitle}
+          </h1>
+          {locale === "cs" ? (
+            <p className="mt-4 text-lg text-fg-muted tabular">
+              {formatCount(listItems.length, locale, TITLES)}
+              {listItems.length < refs.length &&
+                ` · ${formatNumber(refs.length - listItems.length, locale)} se nepodařilo načíst`}
+            </p>
+          ) : (
+            <p className="mt-4 text-lg text-fg-muted tabular">
+              {listItems.length} title{listItems.length === 1 ? "" : "s"}
+              {listItems.length < refs.length &&
+                ` · ${refs.length - listItems.length} could not be loaded`}
+            </p>
+          )}
 
-        <div className="mt-5 flex flex-wrap items-center gap-3">
-          <SaveSharedListButton items={listItems} />
-          <CompareWithMineButton items={refs} />
+          {/* One call to action – keep the whole list – with the comparison as
+              the quieter second thought under it. */}
+          <div className="mt-8 flex flex-col items-start gap-4">
+            <SaveSharedListButton items={listItems} />
+            <CompareWithMineButton items={refs} />
+          </div>
         </div>
-      </div>
+
+        <PosterFan items={listItems} />
+      </header>
 
       {failedCount > 0 && (
-        <LoadFailureNotice
-          compact
-          title={t(
-            "Some title details could not be loaded",
-            "Podrobnosti některých titulů se nepodařilo načíst",
-          )}
-          description={t(
-            `Details for ${failedCount} title${failedCount === 1 ? "" : "s"} could not be loaded. Saving this list includes only its ${listItems.length} loaded title${listItems.length === 1 ? "" : "s"}. Try again to load the missing titles.`,
-            `U ${formatCount(failedCount, locale, TITLES_GENITIVE)} se podrobnosti nepodařilo načíst. Uložit si teď můžete jen ${formatCount(listItems.length, locale, LOADED_TITLES)}. Chybějící tituly zkuste načíst znovu.`,
-          )}
-          onRetry={reload}
-        />
+        <div className="panel mb-12">
+          <LoadFailureNotice
+            compact
+            title={t(
+              "Some title details could not be loaded",
+              "Podrobnosti některých titulů se nepodařilo načíst",
+            )}
+            description={t(
+              `Details for ${failedCount} title${failedCount === 1 ? "" : "s"} could not be loaded. Saving this list includes only its ${listItems.length} loaded title${listItems.length === 1 ? "" : "s"}. Try again to load the missing titles.`,
+              `U ${formatCount(failedCount, locale, TITLES_GENITIVE)} se podrobnosti nepodařilo načíst. Uložit si teď můžete jen ${formatCount(listItems.length, locale, LOADED_TITLES)}. Chybějící tituly zkuste načíst znovu.`,
+            )}
+            onRetry={reload}
+          />
+        </div>
       )}
 
       <MediaGrid items={listItems} />
 
       {refs.length >= MAX_SHARED_LIST_ITEMS && (
-        <p className="mt-8 text-sm text-gray-500">
+        <p className="mt-10 flex items-start gap-2.5 text-sm text-fg-subtle">
+          <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           {locale === "cs" ? (
             `Sdílený seznam unese nejvýš ${formatCount(MAX_SHARED_LIST_ITEMS, locale, TITLES)}, takže tento může být kratší než původní.`
           ) : (
@@ -204,24 +217,84 @@ function SharedList() {
         </p>
       )}
 
-      <div className="mt-12 border-t border-gray-800 pt-8">
-        <h2 className="text-xl font-semibold text-white mb-2">
-          {t("Build your own", "Založte si vlastní")}
-        </h2>
-        <p className="text-gray-400 max-w-2xl leading-relaxed">
-          {t(
-            "WatchList tracks what you want to watch and where it is streaming, with no account and no sign-up. Save any title with the heart icon, and share your own list with a link exactly like this one.",
-            "WatchList si pamatuje, co chcete vidět a kde se to streamuje – bez účtu a bez registrace. Kterýkoli titul si uložíte ikonou srdce a svůj seznam pak můžete sdílet odkazem, přesně jako je tento.",
+      <section className="panel relative mt-16 overflow-hidden p-7 sm:mt-20 sm:p-10">
+        {/* A soft marigold light in the corner, behind the text. */}
+        <div
+          className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-accent/10 blur-3xl"
+          aria-hidden="true"
+        />
+        <div className="relative">
+          <div className="mb-6 grid size-11 place-items-center rounded-xl bg-accent-soft text-accent">
+            <Bookmark className="size-5" aria-hidden="true" />
+          </div>
+          <h2 className="section-title mb-3">
+            {t("Build your own", "Založte si vlastní")}
+          </h2>
+          <p className="max-w-2xl leading-relaxed text-fg-muted">
+            {t(
+              "WatchList tracks what you want to watch and where it is streaming, with no account and no sign-up. Save any title with the bookmark icon, and share your own list with a link exactly like this one.",
+              "WatchList si pamatuje, co chcete vidět a kde se to streamuje – bez účtu a bez registrace. Kterýkoli titul si uložíte ikonou záložky a svůj seznam pak můžete sdílet odkazem, přesně jako je tento.",
+            )}
+          </p>
+          <Link href="/" prefetch={false} className="btn btn-secondary mt-7">
+            {t("Start browsing", "Začít objevovat")}
+            <ArrowRight className="size-[18px]" aria-hidden="true" />
+          </Link>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/**
+ * The first few posters, fanned out beside the heading on a wide screen – what
+ * the list is, before a word of it is read. Decoration only: the same titles
+ * are in the grid below, with their names.
+ */
+function PosterFan({ items }: { items: MediaItem[] }) {
+  const posters = items.filter((item) => item.poster_path).slice(0, 3);
+  if (posters.length === 0) return null;
+
+  // The list's first title in front, the next two behind it either side.
+  const placed =
+    posters.length === 3
+      ? [
+          { item: posters[1], className: "left-0 top-6 -rotate-[9deg] opacity-80" },
+          { item: posters[2], className: "right-0 top-6 rotate-[9deg] opacity-80" },
+          { item: posters[0], className: "left-1/2 top-0 -translate-x-1/2 shadow-[var(--shadow-pop)]" },
+        ]
+      : posters.length === 2
+        ? [
+            { item: posters[1], className: "right-6 top-6 rotate-[7deg] opacity-80" },
+            { item: posters[0], className: "left-6 top-0 -rotate-[4deg] shadow-[var(--shadow-pop)]" },
+          ]
+        : [
+            { item: posters[0], className: "left-1/2 top-2 -translate-x-1/2 -rotate-[3deg] shadow-[var(--shadow-pop)]" },
+          ];
+
+  return (
+    <div
+      className="relative hidden h-[19rem] w-[22rem] shrink-0 animate-fade-in lg:block"
+      aria-hidden="true"
+    >
+      <div className="absolute inset-10 rounded-full bg-accent/10 blur-3xl" />
+      {placed.map(({ item, className }) => (
+        <div
+          key={`${item.media_type}-${item.id}`}
+          className={cn(
+            "absolute aspect-[2/3] w-44 overflow-hidden rounded-xl bg-surface-2 ring-1 ring-inset ring-white/10",
+            className,
           )}
-        </p>
-        <Link
-          href="/"
-          prefetch={false}
-          className="mt-5 inline-flex items-center px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-lg font-semibold transition-colors"
         >
-          {t("Start browsing", "Začít objevovat")}
-        </Link>
-      </div>
+          <Image
+            src={getImageUrl(item.poster_path, "w342")}
+            alt=""
+            fill
+            className="object-cover"
+            sizes="176px"
+          />
+        </div>
+      ))}
     </div>
   );
 }

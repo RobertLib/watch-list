@@ -2,6 +2,7 @@
 
 import { useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { X } from "lucide-react";
 import { LANGUAGES, languageName, releaseYears } from "@/types/filters";
 import {
   buildDiscoverFilterQuery,
@@ -22,9 +23,17 @@ import { genreName } from "@/lib/genre-catalog";
 import { useLocale, useT } from "@/i18n/LocaleProvider";
 import type { Locale } from "@/i18n/locale";
 
-const SELECT_CLASS =
-  "w-full bg-gray-800 border border-gray-700 rounded-md px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent";
-const LABEL_CLASS = "block text-sm font-medium text-gray-300 mb-2";
+const SELECT_CLASS = "field h-10 truncate text-sm";
+const LABEL_CLASS = "field-label mb-1.5 truncate text-xs";
+
+/**
+ * The controls' row. On a phone it is one line that scrolls sideways, bleeding
+ * to the edges of the panel it sits in (`p-4 sm:p-5`); from `md` up it is a
+ * grid – three to a row, then all six in one.
+ */
+const ROW_CLASS =
+  "-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 scrollbar-hide max-md:mask-fade-x sm:-mx-5 sm:px-5 md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:pb-0 xl:grid-cols-6";
+const CONTROL_CLASS = "w-[11.5rem] min-w-0 shrink-0 md:w-auto";
 
 /**
  * A filter language as the option list shows it. Czech writes language names
@@ -51,17 +60,17 @@ function languageOptionLabel(
  */
 export function DiscoverFilterBarSkeleton({ emptyHint }: { emptyHint?: string }) {
   return (
-    <div className="bg-gray-900/50 rounded-lg p-6 mb-8" aria-hidden="true">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+    <div aria-hidden="true">
+      <div className={ROW_CLASS}>
         {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i}>
-            <div className="h-5 w-24 mb-2 bg-gray-800 rounded animate-pulse" />
-            <div className="h-[42px] bg-gray-800 border border-gray-700 rounded-md" />
+          <div key={i} className={CONTROL_CLASS}>
+            <div className="skeleton mb-2 mt-0.5 h-3 w-20 rounded-full" />
+            <div className="h-10 rounded-[0.875rem] border border-line bg-surface-2" />
           </div>
         ))}
       </div>
-      <div className="mt-4 pt-4 border-t border-gray-700 flex flex-wrap items-center gap-2">
-        <span className="text-sm text-gray-400">{emptyHint ?? " "}</span>
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
+        <span className="text-sm text-fg-subtle">{emptyHint ?? " "}</span>
       </div>
     </div>
   );
@@ -244,8 +253,10 @@ export function DiscoverFilterBar({
   }
 
   return (
-    <div className="bg-gray-900/50 rounded-lg p-6 mb-8">
-      <fieldset>
+    <div>
+      {/* `min-w-0`: a fieldset is at least as wide as its content by default,
+          which would stretch it to the full row instead of letting it scroll. */}
+      <fieldset className="min-w-0">
         <legend className="sr-only">
           {locale === "cs" ? (
             <>Filtry a řazení {isMovie ? "filmů" : "seriálů"}</>
@@ -259,9 +270,9 @@ export function DiscoverFilterBar({
             visible text: "Min. Rating" was announced as "Filter by minimum
             rating" and "Sort By" as "Sort content by", so a voice command
             naming the control on screen found nothing (WCAG 2.5.3). */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+        <div className={ROW_CLASS}>
           {/* Sort By */}
-          <div>
+          <div className={CONTROL_CLASS}>
             <label htmlFor="filter-sort-select" className={LABEL_CLASS}>
               {t("Sort By", "Řadit podle")}
             </label>
@@ -285,7 +296,7 @@ export function DiscoverFilterBar({
           </div>
 
           {/* Year */}
-          <div>
+          <div className={CONTROL_CLASS}>
             <label htmlFor="filter-year-select" className={LABEL_CLASS}>
               {isMovie
                 ? t("Release Year", "Rok premiéry")
@@ -307,7 +318,7 @@ export function DiscoverFilterBar({
           </div>
 
           {/* Minimum Rating */}
-          <div>
+          <div className={CONTROL_CLASS}>
             <label htmlFor="filter-rating-select" className={LABEL_CLASS}>
               {t("Min. Rating", "Min. hodnocení")}
             </label>
@@ -327,7 +338,7 @@ export function DiscoverFilterBar({
           </div>
 
           {/* Original language */}
-          <div>
+          <div className={CONTROL_CLASS}>
             <label htmlFor="filter-language-select" className={LABEL_CLASS}>
               {t("Original Language", "Původní jazyk")}
             </label>
@@ -347,7 +358,7 @@ export function DiscoverFilterBar({
           </div>
 
           {/* Genre */}
-          <div>
+          <div className={CONTROL_CLASS}>
             <label htmlFor="filter-genre-select" className={LABEL_CLASS}>
               {genreLabel}
             </label>
@@ -368,7 +379,7 @@ export function DiscoverFilterBar({
 
           {/* Streaming platform – either the ones saved in the profile, or any
               single platform available in the region. */}
-          <div>
+          <div className={CONTROL_CLASS}>
             <label htmlFor="filter-provider-select" className={LABEL_CLASS}>
               {t("Streaming Platform", "Streamovací služba")}
             </label>
@@ -429,11 +440,12 @@ export function DiscoverFilterBar({
         </div>
       </fieldset>
 
-      {/* Active filters + result count */}
-      <div className="mt-4 pt-4 border-t border-gray-700 flex flex-wrap items-center gap-2">
+      {/* Active filters + result count. Collapses away when it has nothing to
+          say – no filters, no hint, no count. */}
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4 empty:hidden">
         {hasFilters ? (
           <>
-            <span className="text-sm text-gray-400" id="active-filters-label">
+            <span className="mr-1 text-sm text-fg-subtle" id="active-filters-label">
               {t("Active filters:", "Aktivní filtry:")}
             </span>
             <div
@@ -445,16 +457,17 @@ export function DiscoverFilterBar({
                 <button
                   key={chip.key}
                   onClick={() => applyFilters(chip.patch)}
-                  className="bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded text-xs transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-gray-900"
+                  className="chip chip-active h-10 gap-1.5 pl-3.5 pr-2.5 text-[0.8125rem] sm:h-9"
                   aria-label={`${t("Remove filter", "Odebrat filtr")} ${chip.label}`}
                 >
-                  {chip.label} ✕
+                  {chip.label}
+                  <X className="size-3.5 opacity-75" aria-hidden="true" />
                 </button>
               ))}
             </div>
             <button
               onClick={clearFilters}
-              className="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-gray-900"
+              className="btn btn-ghost btn-sm h-10 sm:h-9"
               aria-label={t(
                 "Clear all active filters",
                 "Zrušit všechny aktivní filtry",
@@ -464,14 +477,14 @@ export function DiscoverFilterBar({
             </button>
           </>
         ) : (
-          emptyHint && <span className="text-sm text-gray-400">{emptyHint}</span>
+          emptyHint && <span className="text-sm text-fg-subtle">{emptyHint}</span>
         )}
 
         {/* Kept mounted through a pending load – there is no count to show
             then – because a live region only announces changes to content it
             already held, not its own arrival. */}
         {(totalResults !== undefined || resultsPending) && (
-          <span className="ml-auto text-sm text-gray-400" aria-live="polite">
+          <span className="tabular ml-auto text-sm text-fg-subtle" aria-live="polite">
             {isPending || resultsPending || totalResults === undefined
               ? t("Updating results…", "Aktualizujeme výsledky…")
               : formatResultCount(totalResults, type, locale)}

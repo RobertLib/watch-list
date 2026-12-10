@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Eye } from "lucide-react";
+import { Check, Eye } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useWatched } from "@/contexts/WatchedContext";
 import { useWatchlist } from "@/contexts/WatchlistContext";
@@ -124,39 +124,41 @@ export function DetailPageWatchedButton({
   };
 
   return (
-    <div className="mt-6 inline-flex items-center">
-      <button
-        onClick={handleClick}
-        // Not native `disabled`: browsers blur a disabled button, so marking
-        // a title from the keyboard dropped focus. `handleClick` refuses a
-        // repeat while the first is saving.
-        aria-disabled={isSaving}
-        aria-busy={isSaving}
-        className={cn(
-          "flex items-center gap-2 px-4 py-2 rounded-lg text-white text-sm font-medium aria-disabled:cursor-wait transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 focus:ring-offset-black",
-          watched
-            ? "bg-green-600 hover:bg-green-700"
-            : "bg-white/10 hover:bg-white/20",
-        )}
-      >
-        <Eye className="w-4 h-4" aria-hidden="true" />
-        {/* The label changes with the state, so the state is not also an
-            `aria-pressed` – together they announced "Watched, pressed" and
-            "Mark as watched, not pressed", a toggle whose name flips too.
-            Spoken, the watched state also says what pressing it does; the
-            visible word still leads the name, so "click Watched" works for
-            someone using voice control. */}
-        {watched ? (
-          <>
-            {t("Watched", "Zhlédnuto")}
-            <span className="sr-only">
-              {t(", mark as not watched", ", označit jako nezhlédnuté")}
-            </span>
-          </>
-        ) : (
-          t("Mark as watched", "Označit jako zhlédnuté")
-        )}
-      </button>
-    </div>
+    <button
+      onClick={handleClick}
+      // Not native `disabled`: browsers blur a disabled button, so marking
+      // a title from the keyboard dropped focus. `handleClick` refuses a
+      // repeat while the first is saving.
+      aria-disabled={isSaving}
+      aria-busy={isSaving}
+      className={cn(
+        "btn btn-lg aria-disabled:cursor-wait",
+        watched
+          ? "bg-success-soft text-success ring-1 ring-inset ring-success/35 backdrop-blur-md hover:bg-success/20"
+          : "btn-secondary",
+      )}
+    >
+      {watched ? (
+        <Check className="size-5" strokeWidth={2.5} aria-hidden="true" />
+      ) : (
+        <Eye className="size-5" aria-hidden="true" />
+      )}
+      {/* The label changes with the state, so the state is not also an
+          `aria-pressed` – together they announced "Watched, pressed" and
+          "Mark as watched, not pressed", a toggle whose name flips too.
+          Spoken, the watched state also says what pressing it does; the
+          visible word still leads the name, so "click Watched" works for
+          someone using voice control. */}
+      {watched ? (
+        <>
+          {t("Watched", "Zhlédnuto")}
+          <span className="sr-only">
+            {t(", mark as not watched", ", označit jako nezhlédnuté")}
+          </span>
+        </>
+      ) : (
+        t("Mark as watched", "Označit jako zhlédnuté")
+      )}
+    </button>
   );
 }

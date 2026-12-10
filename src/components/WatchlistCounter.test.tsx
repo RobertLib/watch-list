@@ -21,5 +21,5 @@ it("adds no stray class when given none", async () => {
 
   const badge = screen.getByText("1").parentElement!;
   expect(badge.className).not.toContain("undefined");
-  expect(badge.className).toContain("bg-red-600");
+  expect(badge.className).toContain("bg-accent");
 });

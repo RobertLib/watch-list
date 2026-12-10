@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { absoluteLocalizedUrl } from "@/lib/routes";
 import { languageAlternates } from "@/lib/page-metadata";
+import { ArrowRight, Bookmark, Clapperboard, MonitorPlay, SlidersHorizontal, TrendingUp } from "lucide-react";
+import Link from "@/i18n/Link";
 import { HeroSection } from "@/components/HeroSection";
 import { WelcomePanelContent } from "@/components/WelcomePanelContent";
 import { HomeWatchlistPanel } from "@/components/HomeWatchlistPanel";
@@ -87,7 +89,7 @@ export default async function Home() {
 
       <HeroSection />
 
-      <div className="container mx-auto px-6 lg:px-8 py-8 space-y-12">
+      <div className="page-container relative space-y-16 pb-8 sm:space-y-20">
         <WelcomePanelContent />
 
         <WelcomeBack />
@@ -102,60 +104,83 @@ export default async function Home() {
 
         <TrendingCarousel snapshot={rows?.trending} />
 
-        <div className="border-t border-gray-800/60 pt-10 space-y-12">
-          <h2 className="text-3xl font-bold text-white">Filmy</h2>
+        <section className="space-y-12 sm:space-y-14">
+          <div className="flex items-end justify-between gap-4 border-b border-line pb-6">
+            <div>
+              <p className="eyebrow mb-2">V kinech i online</p>
+              <h2 className="heading-display text-4xl text-fg sm:text-5xl">Filmy</h2>
+            </div>
+            <Link href="/movies" prefetch={false} className="btn btn-ghost btn-sm -mr-2 shrink-0">
+              Zobrazit vše
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          </div>
           <NowPlayingCarousel headingLevel={3} snapshot={rows?.nowPlaying} />
           <PopularMoviesCarousel headingLevel={3} snapshot={rows?.popularMovies} />
           <UpcomingMoviesCarousel headingLevel={3} snapshot={rows?.upcomingMovies} />
           <TopRatedMoviesCarousel headingLevel={3} snapshot={rows?.topRatedMovies} />
-        </div>
+        </section>
 
-        <div className="border-t border-gray-800/60 pt-10 space-y-12">
-          <h2 className="text-3xl font-bold text-white">Seriály</h2>
+        <section className="space-y-12 sm:space-y-14">
+          <div className="flex items-end justify-between gap-4 border-b border-line pb-6">
+            <div>
+              <p className="eyebrow mb-2">Seriály, které stojí za to</p>
+              <h2 className="heading-display text-4xl text-fg sm:text-5xl">Seriály</h2>
+            </div>
+            <Link href="/tv-shows" prefetch={false} className="btn btn-ghost btn-sm -mr-2 shrink-0">
+              Zobrazit vše
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          </div>
           <AiringTodayCarousel headingLevel={3} snapshot={rows?.airingToday} />
           <PopularTVShowsCarousel headingLevel={3} snapshot={rows?.popularTVShows} />
           <TopRatedTVShowsCarousel headingLevel={3} snapshot={rows?.topRatedTVShows} />
-        </div>
+        </section>
 
-        <div className="border-t border-gray-800/60 pt-10">
-          <GenreQuickNav locale="cs" />
-        </div>
+        <GenreQuickNav locale="cs" />
 
         <KeepYourDataNudge />
 
         <section
           aria-labelledby="features-heading"
-          className="border-t border-gray-800 pt-12"
+          className="border-t border-line pt-16 sm:pt-20"
         >
+          <p className="eyebrow mb-3">Proč WatchList</p>
           <h2
             id="features-heading"
-            className="text-2xl font-bold mb-4 text-white"
+            className="heading-display mb-5 max-w-3xl text-4xl text-fg sm:text-5xl"
           >
             Seznam filmů a seriálů ke zhlédnutí – zdarma
           </h2>
-          <p className="text-gray-400 leading-relaxed mb-8 max-w-3xl">
+          <p className="mb-10 max-w-2xl text-lg leading-relaxed text-fg-muted">
             S WatchListem máte přehled o všech filmech a seriálech, které chcete
             vidět – zdarma a bez registrace. Ať hledáte nový thriller na
             Netflixu, chcete dohnat oceňovaný seriál na HBO Max, nebo plánujete
             víkendový filmový maraton, všechno máte pohromadě na jednom místě.
           </p>
-          <div className="grid sm:grid-cols-3 gap-6">
-            <div className="bg-gray-900/50 border border-gray-800 rounded-xl p-6 space-y-3">
-              <h3 className="font-semibold text-white">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+            <div className="panel group relative overflow-hidden p-7 transition-colors hover:border-line-strong lg:col-span-2">
+              <div className="mb-6 grid size-11 place-items-center rounded-xl bg-accent-soft text-accent">
+                <Bookmark className="size-5" aria-hidden="true" />
+              </div>
+              <h3 className="mb-2 text-lg font-semibold text-fg">
                 Sestavte si vlastní seznam
               </h3>
-              <p className="text-sm text-gray-400 leading-relaxed">
+              <p className="text-[0.9375rem] leading-relaxed text-fg-subtle">
                 Jakýkoli film nebo seriál si na seznam přidáte jedním kliknutím.
                 Budete mít přehled o tom, co chcete vidět – od novinek v kinech
                 přes filmovou klasiku po seriály, na které jste se ještě
                 nedostali. Bez registrace.
               </p>
             </div>
-            <div className="bg-gray-900/50 border border-gray-800 rounded-xl p-6 space-y-3">
-              <h3 className="font-semibold text-white">
+            <div className="panel group relative overflow-hidden p-7 transition-colors hover:border-line-strong lg:col-span-2">
+              <div className="mb-6 grid size-11 place-items-center rounded-xl bg-accent-soft text-accent">
+                <TrendingUp className="size-5" aria-hidden="true" />
+              </div>
+              <h3 className="mb-2 text-lg font-semibold text-fg">
                 Objevte, co se teď sleduje
               </h3>
-              <p className="text-sm text-gray-400 leading-relaxed">
+              <p className="text-[0.9375rem] leading-relaxed text-fg-subtle">
                 Procházejte trendy filmy, novinky v kinech, populární seriály a
                 nejlépe hodnocené tituly, které se každý den aktualizují. Od
                 kasovních trháků po seriály, od kterých se nedá odtrhnout –
@@ -163,11 +188,14 @@ export default async function Home() {
                 i jinde.
               </p>
             </div>
-            <div className="bg-gray-900/50 border border-gray-800 rounded-xl p-6 space-y-3">
-              <h3 className="font-semibold text-white">
+            <div className="panel group relative overflow-hidden p-7 transition-colors hover:border-line-strong lg:col-span-2">
+              <div className="mb-6 grid size-11 place-items-center rounded-xl bg-accent-soft text-accent">
+                <MonitorPlay className="size-5" aria-hidden="true" />
+              </div>
+              <h3 className="mb-2 text-lg font-semibold text-fg">
                 Zjistěte, kde co sledovat
               </h3>
-              <p className="text-sm text-gray-400 leading-relaxed">
+              <p className="text-[0.9375rem] leading-relaxed text-fg-subtle">
                 Na stránce každého filmu a seriálu uvidíte, kde je ve vaší zemi
                 aktuálně k dispozici – jestli na Netflixu, HBO Max, Disney+,
                 Prime Video, Apple TV nebo SkyShowtime. Už nemusíte přepínat mezi
@@ -176,23 +204,29 @@ export default async function Home() {
             </div>
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-6 mt-6">
-            <div className="bg-gray-900/50 border border-gray-800 rounded-xl p-6 space-y-3">
-              <h3 className="font-semibold text-white">
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div className="panel group relative overflow-hidden p-7 transition-colors hover:border-line-strong ">
+              <div className="mb-6 grid size-11 place-items-center rounded-xl bg-accent-soft text-accent">
+                <SlidersHorizontal className="size-5" aria-hidden="true" />
+              </div>
+              <h3 className="mb-2 text-lg font-semibold text-fg">
                 Filtrujte podle žánru a služby
               </h3>
-              <p className="text-sm text-gray-400 leading-relaxed">
+              <p className="text-[0.9375rem] leading-relaxed text-fg-subtle">
                 Výběr zúžíte pomocí filtrů: zvolte žánr, třeba akční, komedii,
                 drama nebo sci-fi, vyberte streamovací služby, které máte, a
                 seřaďte výsledky podle hodnocení nebo data vydání. Tak rychle
                 najdete, co si pustit dnes večer.
               </p>
             </div>
-            <div className="bg-gray-900/50 border border-gray-800 rounded-xl p-6 space-y-3">
-              <h3 className="font-semibold text-white">
+            <div className="panel group relative overflow-hidden p-7 transition-colors hover:border-line-strong ">
+              <div className="mb-6 grid size-11 place-items-center rounded-xl bg-accent-soft text-accent">
+                <Clapperboard className="size-5" aria-hidden="true" />
+              </div>
+              <h3 className="mb-2 text-lg font-semibold text-fg">
                 Obsazení, štáb a recenze na jednom místě
               </h3>
-              <p className="text-sm text-gray-400 leading-relaxed">
+              <p className="text-[0.9375rem] leading-relaxed text-fg-subtle">
                 Stránka každého titulu nabízí kompletní obsazení a štáb, recenze
                 diváků, trailery, zajímavosti a podobné tituly – všechno, co
                 potřebujete k rozhodnutí, co si pustit příště, a to bez
@@ -204,12 +238,12 @@ export default async function Home() {
 
         <section
           aria-labelledby="about-heading"
-          className="border-t border-gray-800 pt-12"
+          className="grid gap-8 border-t border-line pt-16 sm:pt-20 lg:grid-cols-[1fr_2fr] lg:gap-16"
         >
-          <h2 id="about-heading" className="text-2xl font-bold mb-4 text-white">
+          <h2 id="about-heading" className="heading-display text-4xl text-fg sm:text-5xl">
             Jak WatchList funguje
           </h2>
-          <div className="grid md:grid-cols-2 gap-10 text-gray-400 leading-relaxed">
+          <div className="grid gap-8 leading-relaxed text-fg-muted md:grid-cols-2 md:gap-10">
             <div className="space-y-4">
               <p>
                 WatchList čerpá aktuální data z The Movie Database (TMDb), takže

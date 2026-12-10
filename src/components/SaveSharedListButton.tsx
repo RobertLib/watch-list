@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import Link from "@/i18n/Link";
-import { Check, Heart } from "lucide-react";
+import { ArrowRight, Bookmark, Check } from "lucide-react";
 import { useProfileGuard } from "@/hooks/useProfileGuard";
 import { useWatchlist } from "@/contexts/WatchlistContext";
 import { toast } from "@/components/Toast";
@@ -20,7 +20,7 @@ const TITLES: PluralForms = {
  * "Save all to my watchlist" for a shared list.
  *
  * The point of a share link is that the recipient can act on it in one click –
- * hearting nineteen posters one at a time is what makes a shared list get closed
+ * bookmarking nineteen posters one at a time is what makes a shared list get closed
  * instead of used.
  */
 export function SaveSharedListButton({ items }: { items: MediaItem[] }) {
@@ -41,7 +41,7 @@ export function SaveSharedListButton({ items }: { items: MediaItem[] }) {
   // Rendered only once storage has been read, so it cannot briefly claim that
   // titles the visitor already has are missing.
   if (isLoading) {
-    return <div className="h-10 w-56 rounded-lg bg-gray-800 animate-pulse" />;
+    return <div className="skeleton h-[3.25rem] w-64 max-w-full rounded-full" />;
   }
 
   async function saveAll() {
@@ -89,17 +89,22 @@ export function SaveSharedListButton({ items }: { items: MediaItem[] }) {
   const alreadyHaveAll = missing.length === 0;
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
       <button
         onClick={saveAll}
         disabled={alreadyHaveAll || isSaving}
         aria-busy={isSaving}
-        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:bg-white/10 disabled:cursor-default text-sm font-semibold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+        className={
+          alreadyHaveAll
+            ? // Done, not unavailable: said in green, at full strength.
+              "btn btn-lg bg-success-soft text-success ring-1 ring-inset ring-success/30 disabled:cursor-default disabled:opacity-100"
+            : "btn btn-primary btn-lg aria-busy:cursor-wait"
+        }
       >
         {alreadyHaveAll ? (
-          <Check className="w-4 h-4 text-green-400" aria-hidden="true" />
+          <Check className="size-[18px]" strokeWidth={2.5} aria-hidden="true" />
         ) : (
-          <Heart className="w-4 h-4" aria-hidden="true" />
+          <Bookmark className="size-[18px]" aria-hidden="true" />
         )}
         {alreadyHaveAll
           ? t("All on your watchlist", "Vše už máte na seznamu")
@@ -112,9 +117,13 @@ export function SaveSharedListButton({ items }: { items: MediaItem[] }) {
       <Link
         href="/watchlist"
         prefetch={false}
-        className="text-sm text-gray-400 hover:text-white transition-colors underline underline-offset-4"
+        className="group inline-flex items-center gap-1.5 text-sm font-medium text-fg-muted underline decoration-line-strong underline-offset-4 transition-colors hover:text-fg hover:decoration-current"
       >
         {t("View my watchlist", "Zobrazit můj seznam")}
+        <ArrowRight
+          className="size-4 transition-transform group-hover:translate-x-0.5"
+          aria-hidden="true"
+        />
       </Link>
     </div>
   );

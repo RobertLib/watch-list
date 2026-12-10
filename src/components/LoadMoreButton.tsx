@@ -47,9 +47,9 @@ export function LoadMoreButton({
   // 2.5.3, label in name). The failure is attached by `aria-describedby`, and
   // the spinner is decoration beside "Loading...", not a second name.
   return (
-    <div className="flex flex-col items-center gap-3 mt-8 mb-12">
+    <div className="mt-10 mb-12 flex flex-col items-center gap-3">
       {failed && (
-        <p id={errorId} role="alert" className="text-sm text-red-300 text-center">
+        <p id={errorId} role="alert" className="text-center text-sm text-danger">
           {t(
             "Could not load more titles. Try again.",
             "Další tituly se nepodařilo načíst. Zkuste to znovu.",
@@ -61,10 +61,7 @@ export function LoadMoreButton({
         onClick={handleClick}
         disabled={disabled || loading}
         className={cn(
-          "px-6 py-3 rounded-lg font-medium transition-all duration-200",
-          "bg-red-600 hover:bg-red-700 text-white",
-          "disabled:opacity-50 disabled:cursor-not-allowed",
-          "focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2",
+          "btn btn-secondary btn-lg min-w-48",
           loading && "cursor-wait",
           className,
         )}
@@ -72,9 +69,9 @@ export function LoadMoreButton({
         aria-busy={loading}
       >
         {loading ? (
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center gap-2.5">
             <div
-              className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"
+              className="size-4 animate-spin rounded-full border-2 border-fg/25 border-t-accent"
               aria-hidden="true"
             />
             <span>{t("Loading...", "Načítání…")}</span>

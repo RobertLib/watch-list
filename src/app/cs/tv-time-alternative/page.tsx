@@ -1,5 +1,16 @@
 import type { Metadata } from "next";
 import Link from "@/i18n/Link";
+import {
+  Bookmark,
+  CalendarDays,
+  FileUp,
+  ListChecks,
+  MonitorPlay,
+  Tv,
+  Users,
+  X,
+} from "lucide-react";
+import { StarIcon } from "@/components/icons";
 import { pageMetadata } from "@/lib/page-metadata";
 import { StructuredData } from "@/components/StructuredData";
 import { absoluteLocalizedUrl } from "@/lib/routes";
@@ -23,7 +34,7 @@ export const metadata: Metadata = pageMetadata({
 
 export default function TVTimeAlternativePage() {
   return (
-    <div className="container mx-auto px-6 lg:px-8 py-12 max-w-3xl">
+    <div className="page-container max-w-3xl pb-8 pt-10 sm:pt-14 [&_code]:rounded-md [&_code]:bg-white/[0.07] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[0.875em] [&_code]:text-fg">
       <StructuredData
         type="BreadcrumbList"
         locale="cs"
@@ -38,21 +49,28 @@ export default function TVTimeAlternativePage() {
         }}
       />
 
-      <h1 className="text-4xl font-extrabold text-white mb-4 tracking-tight">
-        Alternativa k TV Time bez účtu
-      </h1>
-      <p className="text-gray-400 text-lg mb-10 leading-relaxed">
-        Služba TV Time skončila 15. července 2026 a s ní zmizela i historie
-        sledování, kterou si v ní lidé roky vedli. WatchList hlídá totéž – co
-        právě sledujete, u které epizody jste a co vyjde příště – bez účtu,
-        který by vám mohl kdokoli zrušit.
-      </p>
+      <div>
+        <p className="eyebrow mb-3">Po konci TV Time</p>
+        <h1 className="heading-display text-5xl text-fg sm:text-6xl">
+          Alternativa k TV Time bez účtu
+        </h1>
+        <p className="mt-5 text-lg leading-relaxed text-fg-muted sm:text-xl">
+          Služba TV Time skončila 15. července 2026 a s ní zmizela i historie
+          sledování, kterou si v ní lidé roky vedli. WatchList hlídá totéž – co
+          právě sledujete, u které epizody jste a co vyjde příště – bez účtu,
+          který by vám mohl kdokoli zrušit.
+        </p>
+      </div>
 
-      <section className="mb-10">
-        <h2 className="text-2xl font-bold text-white mb-3">
+      <section className="panel relative isolate mt-12 overflow-hidden p-6 sm:mt-14 sm:p-8">
+        <div
+          className="pointer-events-none absolute -right-28 -top-28 -z-10 size-80 rounded-full bg-accent/10 blur-3xl"
+          aria-hidden="true"
+        />
+        <h2 className="section-title mb-4">
           Pokud jste si data z TV Time uložili
         </h2>
-        <p className="text-gray-400 leading-relaxed">
+        <p className="leading-relaxed text-fg-muted">
           Než služba skončila, šlo si z ní stáhnout vlastní data:{" "}
           <code>gdpr-data.zip</code> z žádosti o data, nebo v posledních
           měsících <code>tvtime-export-….zip</code> přímo z aplikace. Tady se
@@ -63,11 +81,12 @@ export default function TVTimeAlternativePage() {
         <Link
           href="/import"
           prefetch={false}
-          className="inline-flex items-center mt-4 px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 font-semibold text-white transition-colors"
+          className="btn btn-primary mt-6"
         >
+          <FileUp className="size-[18px]" aria-hidden="true" />
           Importovat export z TV Time
         </Link>
-        <p className="text-gray-500 text-sm leading-relaxed mt-4">
+        <p className="mt-6 border-t border-line pt-5 text-sm leading-relaxed text-fg-subtle">
           Pokud jste si ho nikdy neuložili, data už si vyžádat nejde. Jestli
           jste je mezitím přesunuli do Traktu, dá se sem importovat i export
           z Traktu. Jinak můžete seriály, které si pamatujete, přidat zpátky
@@ -75,85 +94,165 @@ export default function TVTimeAlternativePage() {
         </p>
       </section>
 
-      <section className="mb-10">
-        <h2 className="text-2xl font-bold text-white mb-3">
+      <section className="mt-14 sm:mt-16">
+        <h2 className="section-title mb-6">
           Co tu najdete stejně jako v TV Time
         </h2>
-        <ul className="list-disc pl-5 text-gray-400 leading-relaxed space-y-2">
-          <li>
-            <span className="text-gray-200">Sledování epizod.</span> Epizody
-            odškrtávejte po jedné, nebo celou řadu najednou. Každý seriál má
-            ukazatel postupu a úvodní stránka začíná další nezhlédnutou
-            epizodou každého seriálu, který máte rozkoukaný.
-          </li>
-          <li>
-            <span className="text-gray-200">Co vyjde příště.</span>{" "}
-            <Link
-              href="/calendar"
-              prefetch={false}
-              className="text-blue-400 hover:text-blue-300 transition-colors"
+        <ul className="grid gap-3 sm:grid-cols-2">
+          <li className="panel flex gap-4 p-5">
+            <span
+              className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"
+              aria-hidden="true"
             >
-              Kalendář vydání
-            </Link>{" "}
-            nadcházejících epizod a filmových premiér všeho, co sledujete.
-            Dá se exportovat do vaší vlastní kalendářové aplikace.
+              <ListChecks className="size-[18px]" />
+            </span>
+            <p className="text-[0.9375rem] leading-relaxed text-fg-muted">
+              <span className="font-semibold text-fg">Sledování epizod.</span> Epizody
+              odškrtávejte po jedné, nebo celou řadu najednou. Každý seriál má
+              ukazatel postupu a úvodní stránka začíná další nezhlédnutou
+              epizodou každého seriálu, který máte rozkoukaný.
+            </p>
           </li>
-          <li>
-            <span className="text-gray-200">Jeden seznam pro filmy
-            i seriály</span>, který si můžete seřadit a seskupit podle toho, na
-            které z vašich streamovacích služeb je titul právě k dispozici.
+          <li className="panel flex gap-4 p-5">
+            <span
+              className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"
+              aria-hidden="true"
+            >
+              <CalendarDays className="size-[18px]" />
+            </span>
+            <p className="text-[0.9375rem] leading-relaxed text-fg-muted">
+              <span className="font-semibold text-fg">Co vyjde příště.</span>{" "}
+              <Link
+                href="/calendar"
+                prefetch={false}
+                className="link rounded"
+              >
+                Kalendář vydání
+              </Link>{" "}
+              nadcházejících epizod a filmových premiér všeho, co sledujete.
+              Dá se exportovat do vaší vlastní kalendářové aplikace.
+            </p>
           </li>
-          <li>
-            <span className="text-gray-200">Hodnocení a statistiky.</span>{" "}
-            Ohodnoťte cokoli na stupnici do deseti a podívejte se na počet
-            zhlédnutých hodin, nejčastější žánry i shrnutí roku.
+          <li className="panel flex gap-4 p-5">
+            <span
+              className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"
+              aria-hidden="true"
+            >
+              <Bookmark className="size-[18px]" />
+            </span>
+            <p className="text-[0.9375rem] leading-relaxed text-fg-muted">
+              <span className="font-semibold text-fg">Jeden seznam pro filmy
+              i seriály</span>, který si můžete seřadit a seskupit podle toho, na
+              které z vašich streamovacích služeb je titul právě k dispozici.
+            </p>
           </li>
-          <li>
-            <span className="text-gray-200">Kde sledovat</span>, pro víc než
-            dvě stě zemí.
+          <li className="panel flex gap-4 p-5">
+            <span
+              className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"
+              aria-hidden="true"
+            >
+              <StarIcon className="size-[18px]" />
+            </span>
+            <p className="text-[0.9375rem] leading-relaxed text-fg-muted">
+              <span className="font-semibold text-fg">Hodnocení a statistiky.</span>{" "}
+              Ohodnoťte cokoli na stupnici do deseti a podívejte se na počet
+              zhlédnutých hodin, nejčastější žánry i shrnutí roku.
+            </p>
           </li>
-          <li>
-            <span className="text-gray-200">Profily</span>, aby si dva lidé
-            u jednoho prohlížeče vedli každý svůj seznam.
+          <li className="panel flex gap-4 p-5">
+            <span
+              className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"
+              aria-hidden="true"
+            >
+              <MonitorPlay className="size-[18px]" />
+            </span>
+            <p className="text-[0.9375rem] leading-relaxed text-fg-muted">
+              <span className="font-semibold text-fg">Kde sledovat</span>, pro víc než
+              dvě stě zemí.
+            </p>
+          </li>
+          <li className="panel flex gap-4 p-5">
+            <span
+              className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"
+              aria-hidden="true"
+            >
+              <Users className="size-[18px]" />
+            </span>
+            <p className="text-[0.9375rem] leading-relaxed text-fg-muted">
+              <span className="font-semibold text-fg">Profily</span>, aby si dva lidé
+              u jednoho prohlížeče vedli každý svůj seznam.
+            </p>
           </li>
         </ul>
       </section>
 
-      <section className="mb-10">
-        <h2 className="text-2xl font-bold text-white mb-3">Co neumí</h2>
-        <ul className="list-disc pl-5 text-gray-400 leading-relaxed space-y-2">
-          <li>
-            <span className="text-gray-200">Žádná komunita.</span> Pod
-            epizodami nejsou komentáře, reakce ani seznam přátel. Pokud jste
-            TV Time otevírali právě kvůli tomu, tohle za něj náhrada není.
+      <section className="mt-14 sm:mt-16">
+        <h2 className="section-title mb-6">Co neumí</h2>
+        <ul className="panel divide-y divide-line overflow-hidden">
+          <li className="flex gap-4 px-5 py-4 sm:px-6 sm:py-5">
+            <span
+              className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-white/[0.06] text-fg-subtle ring-1 ring-inset ring-line"
+              aria-hidden="true"
+            >
+              <X className="size-3.5" strokeWidth={2.5} />
+            </span>
+            <p className="text-[0.9375rem] leading-relaxed text-fg-muted">
+              <span className="font-semibold text-fg">Žádná komunita.</span> Pod
+              epizodami nejsou komentáře, reakce ani seznam přátel. Pokud jste
+              TV Time otevírali právě kvůli tomu, tohle za něj náhrada není.
+            </p>
           </li>
-          <li>
-            <span className="text-gray-200">
-              Žádná synchronizace mezi zařízeními.
-            </span>{" "}
-            Vaše seznamy žijí v prohlížeči, ve kterém jste je vytvořili. Když
-            je chcete přenést nebo mít v bezpečí, stáhnete si soubor se zálohou
-            a obnovíte ho jinde. Služby postavené na účtu, jako Trakt nebo
-            Simkl, se synchronizují samy; tahle účet záměrně nemá.
+          <li className="flex gap-4 px-5 py-4 sm:px-6 sm:py-5">
+            <span
+              className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-white/[0.06] text-fg-subtle ring-1 ring-inset ring-line"
+              aria-hidden="true"
+            >
+              <X className="size-3.5" strokeWidth={2.5} />
+            </span>
+            <p className="text-[0.9375rem] leading-relaxed text-fg-muted">
+              <span className="font-semibold text-fg">
+                Žádná synchronizace mezi zařízeními.
+              </span>{" "}
+              Vaše seznamy žijí v prohlížeči, ve kterém jste je vytvořili. Když
+              je chcete přenést nebo mít v bezpečí, stáhnete si soubor se zálohou
+              a obnovíte ho jinde. Služby postavené na účtu, jako Trakt nebo
+              Simkl, se synchronizují samy; tahle účet záměrně nemá.
+            </p>
           </li>
-          <li>
-            <span className="text-gray-200">Žádné automatické sledování.</span>{" "}
-            Nic nehlídá, co si pouštíte na Netflixu. Co jste viděli, si
-            odškrtnete sami.
+          <li className="flex gap-4 px-5 py-4 sm:px-6 sm:py-5">
+            <span
+              className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-white/[0.06] text-fg-subtle ring-1 ring-inset ring-line"
+              aria-hidden="true"
+            >
+              <X className="size-3.5" strokeWidth={2.5} />
+            </span>
+            <p className="text-[0.9375rem] leading-relaxed text-fg-muted">
+              <span className="font-semibold text-fg">Žádné automatické sledování.</span>{" "}
+              Nic nehlídá, co si pouštíte na Netflixu. Co jste viděli, si
+              odškrtnete sami.
+            </p>
           </li>
-          <li>
-            <span className="text-gray-200">Žádná aplikace z obchodu.</span>{" "}
-            Je to web, který si nainstalujete na plochu telefonu a který funguje
-            i offline – ne nativní aplikace.
+          <li className="flex gap-4 px-5 py-4 sm:px-6 sm:py-5">
+            <span
+              className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-white/[0.06] text-fg-subtle ring-1 ring-inset ring-line"
+              aria-hidden="true"
+            >
+              <X className="size-3.5" strokeWidth={2.5} />
+            </span>
+            <p className="text-[0.9375rem] leading-relaxed text-fg-muted">
+              <span className="font-semibold text-fg">Žádná aplikace z obchodu.</span>{" "}
+              Je to web, který si nainstalujete na plochu telefonu a který funguje
+              i offline – ne nativní aplikace.
+            </p>
           </li>
         </ul>
       </section>
 
-      <section className="mb-10">
-        <h2 className="text-2xl font-bold text-white mb-3">
+      <section className="mt-14 sm:mt-16">
+        <h2 className="section-title mb-5">
           Proč právě bez účtu
         </h2>
-        <p className="text-gray-400 leading-relaxed">
+        <p className="border-l-2 border-accent/60 pl-5 leading-relaxed text-fg-muted sm:text-lg">
           Historie z TV Time ležela v databázi TV Time, takže když firma
           skončila, skončila i historie. Tady žádná vaše databáze, kterou by
           šlo vypnout, není: všechno, co sledujete, ukládá váš vlastní
@@ -162,7 +261,7 @@ export default function TVTimeAlternativePage() {
             href="https://github.com/RobertLib/watch-list"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-blue-400 hover:text-blue-300 transition-colors"
+            className="link rounded"
           >
             kód je otevřený
           </a>
@@ -173,18 +272,19 @@ export default function TVTimeAlternativePage() {
         </p>
       </section>
 
-      <section className="rounded-xl border border-gray-800 bg-gray-900/60 p-6 flex flex-wrap items-center justify-between gap-4">
+      <section className="panel mt-14 flex flex-col gap-5 p-6 sm:mt-16 sm:flex-row sm:items-center sm:justify-between sm:p-8">
         <div>
-          <h2 className="font-semibold text-white">Začněte bez exportu</h2>
-          <p className="text-sm text-gray-400 mt-1">
+          <h2 className="text-xl font-semibold text-fg">Začněte bez exportu</h2>
+          <p className="mt-1.5 leading-relaxed text-fg-muted">
             Najděte seriál, odškrtněte, kam jste došli, a je to.
           </p>
         </div>
         <Link
           href="/tv-shows"
           prefetch={false}
-          className="inline-flex items-center px-5 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 font-semibold text-white transition-colors shrink-0"
+          className="btn btn-secondary shrink-0"
         >
+          <Tv className="size-[18px]" aria-hidden="true" />
           Procházet seriály
         </Link>
       </section>

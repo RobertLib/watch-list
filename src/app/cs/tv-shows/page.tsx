@@ -23,28 +23,28 @@ export default async function TVShowsPage() {
   const snapshot = await getTVSectionsSnapshot("cs");
 
   return (
-    <div className="min-h-screen bg-black">
+    <div>
       <PageHero
         title="Seriály"
         description="Novinky, hity a seriály, které stojí za to vidět"
         mediaType="tv"
       />
 
-      <div className="container mx-auto px-6 lg:px-8 py-8">
+      <div className="page-container pb-8 pt-4 sm:pt-6">
         <TVShowsContent snapshot={snapshot} />
 
         <section
           aria-labelledby="tv-guide-heading"
-          className="border-t border-gray-800 mt-16 pt-12 space-y-10"
+          className="mt-20 grid gap-10 border-t border-line pt-16 sm:mt-24 sm:pt-20 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16"
         >
-          <div>
+          <div className="lg:sticky lg:top-24 lg:self-start">
             <h2
               id="tv-guide-heading"
-              className="text-2xl font-bold text-white mb-4"
+              className="heading-display text-4xl text-fg sm:text-5xl"
             >
               Najděte další seriál, od kterého se neodtrhnete
             </h2>
-            <p className="text-gray-400 leading-relaxed max-w-3xl">
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-fg-muted">
               Od prestižních dramatických seriálů po návykové reality show –
               WatchList vám pomůže snadno najít, na co se dívat dál. Najdete tu
               tisíce seriálů všech žánrů ze všech služeb a každý den přibývají
@@ -53,12 +53,12 @@ export default async function TVShowsPage() {
             </p>
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-8">
-            <div>
-              <h3 className="text-lg font-semibold text-white mb-3">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="panel p-6">
+              <h3 className="mb-2 text-lg font-semibold text-fg">
                 Seriály podle streamovací služby
               </h3>
-              <p className="text-gray-400 leading-relaxed text-sm">
+              <p className="text-sm leading-relaxed text-fg-subtle">
                 Zobrazte si seriály, které najdete na Netflixu, HBO Max,
                 Disney+, Prime Video, Apple TV, SkyShowtime, Oneplay a mnoha
                 dalších službách. Najdete celé seriály, které máte v rámci svých
@@ -66,22 +66,22 @@ export default async function TVShowsPage() {
                 výdajů.
               </p>
             </div>
-            <div>
-              <h3 className="text-lg font-semibold text-white mb-3">
+            <div className="panel p-6">
+              <h3 className="mb-2 text-lg font-semibold text-fg">
                 Filtr podle žánru a hodnocení
               </h3>
-              <p className="text-gray-400 leading-relaxed text-sm">
+              <p className="text-sm leading-relaxed text-fg-subtle">
                 Tisíce seriálů zúžíte podle žánru – drama, komedie, krimi,
                 sci-fi, fantasy, dokument, reality show a další. V kombinaci s
                 hodnocením diváků uvidíte jen seriály, které opravdu stojí za
                 váš čas.
               </p>
             </div>
-            <div>
-              <h3 className="text-lg font-semibold text-white mb-3">
+            <div className="panel p-6">
+              <h3 className="mb-2 text-lg font-semibold text-fg">
                 Právě vysílané a nejlépe hodnocené seriály
               </h3>
-              <p className="text-gray-400 leading-relaxed text-sm">
+              <p className="text-sm leading-relaxed text-fg-subtle">
                 Objevte seriály, ke kterým právě vycházejí nové epizody,
                 pohlídejte si návrat oblíbených seriálů s novou řadou, nebo se
                 pusťte do nejlépe hodnocených seriálů všech dob, které si
@@ -90,11 +90,11 @@ export default async function TVShowsPage() {
                 streamovacích služeb.
               </p>
             </div>
-            <div>
-              <h3 className="text-lg font-semibold text-white mb-3">
+            <div className="panel p-6">
+              <h3 className="mb-2 text-lg font-semibold text-fg">
                 Podrobnosti o seriálu a přehled epizod
               </h3>
-              <p className="text-gray-400 leading-relaxed text-sm">
+              <p className="text-sm leading-relaxed text-fg-subtle">
                 Stránka každého seriálu nabízí obsazení a štáb, počet epizod,
                 informace o jednotlivých řadách, recenze diváků, trailery a
                 dostupnost na streamovacích službách – všechno, co potřebujete k

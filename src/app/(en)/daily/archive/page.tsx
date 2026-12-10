@@ -15,7 +15,7 @@ export const metadata: Metadata = pageMetadata({
 
 export default function DailyArchivePage() {
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="page-container pb-8 pt-8 sm:pt-12">
       <StructuredData
         type="BreadcrumbList"
         data={{
@@ -27,18 +27,18 @@ export default function DailyArchivePage() {
         }}
       />
 
-      <div className="max-w-4xl mx-auto space-y-6">
-        <div>
+      <div className="mx-auto max-w-6xl">
+        <div className="mb-10 max-w-2xl animate-fade-up sm:mb-12">
           <Link
             href="/daily"
             prefetch={false}
-            className="inline-flex items-center gap-1.5 text-sm text-gray-400 hover:text-white transition-colors mb-4"
+            className="btn btn-ghost btn-sm -ml-3 mb-4 h-10"
           >
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+            <ArrowLeft className="size-4" aria-hidden="true" />
             Today&apos;s puzzle
           </Link>
-          <h1 className="text-3xl font-bold mb-2">Puzzle archive</h1>
-          <p className="text-gray-400">
+          <h1 className="heading-display text-5xl text-fg sm:text-6xl">Puzzle archive</h1>
+          <p className="mt-4 text-lg leading-relaxed text-fg-muted">
             Every puzzle that has run. Which ones you have played is kept in
             this browser, like everything else here.
           </p>

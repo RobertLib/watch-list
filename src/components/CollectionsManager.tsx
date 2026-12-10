@@ -25,7 +25,7 @@ import {
   type CollectionItem,
 } from "@/lib/collections";
 import { getImageUrl } from "@/lib/tmdb-image";
-import { createSlug, mediaItemKey } from "@/lib/utils";
+import { cn, createSlug, mediaItemKey } from "@/lib/utils";
 import { mediaHref } from "@/lib/routes";
 import { storageRefusedMessage } from "@/lib/media-list";
 import { useProfileGuard } from "@/hooks/useProfileGuard";
@@ -151,12 +151,12 @@ function ProfileCollectionsManager({ profileId, checkProfile }: {
   }
 
   return (
-    <div className="space-y-8">
-      <form onSubmit={create} className="space-y-2">
-        <label htmlFor="new-list" className="block font-medium text-white">
+    <div className="space-y-10">
+      <form onSubmit={create} className="panel p-5 sm:p-6">
+        <label htmlFor="new-list" className="mb-3 block text-lg font-semibold text-fg">
           {t("New list", "Nový seznam")}
         </label>
-        <div className="flex flex-col sm:flex-row gap-2">
+        <div className="flex flex-col gap-3 sm:flex-row">
           <input
             id="new-list"
             type="text"
@@ -167,22 +167,36 @@ function ProfileCollectionsManager({ profileId, checkProfile }: {
             maxLength={MAX_COLLECTION_NAME_LENGTH}
             onChange={(event) => setNewName(event.target.value)}
             placeholder={t("Films to show my dad", "Filmy, které ukážu tátovi")}
-            className="flex-1 min-w-0 px-4 py-3 rounded-lg bg-gray-900 border border-gray-700 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/40"
+            className="field min-w-0 flex-1"
           />
           <button
             type="submit"
             aria-disabled={isSaving}
             aria-busy={isSaving}
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-blue-600 hover:bg-blue-700 aria-disabled:opacity-60 aria-disabled:cursor-wait font-semibold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+            className="btn btn-primary aria-disabled:cursor-wait"
           >
-            <Plus className="w-4 h-4" aria-hidden="true" />
+            <Plus className="size-[18px]" aria-hidden="true" />
             {t("Create", "Vytvořit")}
           </button>
         </div>
       </form>
 
       {!hydrated ? (
-        <LoadingSpinner className="py-12" />
+        // The spinner's announcement only; on screen, cards in outline.
+        <div>
+          <LoadingSpinner className="sr-only" />
+          <div className="space-y-4" aria-hidden="true">
+            {Array.from({ length: 2 }).map((_, i) => (
+              <div key={i} className="panel flex gap-5 p-5 sm:p-6">
+                <div className="skeleton h-24 w-16 shrink-0 rounded-lg" />
+                <div className="flex-1 pt-1">
+                  <div className="skeleton h-6 w-48 max-w-full rounded-full" />
+                  <div className="skeleton mt-3 h-3.5 w-20 rounded-full" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       ) : collections.length === 0 ? (
         <EmptyState />
       ) : (
@@ -310,180 +324,228 @@ function CollectionCard({
   }
 
   return (
-    <div className="rounded-xl border border-gray-800 bg-gray-900/60 p-5 space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        {isRenaming ? (
-          <form onSubmit={commitRename} className="flex items-center gap-2">
-            <input
-              autoFocus
-              value={draft}
-              // Read-only, not disabled, while saving: browsers blur a
-              // disabled field. The same goes for every button on this card,
-              // which say they are busy with `aria-disabled` and refuse a
-              // second action in their handlers instead.
-              readOnly={isSaving}
-              maxLength={MAX_COLLECTION_NAME_LENGTH}
-              onChange={(event) => setDraft(event.target.value)}
-              aria-label={t("List name", "Název seznamu")}
-              className="px-3 py-1.5 rounded-lg bg-black/60 border border-gray-700 text-white focus:outline-none focus:border-blue-500"
-            />
-            <button
-              type="submit"
-              aria-disabled={isSaving}
-              aria-busy={isSaving}
-              className="text-sm text-blue-400 hover:text-blue-300 aria-disabled:opacity-60 aria-disabled:cursor-wait transition-colors"
-            >
-              {t("Save", "Uložit")}
-            </button>
-            <button
-              type="button"
-              aria-disabled={isSaving}
-              onClick={(event) => {
-                if (isSaving) return;
-                focusAfterRender(event.currentTarget, renameButtonRef);
-                setDraft(collection.name);
-                setIsRenaming(false);
-              }}
-              className="text-sm text-gray-500 hover:text-white aria-disabled:opacity-60 aria-disabled:cursor-wait transition-colors"
-            >
-              {t("Cancel", "Zrušit")}
-            </button>
-          </form>
-        ) : (
-          <div>
-            <h2 className="text-lg font-semibold text-white">
-              {collection.name}
-            </h2>
-            <p className="text-sm text-gray-500">
-              {locale === "cs" ? (
-                formatCount(collection.items.length, locale, {
-                  en: ["title", "titles"],
-                  cs: ["titul", "tituly", "titulů"],
-                })
-              ) : (
-                <>
-                  {collection.items.length} title
-                  {collection.items.length === 1 ? "" : "s"}
-                </>
-              )}
-            </p>
-          </div>
-        )}
+    <div className="panel p-4 transition-colors hover:border-line-strong sm:p-6">
+      <div className="flex items-start gap-4 sm:gap-5">
+        <CoverStack items={collection.items} />
 
-        <div className="flex items-center gap-2">
-          {collection.items.length > 0 && (
-            <ShareListButton
-              items={toSharedRefs(collection)}
-              defaultTitle={collection.name}
-            />
-          )}
-          <button
-            ref={renameButtonRef}
-            onClick={startRename}
-            aria-disabled={isSaving}
-            aria-label={t(`Rename ${collection.name}`, `Přejmenovat ${collection.name}`)}
-            className="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 aria-disabled:opacity-60 aria-disabled:cursor-wait transition-colors"
-          >
-            <Pencil className="w-4 h-4" aria-hidden="true" />
-          </button>
-          {confirmingDelete ? (
-            <span className="flex items-center gap-2 text-sm">
+        <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          {isRenaming ? (
+            <form onSubmit={commitRename} className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+              <input
+                autoFocus
+                value={draft}
+                // Read-only, not disabled, while saving: browsers blur a
+                // disabled field. The same goes for every button on this card,
+                // which say they are busy with `aria-disabled` and refuse a
+                // second action in their handlers instead.
+                readOnly={isSaving}
+                maxLength={MAX_COLLECTION_NAME_LENGTH}
+                onChange={(event) => setDraft(event.target.value)}
+                aria-label={t("List name", "Název seznamu")}
+                className="field h-10 min-w-0 flex-1 basis-48"
+              />
               <button
-                onClick={commitDelete}
+                type="submit"
                 aria-disabled={isSaving}
                 aria-busy={isSaving}
-                className="text-red-400 hover:text-red-300 aria-disabled:opacity-60 aria-disabled:cursor-wait transition-colors"
+                className="btn btn-secondary btn-sm h-10 aria-disabled:cursor-wait"
               >
-                {t("Delete", "Smazat")}
+                {t("Save", "Uložit")}
               </button>
               <button
-                ref={cancelDeleteRef}
+                type="button"
+                aria-disabled={isSaving}
                 onClick={(event) => {
                   if (isSaving) return;
-                  focusAfterRender(event.currentTarget, deleteButtonRef);
-                  setConfirmingDelete(false);
+                  focusAfterRender(event.currentTarget, renameButtonRef);
+                  setDraft(collection.name);
+                  setIsRenaming(false);
                 }}
-                aria-disabled={isSaving}
-                className="text-gray-500 hover:text-white aria-disabled:opacity-60 aria-disabled:cursor-wait transition-colors"
+                className="btn btn-ghost btn-sm h-10 aria-disabled:cursor-wait"
               >
                 {t("Cancel", "Zrušit")}
               </button>
-            </span>
+            </form>
           ) : (
-            <button
-              ref={deleteButtonRef}
-              aria-disabled={isSaving}
-              onClick={(event) => {
-                if (isSaving || !checkProfile()) return;
-                // Onto the safe answer, so a second Enter cannot delete.
-                focusAfterRender(event.currentTarget, cancelDeleteRef);
-                setConfirmingDelete(true);
-              }}
-              aria-label={t(`Delete ${collection.name}`, `Smazat ${collection.name}`)}
-              className="p-2 rounded-lg text-gray-400 hover:text-red-300 hover:bg-white/10 aria-disabled:opacity-60 aria-disabled:cursor-wait transition-colors"
-            >
-              <Trash2 className="w-4 h-4" aria-hidden="true" />
-            </button>
+            <div className="min-w-0 pt-0.5">
+              <h2 className="break-words font-display text-2xl leading-tight tracking-[-0.01em] text-fg sm:text-[1.75rem]">
+                {collection.name}
+              </h2>
+              <p className="mt-1 text-sm text-fg-subtle tabular">
+                {locale === "cs" ? (
+                  formatCount(collection.items.length, locale, {
+                    en: ["title", "titles"],
+                    cs: ["titul", "tituly", "titulů"],
+                  })
+                ) : (
+                  <>
+                    {collection.items.length} title
+                    {collection.items.length === 1 ? "" : "s"}
+                  </>
+                )}
+              </p>
+            </div>
           )}
+
+          <div className="flex shrink-0 items-center gap-1">
+            {collection.items.length > 0 && (
+              <ShareListButton
+                items={toSharedRefs(collection)}
+                defaultTitle={collection.name}
+              />
+            )}
+            <button
+              ref={renameButtonRef}
+              onClick={startRename}
+              aria-disabled={isSaving}
+              aria-label={t(`Rename ${collection.name}`, `Přejmenovat ${collection.name}`)}
+              title={t("Rename", "Přejmenovat")}
+              className="btn btn-ghost btn-icon h-10 aria-disabled:cursor-wait"
+            >
+              <Pencil className="size-4" aria-hidden="true" />
+            </button>
+            {confirmingDelete ? (
+              <span className="flex animate-fade-in items-center gap-1">
+                <button
+                  onClick={commitDelete}
+                  aria-disabled={isSaving}
+                  aria-busy={isSaving}
+                  className="btn btn-danger btn-sm aria-disabled:cursor-wait"
+                >
+                  {t("Delete", "Smazat")}
+                </button>
+                <button
+                  ref={cancelDeleteRef}
+                  onClick={(event) => {
+                    if (isSaving) return;
+                    focusAfterRender(event.currentTarget, deleteButtonRef);
+                    setConfirmingDelete(false);
+                  }}
+                  aria-disabled={isSaving}
+                  className="btn btn-ghost btn-sm aria-disabled:cursor-wait"
+                >
+                  {t("Cancel", "Zrušit")}
+                </button>
+              </span>
+            ) : (
+              <button
+                ref={deleteButtonRef}
+                aria-disabled={isSaving}
+                onClick={(event) => {
+                  if (isSaving || !checkProfile()) return;
+                  // Onto the safe answer, so a second Enter cannot delete.
+                  focusAfterRender(event.currentTarget, cancelDeleteRef);
+                  setConfirmingDelete(true);
+                }}
+                aria-label={t(`Delete ${collection.name}`, `Smazat ${collection.name}`)}
+                title={t("Delete", "Smazat")}
+                className="btn btn-ghost btn-icon h-10 hover:bg-danger-soft hover:text-danger aria-disabled:cursor-wait"
+              >
+                <Trash2 className="size-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
-      {collection.items.length === 0 ? (
-        <p className="text-sm text-gray-500">
-          {locale === "cs" ? (
-            <>
-              Zatím prázdný. Tituly přidáte na stránce kteréhokoli filmu nebo
-              seriálu tlačítkem „Přidat do seznamu“.
-            </>
-          ) : (
-            <>
-              Empty for now. Add titles from any film or series page with the
-              &ldquo;Add to list&rdquo; button.
-            </>
-          )}
-        </p>
-      ) : (
-        <ul className="flex flex-wrap gap-2">
-          {collection.items.map((item) => (
-            <li
-              key={mediaItemKey(item.id, item.mediaType)}
-              className="group relative"
-            >
-              <Link
-                href={mediaHref(item.mediaType, createSlug(item.title, item.id))}
-                prefetch={false}
-                className="block w-16 rounded-lg overflow-hidden bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                title={item.title}
+      <div className="mt-5 border-t border-line pt-5">
+        {collection.items.length === 0 ? (
+          <p className="text-sm leading-relaxed text-fg-subtle">
+            {locale === "cs" ? (
+              <>
+                Zatím prázdný. Tituly přidáte na stránce kteréhokoli filmu nebo
+                seriálu tlačítkem „Přidat do seznamu“.
+              </>
+            ) : (
+              <>
+                Empty for now. Add titles from any film or series page with the
+                &ldquo;Add to list&rdquo; button.
+              </>
+            )}
+          </p>
+        ) : (
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] sm:gap-3">
+            {collection.items.map((item) => (
+              <li
+                key={mediaItemKey(item.id, item.mediaType)}
+                className="group relative"
               >
-                <div className="relative aspect-2/3">
-                  {item.posterPath && (
-                    <Image
-                      src={getImageUrl(item.posterPath, "w185")}
-                      alt={item.title}
-                      fill
-                      className="object-cover"
-                    />
+                <Link
+                  href={mediaHref(item.mediaType, createSlug(item.title, item.id))}
+                  prefetch={false}
+                  className="block overflow-hidden rounded-lg bg-surface-2 ring-1 ring-inset ring-white/[0.06] transition-shadow hover:ring-line-strong"
+                  title={item.title}
+                >
+                  <div className="relative aspect-[2/3]">
+                    {item.posterPath && (
+                      <Image
+                        src={getImageUrl(item.posterPath, "w185")}
+                        alt={item.title}
+                        fill
+                        className="object-cover"
+                      />
+                    )}
+                  </div>
+                </Link>
+                <button
+                  onClick={() => removeItem(item.id, item.mediaType)}
+                  aria-disabled={isSaving}
+                  aria-busy={isSaving}
+                  aria-label={t(
+                    `Remove ${item.title} from ${collection.name}`,
+                    `Odebrat ${item.title} ze seznamu ${collection.name}`,
                   )}
-                </div>
-              </Link>
-              <button
-                onClick={() => removeItem(item.id, item.mediaType)}
-                aria-disabled={isSaving}
-                aria-busy={isSaving}
-                aria-label={t(
-                  `Remove ${item.title} from ${collection.name}`,
-                  `Odebrat ${item.title} ze seznamu ${collection.name}`,
-                )}
-                // Revealed on hover only where there is hover. On a touch
-                // screen it used to be invisible yet still tappable, so a tap
-                // near a poster's corner removed the title without warning.
-                className="absolute -top-1.5 -right-1.5 p-1 rounded-full bg-black/80 text-gray-300 opacity-100 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-red-300 aria-disabled:cursor-wait transition-opacity"
-              >
-                <X className="w-3 h-3" aria-hidden="true" />
-              </button>
-            </li>
-          ))}
-        </ul>
+                  // Revealed on hover only where there is hover. On a touch
+                  // screen it used to be invisible yet still tappable, so a tap
+                  // near a poster's corner removed the title without warning.
+                  // The `after` layer widens what a finger can hit past the
+                  // small round button it draws.
+                  className="absolute -right-2 -top-2 z-10 grid size-7 place-items-center rounded-full bg-canvas/85 text-fg-muted ring-1 ring-inset ring-line-strong backdrop-blur-md transition-[opacity,color,background-color] opacity-100 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus:opacity-100 after:absolute after:-inset-1.5 after:content-[''] hover:bg-danger hover:text-canvas aria-disabled:cursor-wait"
+                >
+                  <X className="size-3.5" strokeWidth={2.5} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The list's cover: its first three posters stacked like a deck, the first in
+ * front. Decoration – the same posters are listed, with their names, below.
+ */
+function CoverStack({ items }: { items: CollectionItem[] }) {
+  const posters = items.filter((item) => item.posterPath).slice(0, 3);
+
+  return (
+    <div className="relative h-24 w-[5.75rem] shrink-0" aria-hidden="true">
+      {posters.length === 0 ? (
+        <div className="grid h-24 w-16 place-items-center rounded-lg bg-surface-2 text-fg-subtle ring-1 ring-inset ring-line">
+          <ListPlus className="size-6" />
+        </div>
+      ) : (
+        posters.map((item, index) => (
+          <div
+            key={mediaItemKey(item.id, item.mediaType)}
+            className={cn(
+              "absolute top-0 h-24 w-16 origin-right overflow-hidden rounded-lg bg-surface-2 ring-1 ring-inset ring-white/10",
+              index === 0 && "left-0 z-30 shadow-[var(--shadow-card)]",
+              index === 1 && "left-3.5 z-20 scale-[0.9] opacity-70",
+              index === 2 && "left-7 z-10 scale-[0.8] opacity-45",
+            )}
+          >
+            <Image
+              src={getImageUrl(item.posterPath, "w185")}
+              alt=""
+              fill
+              className="object-cover"
+              sizes="64px"
+            />
+          </div>
+        ))
       )}
     </div>
   );
@@ -493,14 +555,14 @@ function EmptyState() {
   const locale = useLocale();
   const t = useT();
   return (
-    <div className="text-center py-12 rounded-xl border border-dashed border-gray-800">
-      <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gray-800 flex items-center justify-center">
-        <ListPlus className="w-8 h-8 text-gray-600" aria-hidden="true" />
+    <div className="flex flex-col items-center rounded-[1.25rem] border border-dashed border-line-strong px-6 py-14 text-center sm:py-16">
+      <div className="mb-6 grid size-14 place-items-center rounded-2xl bg-surface-2 text-fg-subtle">
+        <ListPlus className="size-6" aria-hidden="true" />
       </div>
-      <h2 className="text-xl font-bold mb-2">
+      <h2 className="text-xl font-semibold text-fg">
         {t("No lists yet", "Zatím žádné seznamy")}
       </h2>
-      <p className="text-gray-400 max-w-md mx-auto text-sm leading-relaxed">
+      <p className="mt-2 max-w-md text-[0.9375rem] leading-relaxed text-fg-muted">
         {locale === "cs" ? (
           <>
             Seznam ke zhlédnutí odpovídá jen na jednu otázku. Vlastní seznamy

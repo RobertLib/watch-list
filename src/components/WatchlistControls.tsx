@@ -1,6 +1,7 @@
 "use client";
 
-import { Layers, Search, Star, X } from "lucide-react";
+import { Layers, Search, X } from "lucide-react";
+import { StarIcon } from "@/components/icons";
 import { ViewModeToggle } from "@/components/ViewModeToggle";
 import { cn } from "@/lib/utils";
 import { useLocale, useT } from "@/i18n/LocaleProvider";
@@ -46,37 +47,81 @@ export function WatchlistControls({
   const grouped = preferences.grouping === "availability";
 
   return (
-    <div className="space-y-3 mb-8">
-      <div className="flex flex-wrap items-center gap-3">
-        {/* Type filter */}
+    <div className="mb-8 space-y-3 sm:mb-10">
+      {/* The main bar: what to show, how to find it, in what order, as what.
+          On a phone each takes a full row (the type filter, the search box,
+          then sort beside the layout switch); from `sm` up they share one
+          line and wrap only when the window runs out. */}
+      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+        {/* Type filter – a segmented control */}
         <div
           role="group"
           aria-label={t("Filter by type", "Filtrovat podle typu")}
-          className="flex rounded-lg border border-gray-800 bg-gray-900/60 p-1"
+          className="flex w-full rounded-full bg-white/[0.05] p-1 ring-1 ring-inset ring-line sm:inline-flex sm:w-auto"
         >
-          {TYPE_OPTIONS.map((option) => (
+          {TYPE_OPTIONS.map((option) => {
+            const isActive = preferences.type === option.value;
+
+            return (
+              <button
+                key={option.value}
+                onClick={() => onChange({ ...preferences, type: option.value })}
+                aria-pressed={isActive}
+                className={cn(
+                  "flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-medium transition-[background-color,color,box-shadow] duration-200 sm:flex-none",
+                  isActive
+                    ? "bg-surface-3 text-fg shadow-[0_1px_2px_rgb(0_0_0/0.4)]"
+                    : "text-fg-muted hover:text-fg",
+                )}
+              >
+                {option.label[locale]}
+                <span
+                  className={cn(
+                    "tabular text-xs",
+                    isActive ? "text-fg-muted" : "text-fg-subtle",
+                  )}
+                >
+                  {counts[option.value]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Title search – the cheapest way through a list of eighty. */}
+        <div className="relative w-full sm:w-auto sm:min-w-[13rem] sm:flex-1 lg:max-w-sm">
+          <label htmlFor="watchlist-search" className="sr-only">
+            {t("Search your list", "Hledat ve vašem seznamu")}
+          </label>
+          <Search
+            className="pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-fg-subtle"
+            aria-hidden="true"
+          />
+          <input
+            id="watchlist-search"
+            type="text"
+            value={query}
+            onChange={(event) => onQueryChange(event.target.value)}
+            placeholder={t("Search your list…", "Hledat ve vašem seznamu…")}
+            className="field pl-11 pr-11"
+          />
+          {query && (
             <button
-              key={option.value}
-              onClick={() => onChange({ ...preferences, type: option.value })}
-              aria-pressed={preferences.type === option.value}
-              className={cn(
-                "px-3 py-1.5 rounded-md text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
-                preferences.type === option.value
-                  ? "bg-white/10 text-white"
-                  : "text-gray-400 hover:text-white",
-              )}
+              onClick={() => onQueryChange("")}
+              className="absolute right-1.5 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-fg-subtle transition-colors hover:bg-white/[0.08] hover:text-fg"
+              aria-label={t("Clear search", "Vymazat hledání")}
             >
-              {option.label[locale]}
-              <span className="ml-1.5 text-xs text-gray-500">
-                {counts[option.value]}
-              </span>
+              <X className="size-4" aria-hidden="true" />
             </button>
-          ))}
+          )}
         </div>
 
         {/* Sort */}
-        <div className="flex items-center gap-2">
-          <label htmlFor="watchlist-sort" className="text-sm text-gray-400">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:flex-none">
+          <label
+            htmlFor="watchlist-sort"
+            className="shrink-0 text-sm font-medium text-fg-subtle"
+          >
             {t("Sort", "Řadit")}
           </label>
           <select
@@ -88,7 +133,7 @@ export function WatchlistControls({
                 sort: event.target.value as WatchlistSort,
               })
             }
-            className="rounded-lg border border-gray-800 bg-gray-900 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none [&>option]:bg-gray-900"
+            className="field min-w-0 text-sm sm:w-auto [&>option]:bg-surface-2"
           >
             {(Object.keys(SORT_LABELS) as WatchlistSort[]).map((sort) => (
               <option key={sort} value={sort}>
@@ -98,6 +143,11 @@ export function WatchlistControls({
           </select>
         </div>
 
+        <ViewModeToggle className="shrink-0 lg:ml-auto" />
+      </div>
+
+      {/* Refinements: toggles, so chips. */}
+      <div className="flex flex-wrap items-center gap-2">
         {/* Availability grouping */}
         <button
           onClick={() =>
@@ -109,18 +159,13 @@ export function WatchlistControls({
             })
           }
           aria-pressed={grouped}
-          className={cn(
-            "inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
-            grouped
-              ? "border-blue-500 bg-blue-500/15 text-blue-200"
-              : "border-gray-800 bg-gray-900/60 text-gray-300 hover:text-white",
-          )}
+          className="chip h-10 px-4"
         >
-          <Layers className="w-4 h-4" aria-hidden="true" />
+          <Layers className="size-4" aria-hidden="true" />
           {t("Group by where to watch", "Seskupit podle dostupnosti")}
           {grouped && isCheckingAvailability && (
             <span
-              className="w-3.5 h-3.5 rounded-full border-2 border-blue-300 border-t-transparent animate-spin"
+              className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent"
               aria-hidden="true"
             />
           )}
@@ -134,52 +179,13 @@ export function WatchlistControls({
             onChange({ ...preferences, ratedOnly: !preferences.ratedOnly })
           }
           aria-pressed={preferences.ratedOnly}
-          className={cn(
-            "inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
-            preferences.ratedOnly
-              ? "border-yellow-500 bg-yellow-500/15 text-yellow-200"
-              : "border-gray-800 bg-gray-900/60 text-gray-300 hover:text-white",
-          )}
+          className="chip h-10 px-4"
         >
-          <Star
-            className="w-4 h-4"
-            fill={preferences.ratedOnly ? "currentColor" : "none"}
-            aria-hidden="true"
+          <StarIcon
+            className={cn("size-4", preferences.ratedOnly && "fill-current")}
           />
           {t("Only what I rated", "Jen ohodnocené")}
         </button>
-
-        <div className="ml-auto">
-          <ViewModeToggle />
-        </div>
-      </div>
-
-      {/* Title search – the cheapest way through a list of eighty. */}
-      <div className="relative max-w-sm">
-        <label htmlFor="watchlist-search" className="sr-only">
-          {t("Search your list", "Hledat ve vašem seznamu")}
-        </label>
-        <Search
-          className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none"
-          aria-hidden="true"
-        />
-        <input
-          id="watchlist-search"
-          type="text"
-          value={query}
-          onChange={(event) => onQueryChange(event.target.value)}
-          placeholder={t("Search your list…", "Hledat ve vašem seznamu…")}
-          className="w-full rounded-lg border border-gray-800 bg-gray-900 pl-9 pr-9 py-2 text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
-        />
-        {query && (
-          <button
-            onClick={() => onQueryChange("")}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white"
-            aria-label={t("Clear search", "Vymazat hledání")}
-          >
-            <X className="w-4 h-4" />
-          </button>
-        )}
       </div>
     </div>
   );

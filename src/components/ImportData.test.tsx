@@ -109,6 +109,25 @@ describe("ImportData", () => {
     expect(applyImport).not.toHaveBeenCalled();
   });
 
+  it("reads files dropped on the zone, as if they had been chosen", async () => {
+    render(<ImportData />);
+    const zone = screen.getByRole("button", { name: "Choose files" }).parentElement!;
+    const dataTransfer = { files: [new File([WATCHLIST_CSV], "watchlist.csv")], dropEffect: "none" };
+
+    fireEvent.dragOver(zone, { dataTransfer });
+    expect(dataTransfer.dropEffect).toBe("copy");
+    expect(screen.getByText("Drop to start reading")).toBeDefined();
+
+    await act(async () => {
+      fireEvent.drop(zone, { dataTransfer });
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Found in your Letterboxd export" })).toBeDefined();
+    });
+    expect(screen.getByText("2 titles for your watchlist")).toBeDefined();
+    expect(resolveEntries).not.toHaveBeenCalled();
+  });
+
   it("matches, writes into the profile it was started for, and says what was added", async () => {
     render(<ImportData />);
     await choose(new File([WATCHLIST_CSV], "watchlist.csv"));

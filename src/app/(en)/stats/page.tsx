@@ -12,19 +12,22 @@ export const metadata: Metadata = pageMetadata({
 
 export default function StatsPage() {
   return (
-    <div className="container mx-auto px-4 py-8 max-w-4xl">
-      <div className="mb-8">
-        <div className="flex items-center gap-3 mb-2">
-          <BarChart3 className="h-8 w-8 text-blue-400" aria-hidden="true" />
-          <h1 className="text-3xl font-bold">Your stats</h1>
+    <div className="page-container pb-8 pt-10 sm:pt-14">
+      <div className="mx-auto max-w-6xl">
+        <div className="mb-10 max-w-2xl animate-fade-up sm:mb-12">
+          <p className="eyebrow mb-3 flex items-center gap-2">
+            <BarChart3 className="size-4" aria-hidden="true" />
+            Watch history
+          </p>
+          <h1 className="heading-display text-5xl text-fg sm:text-6xl">Your stats</h1>
+          <p className="mt-4 text-lg leading-relaxed text-fg-muted">
+            Worked out from what this browser holds. Nothing here has been sent
+            anywhere.
+          </p>
         </div>
-        <p className="text-gray-400">
-          Worked out from what this browser holds. Nothing here has been sent
-          anywhere.
-        </p>
-      </div>
 
-      <WatchStatsContent />
+        <WatchStatsContent />
+      </div>
     </div>
   );
 }

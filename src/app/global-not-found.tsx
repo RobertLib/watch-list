@@ -1,14 +1,23 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import { Instrument_Sans, Instrument_Serif } from "next/font/google";
 import { RootDocument } from "@/components/RootDocument";
 import { NotFoundContent } from "@/components/NotFoundContent";
 import { SITE_URL } from "@/lib/routes";
 import "./globals.css";
 
 // Both subsets: this one page serves the Czech tree's missing paths as well.
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const uiFont = Instrument_Sans({
+  variable: "--font-ui",
   subsets: ["latin", "latin-ext"],
+  display: "swap",
+});
+
+const displayFont = Instrument_Serif({
+  variable: "--font-serif",
+  weight: "400",
+  style: ["normal", "italic"],
+  subsets: ["latin", "latin-ext"],
+  display: "swap",
 });
 
 /**
@@ -35,7 +44,7 @@ export const metadata: Metadata = {
  */
 export default function GlobalNotFound() {
   return (
-    <RootDocument locale="en" fontVariable={geistSans.variable} localeFromPath>
+    <RootDocument locale="en" fontVariable={`${uiFont.variable} ${displayFont.variable}`} localeFromPath>
       <NotFoundContent />
     </RootDocument>
   );

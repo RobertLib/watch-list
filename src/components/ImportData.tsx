@@ -2,7 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "@/i18n/Link";
-import { AlertTriangle, CheckCircle2, FileUp, ShieldCheck } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  Bookmark,
+  Check,
+  CheckCircle2,
+  FileArchive,
+  FileUp,
+  RotateCcw,
+  ShieldCheck,
+} from "lucide-react";
 import { useWatchlist } from "@/contexts/WatchlistContext";
 import { useWatched } from "@/contexts/WatchedContext";
 import { useEpisodeProgress } from "@/contexts/EpisodeProgressContext";
@@ -12,6 +22,7 @@ import { resolveEntries } from "@/lib/import/resolve";
 import { capEntries, summariseEntries } from "@/lib/import/summary";
 import { IMPORT_SOURCE_NAMES, type ImportEntry, type ImportFile, type ParsedExport } from "@/lib/import/types";
 import { ZipError, isZip, readZip, tooLargeMessage } from "@/lib/import/zip";
+import { cn } from "@/lib/utils";
 import { useLocale, useT } from "@/i18n/LocaleProvider";
 import { formatList, formatNumber, pluralForm, type PluralForms } from "@/i18n/format";
 import type { Locale, Localized } from "@/i18n/locale";
@@ -121,6 +132,8 @@ export function ImportData() {
   const t = useT();
 
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
+  /** A file is being dragged over the drop zone. */
+  const [isDragging, setIsDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const matching = useRef<AbortController | null>(null);
@@ -230,113 +243,257 @@ export function ImportData() {
     }
   }
 
+  // Which of the three steps is on screen: 0 choose, 1 review, 2 import –
+  // and 3 once the last one is behind the visitor.
+  // A failed write leaves the last step open rather than ticked.
+  const step =
+    phase.kind === "ready"
+      ? 1
+      : phase.kind === "matching"
+        ? 2
+        : phase.kind === "done"
+          ? phase.outcome.status === "ok" || phase.outcome.status === "partial"
+            ? 3
+            : 2
+          : 0;
+
   return (
     <section
       aria-labelledby="import-heading"
-      className="rounded-xl border border-gray-800 bg-gray-900/60 p-6 space-y-5"
+      className="panel overflow-hidden shadow-[var(--shadow-card)]"
     >
-      <div>
-        <h2 id="import-heading" className="text-xl font-semibold text-white flex items-center gap-2">
-          <FileUp className="w-5 h-5 text-blue-400" aria-hidden="true" />
-          {t("Choose your export", "Vyberte svůj export")}
-        </h2>
-        <p className="text-sm text-gray-400 mt-1 leading-relaxed">
-          {t(
-            "The ZIP as you downloaded it, or the CSV and JSON files from inside it. Several at once is fine.",
-            "Soubor ZIP tak, jak jste ho stáhli, nebo soubory CSV a JSON z něj. Klidně několik najednou.",
-          )}
-        </p>
-      </div>
+      <div className="space-y-6 p-5 sm:p-8">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <h2
+              id="import-heading"
+              className="flex items-center gap-3 text-xl font-semibold text-fg"
+            >
+              <span
+                className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"
+                aria-hidden="true"
+              >
+                <FileUp className="size-5" />
+              </span>
+              {t("Choose your export", "Vyberte svůj export")}
+            </h2>
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-fg-muted">
+              {t(
+                "The ZIP as you downloaded it, or the CSV and JSON files from inside it. Several at once is fine.",
+                "Soubor ZIP tak, jak jste ho stáhli, nebo soubory CSV a JSON z něj. Klidně několik najednou.",
+              )}
+            </p>
+          </div>
 
-      {(phase.kind === "idle" || phase.kind === "reading" || phase.kind === "error") && (
-        <>
-          <button
-            onClick={() => inputRef.current?.click()}
-            disabled={phase.kind === "reading"}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-sm font-semibold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+          <ol
+            className="flex shrink-0 items-center gap-1.5"
+            aria-label={t("Import steps", "Kroky importu")}
           >
-            <FileUp className="w-4 h-4" aria-hidden="true" />
-            {phase.kind === "reading" ? t("Reading…", "Načítání…") : t("Choose files", "Vybrat soubory")}
-          </button>
-          {/* Reached only through the button above, like the backup picker. */}
-          <input
-            ref={inputRef}
-            type="file"
-            multiple
-            accept=".zip,.csv,.json,application/zip,text/csv,application/json"
-            tabIndex={-1}
-            aria-hidden="true"
-            className="sr-only"
-            aria-label={t("Choose export files", "Vybrat soubory exportu")}
-            onChange={(event) => handleFiles([...(event.target.files ?? [])])}
-          />
-        </>
-      )}
-
-      {phase.kind === "error" && (
-        <div role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 p-4">
-          <h3
-            ref={headingRef}
-            tabIndex={-1}
-            className="font-semibold text-red-200 flex items-center gap-2 focus:outline-none"
-          >
-            <AlertTriangle className="w-4 h-4" aria-hidden="true" />
-            {t("Nothing was imported", "Nic se neimportovalo")}
-          </h3>
-          <p className="text-sm text-red-100/80 mt-1 leading-relaxed">{phase.message}</p>
+            {[
+              t("Choose", "Výběr"),
+              t("Review", "Kontrola"),
+              t("Import", "Import"),
+            ].map((label, index) => {
+              const state = index < step ? "done" : index === step ? "current" : "todo";
+              return (
+                <li
+                  key={label}
+                  aria-current={state === "current" ? "step" : undefined}
+                  className="flex items-center gap-1.5"
+                >
+                  {index > 0 && (
+                    <span
+                      className={cn(
+                        "h-px w-4 sm:w-5",
+                        index <= step ? "bg-accent/50" : "bg-line-strong",
+                      )}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span
+                    className={cn(
+                      "grid size-6 place-items-center rounded-full text-[0.6875rem] font-semibold tabular transition-colors",
+                      state === "current"
+                        ? "bg-accent text-accent-ink"
+                        : state === "done"
+                          ? "bg-accent-soft text-accent"
+                          : "bg-white/[0.06] text-fg-subtle ring-1 ring-inset ring-line",
+                    )}
+                    aria-hidden="true"
+                  >
+                    {state === "done" ? (
+                      <Check className="size-3.5" strokeWidth={3} />
+                    ) : (
+                      index + 1
+                    )}
+                  </span>
+                  <span
+                    className={cn(
+                      "text-xs font-medium",
+                      state === "current" ? "text-fg" : "text-fg-subtle",
+                    )}
+                  >
+                    {label}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
         </div>
-      )}
 
-      {phase.kind === "ready" && (
-        <ReadyStep
-          phase={phase}
-          headingRef={headingRef}
-          onImport={() => runImport(phase.entries, phase.profileId)}
-          onCancel={reset}
-        />
-      )}
-
-      {phase.kind === "matching" && (
-        <div className="space-y-3">
-          <p role="status" className="text-sm text-gray-300">
-            {t("Matching titles with TMDB…", "Dohledávání titulů na TMDB…")}{" "}
-            {formatNumber(phase.done, locale)} {t("of", "z")}{" "}
-            {formatNumber(phase.total, locale)}
-          </p>
+        {(phase.kind === "idle" || phase.kind === "reading" || phase.kind === "error") && (
           <div
-            role="progressbar"
-            aria-label={t("Titles matched", "Dohledané tituly")}
-            aria-valuemin={0}
-            aria-valuemax={phase.total}
-            aria-valuenow={phase.done}
-            className="h-2 rounded-full bg-gray-800 overflow-hidden"
+            // Dropping files works as well as choosing them. Without these
+            // handlers a file dropped on the zone would make the browser open
+            // it and leave the page.
+            onDragOver={(event) => {
+              event.preventDefault();
+              if (phase.kind === "reading") {
+                event.dataTransfer.dropEffect = "none";
+                return;
+              }
+              event.dataTransfer.dropEffect = "copy";
+              setIsDragging(true);
+            }}
+            onDragLeave={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsDragging(false);
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              setIsDragging(false);
+              if (phase.kind === "reading") return;
+              void handleFiles([...event.dataTransfer.files]);
+            }}
+            className={cn(
+              "flex flex-col items-center rounded-2xl border-2 border-dashed px-5 py-10 text-center transition-colors sm:py-14",
+              isDragging
+                ? "border-accent bg-accent-soft"
+                : "border-line-strong bg-white/[0.015] hover:border-accent/45 hover:bg-accent-soft/30",
+            )}
           >
-            <div
-              className="h-full bg-blue-500 transition-[width]"
-              style={{ width: `${phase.total > 0 ? (phase.done / phase.total) * 100 : 0}%` }}
+            <span
+              className="mb-6 grid size-16 place-items-center rounded-2xl bg-surface-2 text-accent shadow-[var(--shadow-card)] ring-1 ring-inset ring-line"
+              aria-hidden="true"
+            >
+              <FileArchive className="size-7" />
+            </span>
+            <button
+              onClick={() => inputRef.current?.click()}
+              disabled={phase.kind === "reading"}
+              className="btn btn-primary btn-lg disabled:cursor-wait"
+            >
+              {phase.kind === "reading" ? (
+                <span
+                  className="size-4 animate-spin rounded-full border-2 border-accent-ink/25 border-t-accent-ink"
+                  aria-hidden="true"
+                />
+              ) : (
+                <FileUp className="size-[18px]" aria-hidden="true" />
+              )}
+              {phase.kind === "reading" ? t("Reading…", "Načítání…") : t("Choose files", "Vybrat soubory")}
+            </button>
+            {/* Nothing is dragged on a touch screen, so the hint is for mice only. */}
+            <p className="mt-4 text-sm text-fg-muted pointer-coarse:hidden">
+              {isDragging
+                ? t("Drop to start reading", "Pusťte a začne se číst")
+                : t("or drop them here", "nebo je sem přetáhněte")}
+            </p>
+            <p className="mt-2 text-xs font-semibold tracking-[0.14em] text-fg-subtle" aria-hidden="true">
+              ZIP · CSV · JSON
+            </p>
+            {/* Reached only through the button above, like the backup picker. */}
+            <input
+              ref={inputRef}
+              type="file"
+              multiple
+              accept=".zip,.csv,.json,application/zip,text/csv,application/json"
+              tabIndex={-1}
+              aria-hidden="true"
+              className="sr-only"
+              aria-label={t("Choose export files", "Vybrat soubory exportu")}
+              onChange={(event) => handleFiles([...(event.target.files ?? [])])}
             />
           </div>
-          <p className="text-sm text-gray-400">
-            {t(
-              "Nothing is saved until every title has been matched.",
-              "Dokud se nedohledají všechny tituly, nic se neuloží.",
-            )}
-          </p>
-          <button
-            onClick={reset}
-            className="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-sm font-semibold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+        )}
+
+        {phase.kind === "error" && (
+          <div
+            role="alert"
+            className="animate-fade-in rounded-2xl bg-danger-soft p-4 ring-1 ring-inset ring-danger/25 sm:p-5"
           >
-            {t("Cancel", "Zrušit")}
-          </button>
-        </div>
-      )}
+            <h3
+              ref={headingRef}
+              tabIndex={-1}
+              className="flex items-center gap-2 font-semibold text-danger focus:outline-none"
+            >
+              <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
+              {t("Nothing was imported", "Nic se neimportovalo")}
+            </h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-fg-muted">{phase.message}</p>
+          </div>
+        )}
 
-      {phase.kind === "done" && (
-        <DoneStep phase={phase} headingRef={headingRef} onAgain={reset} />
-      )}
+        {phase.kind === "ready" && (
+          <ReadyStep
+            phase={phase}
+            headingRef={headingRef}
+            onImport={() => runImport(phase.entries, phase.profileId)}
+            onCancel={reset}
+          />
+        )}
 
-      <p className="text-sm text-gray-400 flex gap-2 leading-relaxed">
-        <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0 text-green-400" aria-hidden="true" />
+        {phase.kind === "matching" && (
+          <div className="animate-fade-in space-y-5 rounded-2xl bg-white/[0.03] p-5 ring-1 ring-inset ring-line sm:p-6">
+            <div className="flex items-end justify-between gap-4">
+              <p role="status" className="text-sm leading-relaxed text-fg-muted">
+                {t("Matching titles with TMDB…", "Dohledávání titulů na TMDB…")}{" "}
+                {formatNumber(phase.done, locale)} {t("of", "z")}{" "}
+                {formatNumber(phase.total, locale)}
+              </p>
+              <span
+                className="font-display text-4xl leading-none text-fg tabular sm:text-5xl"
+                aria-hidden="true"
+              >
+                {formatNumber(phase.total > 0 ? phase.done / phase.total : 0, locale, {
+                  style: "percent",
+                  maximumFractionDigits: 0,
+                })}
+              </span>
+            </div>
+            <div
+              role="progressbar"
+              aria-label={t("Titles matched", "Dohledané tituly")}
+              aria-valuemin={0}
+              aria-valuemax={phase.total}
+              aria-valuenow={phase.done}
+              className="h-1.5 overflow-hidden rounded-full bg-white/10"
+            >
+              <div
+                className="h-full rounded-full bg-accent shadow-[var(--shadow-glow)] transition-[width] duration-500 ease-out"
+                style={{ width: `${phase.total > 0 ? (phase.done / phase.total) * 100 : 0}%` }}
+              />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-fg-subtle">
+                {t(
+                  "Nothing is saved until every title has been matched.",
+                  "Dokud se nedohledají všechny tituly, nic se neuloží.",
+                )}
+              </p>
+              <button onClick={reset} className="btn btn-secondary btn-sm max-sm:h-10">
+                {t("Cancel", "Zrušit")}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {phase.kind === "done" && (
+          <DoneStep phase={phase} headingRef={headingRef} onAgain={reset} />
+        )}
+      </div>
+
+      <p className="flex gap-3 border-t border-line bg-white/[0.02] px-5 py-4 text-sm leading-relaxed text-fg-subtle sm:px-8">
+        <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
         <span>
           {t(
             "The file is read here, in your browser, and is not uploaded. To match a title, its name or ID is looked up at TMDB – the same service every page here already asks. Only your lists are read; an export's profile and account details are not opened.",
@@ -388,39 +545,48 @@ function ReadyStep({
   ).filter((line): line is string => Boolean(line));
 
   return (
-    <div className="rounded-lg border border-blue-500/30 bg-blue-500/5 p-4 space-y-3">
-      <h3 ref={headingRef} tabIndex={-1} className="font-semibold text-white focus:outline-none">
+    <div className="animate-fade-in space-y-5">
+      <h3 ref={headingRef} tabIndex={-1} className="text-lg font-semibold text-fg focus:outline-none">
         {locale === "cs"
           ? `Nalezeno ve vašem exportu z ${formatList(sourceNames, locale)}`
           : `Found in your ${sources} export`}
       </h3>
-      <ul className="list-disc pl-5 text-sm text-gray-200 space-y-1">
+      <ul className="grid gap-2.5 sm:grid-cols-2">
         {lines.map((line) => (
-          <li key={line}>{line}</li>
+          <li
+            key={line}
+            className="flex items-center gap-3 rounded-xl bg-white/[0.04] px-4 py-3.5 text-sm font-medium text-fg ring-1 ring-inset ring-line"
+          >
+            <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+            {line}
+          </li>
         ))}
       </ul>
       {dropped > 0 && (
-        <p className="text-sm text-amber-200/90 leading-relaxed">
-          {locale === "cs" ? (
-            <>
-              To je víc, než jeden import dokáže dohledat. Import proto zahrne{" "}
-              {plural3(entries.length, TITLES_CS)} z výše uvedených – nejdřív to,
-              co teprve chcete vidět, potom vaši nejnovější historii – a{" "}
-              {plural3(dropped, ["starší titul", "starší tituly", "starších titulů"])}{" "}
-              vynechá.
-            </>
-          ) : (
-            <>
-              That is more than one import can match. The{" "}
-              {formatNumber(entries.length, "en")} listed above go in – what you
-              still mean to watch first, then your most recent history – and{" "}
-              {plural(dropped, "older title is", "older titles are")} left out.
-            </>
-          )}
+        <p className="flex gap-2.5 rounded-2xl bg-warning-soft px-4 py-3 text-sm leading-relaxed text-fg-muted ring-1 ring-inset ring-warning/25">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
+          <span>
+            {locale === "cs" ? (
+              <>
+                To je víc, než jeden import dokáže dohledat. Import proto zahrne{" "}
+                {plural3(entries.length, TITLES_CS)} z výše uvedených – nejdřív to,
+                co teprve chcete vidět, potom vaši nejnovější historii – a{" "}
+                {plural3(dropped, ["starší titul", "starší tituly", "starších titulů"])}{" "}
+                vynechá.
+              </>
+            ) : (
+              <>
+                That is more than one import can match. The{" "}
+                {formatNumber(entries.length, "en")} listed above go in – what you
+                still mean to watch first, then your most recent history – and{" "}
+                {plural(dropped, "older title is", "older titles are")} left out.
+              </>
+            )}
+          </span>
         </p>
       )}
       {parsed.skippedRows > 0 && (
-        <p className="text-sm text-gray-400 leading-relaxed">
+        <p className="text-sm leading-relaxed text-fg-subtle">
           {locale === "cs" ? (
             <>
               {plural3(parsed.skippedRows, [
@@ -440,7 +606,7 @@ function ReadyStep({
         </p>
       )}
       {parsed.unrecognised.length > 0 && (
-        <p className="text-sm text-gray-400 leading-relaxed break-all">
+        <p className="break-all text-sm leading-relaxed text-fg-subtle">
           {t("Not read:", "Nepřečteno:")} {parsed.unrecognised.slice(0, 5).join(", ")}
           {parsed.unrecognised.length > 5 &&
             (locale === "cs"
@@ -449,25 +615,20 @@ function ReadyStep({
           .
         </p>
       )}
-      <p className="text-sm text-gray-400 leading-relaxed">
+      <p className="text-sm leading-relaxed text-fg-muted">
         {t(
           "These are added to the profile you are using now. Nothing already here is removed or changed, except that a title the export says you have watched leaves your watchlist.",
           "Přidají se k profilu, který právě používáte. Nic z toho, co tu už máte, se neodstraní ani nezmění – jen titul, který jste podle exportu už viděli, zmizí z vašeho seznamu.",
         )}
       </p>
-      <div className="flex flex-wrap gap-3">
-        <button
-          onClick={onImport}
-          className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-sm font-semibold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
-        >
+      <div className="flex flex-col gap-2.5 border-t border-line pt-5 sm:flex-row sm:flex-wrap">
+        <button onClick={onImport} className="btn btn-primary">
           {locale === "cs"
             ? `Importovat ${plural3(entries.length, TITLES_CS)}`
             : `Import ${plural(entries.length, "title", "titles")}`}
+          <ArrowRight className="size-[18px]" aria-hidden="true" />
         </button>
-        <button
-          onClick={onCancel}
-          className="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-sm font-semibold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
-        >
+        <button onClick={onCancel} className="btn btn-ghost">
           {t("Cancel", "Zrušit")}
         </button>
       </div>
@@ -563,36 +724,44 @@ function DoneStep({
   };
 
   return (
-    <div
-      className={
-        stored
-          ? "rounded-lg border border-green-500/40 bg-green-500/10 p-4 space-y-3"
-          : "rounded-lg border border-red-500/40 bg-red-500/10 p-4 space-y-3"
-      }
-    >
-      <h3
-        ref={headingRef}
-        tabIndex={-1}
-        className="font-semibold text-white flex items-center gap-2 focus:outline-none"
-      >
-        {stored ? (
-          <CheckCircle2 className="w-4 h-4 text-green-400" aria-hidden="true" />
-        ) : (
-          <AlertTriangle className="w-4 h-4 text-red-300" aria-hidden="true" />
-        )}
-        {outcome.status === "ok"
-          ? lines.length > 0
-            ? t("Imported", "Importováno")
-            : t("Everything in that export was already here", "Vše z tohoto exportu tu už bylo")
-          : outcome.status === "partial"
-            ? t("Partly imported", "Importováno jen zčásti")
-            : t("Nothing was imported", "Nic se neimportovalo")}
-      </h3>
+    <div className="animate-fade-in space-y-5">
+      <div className="flex items-center gap-3">
+        <span
+          className={cn(
+            "grid size-11 shrink-0 animate-pop place-items-center rounded-2xl",
+            stored ? "bg-success-soft text-success" : "bg-danger-soft text-danger",
+          )}
+          aria-hidden="true"
+        >
+          {stored ? (
+            <CheckCircle2 className="size-5" />
+          ) : (
+            <AlertTriangle className="size-5" />
+          )}
+        </span>
+        <h3
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-lg font-semibold text-fg focus:outline-none"
+        >
+          {outcome.status === "ok"
+            ? lines.length > 0
+              ? t("Imported", "Importováno")
+              : t("Everything in that export was already here", "Vše z tohoto exportu tu už bylo")
+            : outcome.status === "partial"
+              ? t("Partly imported", "Importováno jen zčásti")
+              : t("Nothing was imported", "Nic se neimportovalo")}
+        </h3>
+      </div>
 
-      {!stored && <p className="text-sm text-red-100/80 leading-relaxed">{failure[outcome.status]}</p>}
+      {!stored && (
+        <p className="rounded-2xl bg-danger-soft px-4 py-3 text-sm leading-relaxed text-fg-muted ring-1 ring-inset ring-danger/25">
+          {failure[outcome.status]}
+        </p>
+      )}
 
       {outcome.status === "partial" && (
-        <p className="text-sm text-amber-100/90 leading-relaxed">
+        <p className="rounded-2xl bg-warning-soft px-4 py-3 text-sm leading-relaxed text-fg-muted ring-1 ring-inset ring-warning/25">
           {locale === "cs" ? (
             <>
               Prohlížeči v půlce došlo místo. Uloženo:{" "}
@@ -612,15 +781,21 @@ function DoneStep({
       )}
 
       {lines.length > 0 && (
-        <ul className="list-disc pl-5 text-sm text-gray-100 space-y-1">
+        <ul className="grid gap-2.5 sm:grid-cols-2">
           {lines.map((line) => (
-            <li key={line}>{line}</li>
+            <li
+              key={line}
+              className="flex items-start gap-3 rounded-xl bg-white/[0.04] px-4 py-3.5 text-sm font-medium leading-snug text-fg ring-1 ring-inset ring-line"
+            >
+              <Check className="mt-px size-4 shrink-0 text-success" strokeWidth={2.75} aria-hidden="true" />
+              {line}
+            </li>
           ))}
         </ul>
       )}
 
       {failed > 0 && (
-        <p className="text-sm text-amber-100/90 leading-relaxed">
+        <p className="rounded-2xl bg-warning-soft px-4 py-3 text-sm leading-relaxed text-fg-muted ring-1 ring-inset ring-warning/25">
           {locale === "cs" ? (
             <>
               U {plural3(failed, ["titulu", "titulů", "titulů"])} nepřišla z TMDB
@@ -636,18 +811,20 @@ function DoneStep({
       )}
 
       {unmatched.length > 0 && (
-        <div>
-          <p className="text-sm text-gray-200">
+        <div className="rounded-2xl bg-white/[0.03] p-4 ring-1 ring-inset ring-line sm:p-5">
+          <p className="text-sm font-medium text-fg">
             {locale === "cs"
               ? `Na TMDB se ${formCs(unmatched.length, ["nenašel", "nenašly", "nenašlo"])} ${plural3(unmatched.length, TITLES_CS)}:`
               : `${plural(unmatched.length, "title was", "titles were")} not found on TMDB:`}
           </p>
-          <ul className="mt-1 list-disc pl-5 text-sm text-gray-400 space-y-0.5">
+          <ul className="mt-3 list-disc gap-x-8 space-y-1 pl-5 text-sm text-fg-muted marker:text-fg-subtle sm:columns-2">
             {unmatched.slice(0, UNMATCHED_SHOWN).map((entry, index) => (
-              <li key={index}>{describeEntry(entry, locale)}</li>
+              <li key={index} className="break-inside-avoid">
+                {describeEntry(entry, locale)}
+              </li>
             ))}
             {unmatched.length > UNMATCHED_SHOWN && (
-              <li>
+              <li className="break-inside-avoid text-fg-subtle">
                 {locale === "cs"
                   ? andMoreCs(unmatched.length - UNMATCHED_SHOWN)
                   : `and ${formatNumber(unmatched.length - UNMATCHED_SHOWN, "en")} more`}
@@ -657,29 +834,20 @@ function DoneStep({
         </div>
       )}
 
-      <div className="flex flex-wrap gap-3 pt-1">
+      <div className="flex flex-col gap-2.5 border-t border-line pt-5 sm:flex-row sm:flex-wrap">
         {stored && (
           <>
-            <Link
-              href="/watchlist"
-              prefetch={false}
-              className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-sm font-semibold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
-            >
+            <Link href="/watchlist" prefetch={false} className="btn btn-primary">
+              <Bookmark className="size-[18px]" aria-hidden="true" />
               {t("Open your watchlist", "Otevřít seznam")}
             </Link>
-            <Link
-              href="/stats"
-              prefetch={false}
-              className="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-sm font-semibold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
-            >
+            <Link href="/stats" prefetch={false} className="btn btn-secondary">
               {t("See your stats", "Zobrazit statistiky")}
             </Link>
           </>
         )}
-        <button
-          onClick={onAgain}
-          className="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-sm font-semibold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
-        >
+        <button onClick={onAgain} className="btn btn-ghost">
+          <RotateCcw className="size-4" aria-hidden="true" />
           {t("Import another file", "Importovat další soubor")}
         </button>
       </div>

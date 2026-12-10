@@ -9,7 +9,7 @@ export function LoadingSpinner({ className = "" }: { className?: string }) {
       aria-live="polite"
     >
       <div
-        className="animate-spin rounded-full h-8 w-8 border-b-2 border-white"
+        className="size-8 animate-spin rounded-full border-[2.5px] border-fg/15 border-t-accent"
         aria-hidden="true"
       ></div>
       <span className="sr-only">{t("Loading...", "Načítání…")}</span>
@@ -29,7 +29,11 @@ export function LoadingSpinner({ className = "" }: { className?: string }) {
  */
 function LoadingCard() {
   return (
-    <div className="w-full h-60 sm:h-72 bg-gray-700 rounded-lg animate-pulse" />
+    <div>
+      <div className="skeleton aspect-[2/3] w-full rounded-xl" />
+      <div className="skeleton mt-3 h-3.5 w-4/5 rounded-full" />
+      <div className="skeleton mt-2 h-3 w-1/2 rounded-full" />
+    </div>
   );
 }
 
@@ -43,18 +47,18 @@ export function LoadingSection({
 }) {
   const t = useT();
   return (
-    <section className="mb-12" role="status">
+    <section role="status">
       {/* Rendered only when there is one. An unconditional `<h2>{title}</h2>`
           with `title=""` emitted an empty heading, which is a WCAG failure and
           shows up as one in every audit. */}
-      {title && <h2 className="text-2xl font-bold mb-6">{title}</h2>}
+      {title && <h2 className="section-title mb-6">{title}</h2>}
 
       <span className="sr-only">
         {t("Loading content...", "Načítání obsahu…")}
       </span>
 
       <div
-        className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-6"
+        className="grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-9 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
         aria-hidden="true"
       >
         {Array.from({ length: count }).map((_, i) => (

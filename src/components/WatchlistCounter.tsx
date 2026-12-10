@@ -29,7 +29,7 @@ export function WatchlistCounter({ className }: WatchlistCounterProps) {
   return (
     <span
       className={cn(
-        "bg-red-600 text-white text-xs rounded-full px-1.5 py-0.5 min-w-4.5 h-4.5 flex items-center justify-center",
+        "inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[0.6875rem] font-bold leading-none text-accent-ink tabular",
         className,
       )}
     >

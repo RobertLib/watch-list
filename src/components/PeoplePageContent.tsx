@@ -6,7 +6,7 @@ import { tmdbApi } from "@/lib/tmdb";
 import { createSlug } from "@/lib/utils";
 import { personHref } from "@/lib/routes";
 import { PeopleContent } from "@/components/PeopleContent";
-import { departmentName } from "@/components/PersonGrid";
+import { departmentName, PersonPlaceholder } from "@/components/PersonGrid";
 import { LoadFailureNotice } from "@/components/LoadFailureNotice";
 import { SnapshotRefreshNotice } from "@/components/SnapshotRefreshNotice";
 import { PeopleSkeleton } from "@/components/skeletons";
@@ -62,100 +62,122 @@ export function PeoplePageContent({
     : "";
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white">
-      {/* Hero */}
-      {featured && (
-        <div className="relative overflow-hidden bg-gray-950">
-          {/* Blurred background from first person's poster */}
-          <div className="absolute inset-0 scale-110">
-            <Image
-              src={featuredProfileUrl}
-              alt={t(`${featured.name} background`, `${featured.name} – pozadí`)}
-              fill
-              className="object-cover blur-2xl opacity-20"
-              aria-hidden="true"
-              loading="eager"
-            />
+    <div className="pb-8">
+      {/* Banner: the most popular face, blurred into a wash behind the page's
+          title. Pulled up under the see-through header like the other
+          banners. */}
+      <div className="relative -mt-16 overflow-hidden">
+        {featured && (
+          <div className="grain absolute inset-0">
+            {/* Blurred background from first person's poster */}
+            {featured.profile_path && (
+              <div className="absolute inset-0 scale-125">
+                <Image
+                  src={featuredProfileUrl}
+                  alt={t(`${featured.name} background`, `${featured.name} – pozadí`)}
+                  fill
+                  className="object-cover object-[center_20%] opacity-35 blur-3xl saturate-150"
+                  aria-hidden="true"
+                  loading="eager"
+                />
+              </div>
+            )}
+            <div className="absolute inset-0 bg-linear-to-r from-canvas via-canvas/75 to-canvas/30" />
+            <div className="absolute inset-x-0 bottom-0 h-2/3 bg-linear-to-t from-canvas via-canvas/70 to-canvas/0" />
+            <div className="absolute inset-x-0 top-0 h-32 bg-linear-to-b from-canvas/70 to-canvas/0" />
           </div>
-          <div className="absolute inset-0 bg-linear-to-r from-gray-950/90 via-gray-950/70 to-transparent" />
-          <div className="absolute inset-0 bg-linear-to-t from-gray-900 via-transparent to-transparent" />
+        )}
 
-          <div className="relative container mx-auto px-4 py-12 max-w-6xl">
-            <div className="flex items-center gap-8">
-              <Link
-                href={personHref(createSlug(featured.name, featured.id))}
-                prefetch={false}
-                className="group shrink-0"
-              >
-                <div className="relative w-32 h-48 md:w-40 md:h-60 overflow-hidden rounded-xl shadow-2xl ring-2 ring-white/10 group-hover:ring-blue-500/60 transition-all">
-                  <Image
-                    src={featuredProfileUrl}
-                    alt={featured.name}
-                    fill
-                    className="object-cover group-hover:scale-105 transition-transform duration-300"
-                    loading="eager"
-                    fetchPriority="high"
-                  />
-                </div>
-              </Link>
-              <div>
-                <p className="text-blue-400 text-sm font-medium uppercase tracking-widest mb-2">
-                  {t("Most Popular Right Now", "Teď nejpopulárnější")}
-                </p>
-                {/* Not a heading: this spotlight comes before the page's
-                    "Popular People" h1, and an h2 here opened the outline one
-                    level below a title it had not reached yet. The person is
-                    also the first card of the grid under that h1. */}
+        <div className="page-container relative pb-12 pt-28 sm:pb-16 sm:pt-32">
+          <div className="flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
+            <div className="max-w-2xl animate-fade-up">
+              <p className="eyebrow mb-4">{t("Cast & crew", "Herci a tvůrci")}</p>
+              <h1 className="heading-display text-5xl text-fg sm:text-6xl lg:text-7xl">
+                {t("Popular People", "Populární osobnosti")}
+              </h1>
+              <p className="mt-4 max-w-xl text-base leading-relaxed text-fg-muted sm:mt-5 sm:text-lg">
+                {t(
+                  "The most popular personalities in film and TV this week",
+                  "Nejpopulárnější osobnosti filmu a televize tohoto týdne",
+                )}
+              </p>
+            </div>
+
+            {/* Spotlight */}
+            {featured && (
+              <div className="glass flex w-full max-w-lg animate-fade-up items-center gap-5 rounded-2xl p-3 pr-5 shadow-[var(--shadow-card)] [animation-delay:120ms] sm:gap-6 sm:p-4 sm:pr-6 lg:w-auto lg:shrink-0">
                 <Link
                   href={personHref(createSlug(featured.name, featured.id))}
                   prefetch={false}
-                  className="hover:text-blue-400 transition-colors"
+                  className="group shrink-0 rounded-xl"
                 >
-                  <p className="text-3xl md:text-4xl font-bold mb-1">
-                    {featured.name}
-                  </p>
+                  <div className="relative aspect-[2/3] w-28 overflow-hidden rounded-xl bg-surface-2 shadow-[var(--shadow-card)] ring-1 ring-inset ring-white/10 transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:-translate-y-0.5 sm:w-32 lg:w-40">
+                    {featured.profile_path ? (
+                      <Image
+                        src={featuredProfileUrl}
+                        alt={featured.name}
+                        fill
+                        className="object-cover transition-transform duration-700 ease-[var(--ease-out-expo)] group-hover:scale-[1.05]"
+                        loading="eager"
+                        fetchPriority="high"
+                      />
+                    ) : (
+                      <PersonPlaceholder name={featured.name} />
+                    )}
+                  </div>
                 </Link>
-                <p className="text-gray-400 mb-3">
-                  {departmentName(featured.known_for_department, locale)}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {featured.known_for.slice(0, 3).map((item) => {
-                    const title =
-                      "title" in item
-                        ? (item as { title: string }).title
-                        : "name" in item
-                          ? (item as { name: string }).name
-                          : "";
-                    if (!title) return null;
-                    return (
-                      <span
-                        key={(item as { id: number }).id}
-                        className="px-3 py-1 bg-white/10 rounded-full text-sm text-gray-200"
-                      >
-                        {title}
-                      </span>
-                    );
-                  })}
+                <div className="min-w-0">
+                  <p className="eyebrow mb-2">
+                    {t("Most Popular Right Now", "Teď nejpopulárnější")}
+                  </p>
+                  {/* Not a heading. The spotlight used to come before the
+                      page's "Popular People" h1, and an h2 here opened the
+                      outline one level below a title it had not reached yet.
+                      It now follows the h1, but is still no section of its
+                      own: the person is also the first card of the grid under
+                      that h1. */}
+                  <Link
+                    href={personHref(createSlug(featured.name, featured.id))}
+                    prefetch={false}
+                    className="rounded-md text-fg transition-colors hover:text-accent"
+                  >
+                    <p className="font-display text-3xl leading-[1.05] tracking-[-0.01em] sm:text-4xl">
+                      {featured.name}
+                    </p>
+                  </Link>
+                  <p className="mt-1.5 text-sm text-fg-muted">
+                    {departmentName(featured.known_for_department, locale)}
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {featured.known_for.slice(0, 3).map((item) => {
+                      const title =
+                        "title" in item
+                          ? (item as { title: string }).title
+                          : "name" in item
+                            ? (item as { name: string }).name
+                            : "";
+                      if (!title) return null;
+                      return (
+                        <span
+                          key={(item as { id: number }).id}
+                          className="inline-block h-7 max-w-full truncate rounded-full bg-white/[0.08] px-3 text-xs font-medium leading-7 text-fg-muted ring-1 ring-inset ring-white/10"
+                        >
+                          {title}
+                        </span>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
-      )}
+      </div>
 
-      <div className="container mx-auto px-4 py-8 max-w-6xl">
-        <h1 className="text-3xl font-bold mb-2">
-          {t("Popular People", "Populární osobnosti")}
-        </h1>
-        <p className="text-gray-400 mb-6">
-          {t(
-            "The most popular personalities in film and TV this week",
-            "Nejpopulárnější osobnosti filmu a televize tohoto týdne",
-          )}
-        </p>
+      <div className="page-container">
         {refreshError != null && (
           <SnapshotRefreshNotice
-            className="mb-6"
+            className="mb-8"
             message={t(
               "Showing a saved list – this week's could not be loaded.",
               "Zobrazujeme uložený žebříček – ten z tohoto týdne se nepodařilo načíst.",

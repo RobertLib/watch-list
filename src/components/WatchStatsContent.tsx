@@ -2,9 +2,19 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "@/i18n/Link";
-import { BarChart3, Check, Download, Share2, Target, Trophy } from "lucide-react";
+import {
+  BarChart3,
+  Check,
+  Clock,
+  Download,
+  Film,
+  ListVideo,
+  Share2,
+  Target,
+  Tv,
+  type LucideIcon,
+} from "lucide-react";
 import { getWatchStatsFacts } from "@/lib/api";
-import { LoadingSpinner } from "@/components/LoadingSpinner";
 import { LoadFailureNotice } from "@/components/LoadFailureNotice";
 import { toast } from "@/components/Toast";
 import { useWatched } from "@/contexts/WatchedContext";
@@ -249,74 +259,81 @@ export function WatchStatsContent() {
   const years = useMemo(() => yearsCovered(input), [input]);
 
   if (!today || isLoading || (!hasLoaded && refs.length > 0)) {
-    return (
-      <div className="py-16">
-        <LoadingSpinner />
-      </div>
-    );
+    return <StatsSkeleton />;
   }
 
   if (stats.totalTitles === 0 && stats.episodes === 0) return <NothingYet />;
 
   return (
-    <div className="space-y-12">
-      {failedCount > 0 && (
-        <LoadFailureNotice
-          compact
-          title={t("Some statistics could not be updated", "Některé statistiky se nepodařilo aktualizovat")}
-          description={
-            locale === "cs"
-              ? `Podrobnosti se nepodařilo načíst u ${formatCount(failedCount, locale, TITLES_GENITIVE)}. Níže jsou uložené počty a dostupné podrobnosti; čas sledování, žánry a desetiletí nemusí být úplné.`
-              : `Details for ${failedCount} title${failedCount === 1 ? "" : "s"} could not be loaded. Your saved counts and available details are shown below; watch time, genres and decades may be incomplete.`
-          }
-          onRetry={retryFacts}
-        />
-      )}
-      {isFetching && (
-        <p className="text-sm text-gray-400" role="status">
-          {t("Updating title details…", "Aktualizujeme podrobnosti o titulech…")}
-        </p>
-      )}
-      <Headline stats={stats} />
-      <GoalPanel
-        key={ownedGoal.profileId}
-        goal={ownedGoal.goal}
-        today={today}
-        isSaving={isSavingGoal}
-        onChange={async (next) => {
-          if (!mounted.current || goalWritePending.current) return;
-          goalWritePending.current = true;
-          setIsSavingGoal(true);
-          const profileId = ownedGoal.profileId;
-          try {
-            const result = await withProfileRosterLock(() => {
-              if (!mounted.current) return "cancelled";
-              if (!checkProfile(profileId)) return "profile-changed";
-              return withProfileStorage(profileId, () => saveGoal(next)) ? "saved" : "failed";
-            }, "failed");
-            if (mounted.current && result === "failed") {
-              toast.showToast(
-                next === null
-                  ? t(
-                      "Could not clear your goal. Please try again.",
-                      "Cíl se nepodařilo zrušit. Zkuste to prosím znovu.",
-                    )
-                  : t(
-                      "Could not save your goal. Please try again.",
-                      "Cíl se nepodařilo uložit. Zkuste to prosím znovu.",
-                    ),
-                "error",
-              );
-            }
-          } finally {
-            goalWritePending.current = false;
-            if (mounted.current) setIsSavingGoal(false);
-          }
-        }}
-        // The count and goal share the local day, refreshed at midnight and
-        // when a suspended tab becomes visible again.
-        watchedThisYear={stats.byYear[today.slice(0, 4)] ?? 0}
-      />
+    <div className="space-y-16 sm:space-y-20">
+      <div className="space-y-4">
+        {failedCount > 0 && (
+          <div className="panel">
+            <LoadFailureNotice
+              compact
+              title={t("Some statistics could not be updated", "Některé statistiky se nepodařilo aktualizovat")}
+              description={
+                locale === "cs"
+                  ? `Podrobnosti se nepodařilo načíst u ${formatCount(failedCount, locale, TITLES_GENITIVE)}. Níže jsou uložené počty a dostupné podrobnosti; čas sledování, žánry a desetiletí nemusí být úplné.`
+                  : `Details for ${failedCount} title${failedCount === 1 ? "" : "s"} could not be loaded. Your saved counts and available details are shown below; watch time, genres and decades may be incomplete.`
+              }
+              onRetry={retryFacts}
+            />
+          </div>
+        )}
+        {isFetching && (
+          <p className="flex items-center gap-2.5 text-sm text-fg-subtle" role="status">
+            <span
+              className="size-3.5 animate-spin rounded-full border-2 border-fg/15 border-t-accent"
+              aria-hidden="true"
+            />
+            {t("Updating title details…", "Aktualizujeme podrobnosti o titulech…")}
+          </p>
+        )}
+        {/* The bento: the totals beside the year's goal on a wide screen. */}
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <Headline stats={stats} />
+          <GoalPanel
+            key={ownedGoal.profileId}
+            goal={ownedGoal.goal}
+            today={today}
+            isSaving={isSavingGoal}
+            onChange={async (next) => {
+              if (!mounted.current || goalWritePending.current) return;
+              goalWritePending.current = true;
+              setIsSavingGoal(true);
+              const profileId = ownedGoal.profileId;
+              try {
+                const result = await withProfileRosterLock(() => {
+                  if (!mounted.current) return "cancelled";
+                  if (!checkProfile(profileId)) return "profile-changed";
+                  return withProfileStorage(profileId, () => saveGoal(next)) ? "saved" : "failed";
+                }, "failed");
+                if (mounted.current && result === "failed") {
+                  toast.showToast(
+                    next === null
+                      ? t(
+                          "Could not clear your goal. Please try again.",
+                          "Cíl se nepodařilo zrušit. Zkuste to prosím znovu.",
+                        )
+                      : t(
+                          "Could not save your goal. Please try again.",
+                          "Cíl se nepodařilo uložit. Zkuste to prosím znovu.",
+                        ),
+                    "error",
+                  );
+                }
+              } finally {
+                goalWritePending.current = false;
+                if (mounted.current) setIsSavingGoal(false);
+              }
+            }}
+            // The count and goal share the local day, refreshed at midnight and
+            // when a suspended tab becomes visible again.
+            watchedThisYear={stats.byYear[today.slice(0, 4)] ?? 0}
+          />
+        </div>
+      </div>
       <Breakdown stats={stats} />
       <Achievements stats={stats} />
       {years.length > 0 && <YearInReview input={input} years={years} />}
@@ -332,11 +349,13 @@ function Headline({ stats }: { stats: WatchStats }) {
       <h2 id="totals-heading" className="sr-only">
         {t("Totals", "Souhrn")}
       </h2>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Stat label={t("Films", "Filmy")} value={plainCount(stats.films, locale)} />
-        <Stat label={t("Series", "Seriály")} value={plainCount(stats.series, locale)} />
-        <Stat label={t("Episodes", "Epizody")} value={plainCount(stats.episodes, locale)} />
+      <div className="grid h-full grid-cols-3 gap-3 sm:gap-4">
+        <Stat icon={Film} label={t("Films", "Filmy")} value={plainCount(stats.films, locale)} />
+        <Stat icon={Tv} label={t("Series", "Seriály")} value={plainCount(stats.series, locale)} />
+        <Stat icon={ListVideo} label={t("Episodes", "Epizody")} value={plainCount(stats.episodes, locale)} />
         <Stat
+          hero
+          icon={Clock}
           label={t("Watch time", "Čas sledování")}
           value={formatWatchTime(stats.minutes, locale)}
           hint={
@@ -358,19 +377,44 @@ function Headline({ stats }: { stats: WatchStats }) {
 }
 
 function Stat({
+  icon: Icon,
   label,
   value,
   hint,
+  hero = false,
 }: {
+  icon: LucideIcon;
   label: string;
   value: string;
   hint?: string;
+  /** The wide tile across the bottom of the totals. */
+  hero?: boolean;
 }) {
   return (
-    <div className="rounded-xl border border-gray-800 bg-gray-900/60 p-4">
-      <p className="text-2xl font-bold text-white">{value}</p>
-      <p className="text-sm text-gray-400">{label}</p>
-      {hint && <p className="text-xs text-gray-600 mt-1 leading-snug">{hint}</p>}
+    <div
+      className={cn(
+        "panel flex flex-col p-4 sm:p-6",
+        hero ? "col-span-3 min-h-44" : "min-h-36",
+      )}
+    >
+      <span
+        className={cn(
+          "mb-auto grid size-9 place-items-center rounded-xl",
+          hero ? "bg-accent-soft text-accent" : "bg-white/[0.06] text-fg-muted",
+        )}
+      >
+        <Icon className="size-[18px]" aria-hidden="true" />
+      </span>
+      <p
+        className={cn(
+          "mt-5 font-semibold leading-none tracking-tight text-fg tabular",
+          hero ? "text-4xl sm:text-5xl lg:text-6xl" : "text-2xl sm:text-4xl",
+        )}
+      >
+        {value}
+      </p>
+      <p className="mt-2 text-sm text-fg-muted">{label}</p>
+      {hint && <p className="mt-2 text-xs leading-snug text-fg-subtle">{hint}</p>}
     </div>
   );
 }
@@ -402,16 +446,15 @@ function GoalPanel({
       <section
         aria-labelledby="goal-heading"
         aria-busy={isSaving}
-        className="rounded-xl border border-gray-800 bg-gray-900/60 p-5"
+        className="panel flex flex-col p-5 sm:p-6"
       >
-        <h2
-          id="goal-heading"
-          className="font-semibold text-white flex items-center gap-2"
-        >
-          <Target className="w-5 h-5 text-green-400" aria-hidden="true" />
+        <span className="mb-5 grid size-11 place-items-center rounded-xl bg-accent-soft text-accent">
+          <Target className="size-5" aria-hidden="true" />
+        </span>
+        <h2 id="goal-heading" className="text-lg font-semibold text-fg">
           {locale === "cs" ? <>Stanovte si cíl na rok {year}</> : <>Set a target for {year}</>}
         </h2>
-        <p className="text-sm text-gray-400 mt-1 mb-4">
+        <p className="mt-1.5 text-sm leading-relaxed text-fg-muted">
           {locale === "cs" ? (
             <>
               Číslo, podle kterého poznáte, jestli jste napřed, nebo pozadu.
@@ -446,7 +489,7 @@ function GoalPanel({
             }
             void onChange({ year, target });
           }}
-          className="flex gap-2"
+          className="mt-auto flex gap-2 pt-6"
         >
           <label htmlFor="goal-target" className="sr-only">
             {locale === "cs" ? (
@@ -463,12 +506,13 @@ function GoalPanel({
             disabled={isSaving}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            className="w-28 px-3 py-2 rounded-lg bg-black/60 border border-gray-700 text-white focus:outline-none focus:border-blue-500"
+            // 1rem type: anything smaller makes iOS zoom the page on focus.
+            className="field w-24 shrink-0 text-center text-base tabular"
           />
           <button
             type="submit"
             disabled={isSaving}
-            className="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 font-semibold text-white transition-colors"
+            className="btn btn-primary flex-1"
           >
             {isSaving ? t("Saving…", "Ukládáme…") : t("Set goal", "Nastavit cíl")}
           </button>
@@ -485,52 +529,85 @@ function GoalPanel({
 
   const ahead =
     progress.expectedByNow !== null && progress.watched >= progress.expectedByNow;
+  // Done is success; on pace is the accent; behind is a warning, not an error.
+  const ringTone =
+    progress.remaining === 0
+      ? "stroke-success"
+      : ahead
+        ? "stroke-accent"
+        : "stroke-warning";
+  const percent = Math.round(Math.min(1, progress.fraction) * 100);
 
   return (
     <section
       aria-labelledby="goal-heading"
       aria-busy={isSaving}
-      className="rounded-xl border border-gray-800 bg-gray-900/60 p-5 space-y-3"
+      className="panel flex flex-col p-5 sm:p-6"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <h2
           id="goal-heading"
-          className="font-semibold text-white flex items-center gap-2"
+          className="flex items-center gap-2 text-lg font-semibold text-fg"
         >
-          <Target className="w-5 h-5 text-green-400" aria-hidden="true" />
+          <Target className="size-5 text-accent" aria-hidden="true" />
           {locale === "cs" ? <>Cíl na rok {goal.year}</> : <>{goal.year} goal</>}
         </h2>
         <button
           onClick={() => { void onChange(null); }}
           disabled={isSaving}
-          className="text-sm text-gray-500 hover:text-white transition-colors"
+          className="btn btn-ghost btn-sm -mr-2 h-10"
         >
           {isSaving ? t("Clearing…", "Rušíme…") : t("Clear", "Zrušit")}
         </button>
       </div>
 
-      <p className="text-2xl font-bold text-white">
-        {plainCount(progress.watched, locale)}{" "}
-        <span className="text-gray-500 text-lg font-normal">
-          {locale === "cs" ? (
-            <>z {formatNumber(progress.target, locale)}</>
-          ) : (
-            <>of {progress.target}</>
-          )}
-        </span>
-      </p>
-
-      <div className="h-2 rounded-full bg-gray-800 overflow-hidden">
-        <div
-          className={cn(
-            "h-full transition-[width] duration-500",
-            ahead ? "bg-green-500" : "bg-amber-500",
-          )}
-          style={{ width: `${Math.round(progress.fraction * 100)}%` }}
-        />
+      <div className="my-6 flex flex-1 items-center justify-center">
+        <div className="relative size-44">
+          <svg
+            viewBox="0 0 120 120"
+            className="size-full -rotate-90"
+            aria-hidden="true"
+          >
+            <circle
+              cx="60"
+              cy="60"
+              r="52"
+              fill="none"
+              strokeWidth="9"
+              className="stroke-white/10"
+            />
+            {/* Left out at zero: a round cap on an empty arc is still a dot. */}
+            {percent > 0 && (
+              <circle
+                cx="60"
+                cy="60"
+                r="52"
+                fill="none"
+                strokeWidth="9"
+                strokeLinecap="round"
+                pathLength={100}
+                strokeDasharray={`${percent} 100`}
+                className={cn(
+                  "transition-[stroke-dasharray] duration-700 ease-[var(--ease-out-expo)]",
+                  ringTone,
+                )}
+              />
+            )}
+          </svg>
+          <p className="absolute inset-0 flex flex-col items-center justify-center text-5xl font-semibold leading-none tracking-tight text-fg tabular">
+            {plainCount(progress.watched, locale)}{" "}
+            <span className="mt-2 text-sm font-normal tracking-normal text-fg-subtle">
+              {locale === "cs" ? (
+                <>z {formatNumber(progress.target, locale)}</>
+              ) : (
+                <>of {progress.target}</>
+              )}
+            </span>
+          </p>
+        </div>
       </div>
 
-      <p className="text-sm text-gray-400">
+      <p className="text-center text-sm leading-relaxed text-fg-muted">
         {locale === "cs"
           ? czechGoalLine(progress.remaining, progress.expectedByNow, ahead)
           : progress.remaining === 0
@@ -571,134 +648,132 @@ function Breakdown({ stats }: { stats: WatchStats }) {
   const maxRating = Math.max(1, ...stats.ratingHistogram);
 
   return (
-    <section aria-labelledby="breakdown-heading" className="space-y-8">
-      <h2
-        id="breakdown-heading"
-        className="text-xl font-semibold text-white flex items-center gap-2"
-      >
-        <BarChart3 className="w-5 h-5 text-blue-400" aria-hidden="true" />
+    <section aria-labelledby="breakdown-heading">
+      <h2 id="breakdown-heading" className="section-title mb-5 sm:mb-6">
         {t("What you watch", "Co sledujete")}
       </h2>
 
-      <div className="grid lg:grid-cols-2 gap-8">
-        {stats.topGenres.length > 0 && (
-          <div>
-            <h3 className="text-sm font-medium text-gray-300 mb-3">
-              {t("Genres", "Žánry")}
-            </h3>
-            <ul className="space-y-2">
-              {stats.topGenres.map((genre) => (
-                <li key={genre.name} className="flex items-center gap-3">
-                  <span className="w-28 shrink-0 text-sm text-gray-400 truncate">
-                    {genre.name}
-                  </span>
-                  <span className="flex-1 h-2 rounded-full bg-gray-800 overflow-hidden">
-                    <span
-                      className="block h-full bg-blue-500"
-                      style={{
-                        width: `${(genre.count / topGenreCount) * 100}%`,
-                      }}
-                    />
-                  </span>
-                  <span className="w-8 text-right text-sm text-gray-500 tabular-nums">
-                    {genre.count}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+      <div className="space-y-4">
+        <div className="grid gap-4 lg:grid-cols-2">
+          {stats.topGenres.length > 0 && (
+            <div className="panel p-5 sm:p-6">
+              <h3 className="mb-5 text-base font-semibold text-fg">
+                {t("Genres", "Žánry")}
+              </h3>
+              <ul className="space-y-3.5">
+                {stats.topGenres.map((genre) => (
+                  <li
+                    key={genre.name}
+                    className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_2.25rem] items-center gap-3 sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)_2.5rem]"
+                  >
+                    <span className="truncate text-sm text-fg-muted">
+                      {genre.name}
+                    </span>
+                    <span className="h-2 overflow-hidden rounded-full bg-white/10">
+                      <span
+                        className="block h-full rounded-full bg-accent"
+                        style={{
+                          width: `${(genre.count / topGenreCount) * 100}%`,
+                        }}
+                      />
+                    </span>
+                    <span className="text-right text-sm font-medium text-fg-muted tabular">
+                      {genre.count}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
-        {stats.decades.length > 0 && (
-          <div>
-            <h3 className="text-sm font-medium text-gray-300 mb-3">
-              {t("Decades you reach for", "Desetiletí, ze kterých vybíráte")}
-            </h3>
+          {stats.decades.length > 0 && (
+            <div className="panel flex flex-col p-5 sm:p-6">
+              <h3 className="mb-5 text-base font-semibold text-fg">
+                {t("Decades you reach for", "Desetiletí, ze kterých vybíráte")}
+              </h3>
+              <ul
+                className="mt-auto flex h-48 items-end gap-1.5 sm:gap-2"
+                aria-label={t("Watch history by decade", "Zhlédnuté tituly podle desetiletí")}
+              >
+                {stats.decades.map((decade) => (
+                  <li
+                    key={decade.name}
+                    className="flex h-full flex-1 flex-col items-center gap-2"
+                    title={`${formatDecade(decade.name, locale)}: ${decade.count}`}
+                  >
+                    {/* The column's track, and the share of it filled. */}
+                    <span className="relative min-h-0 w-full max-w-6 flex-1 overflow-hidden rounded-t-[4px] bg-white/[0.05]">
+                      <span
+                        className="absolute inset-x-0 bottom-0 rounded-t-[4px] bg-accent"
+                        style={{
+                          height: `${Math.max(4, (decade.count / maxDecade) * 100)}%`,
+                        }}
+                      />
+                    </span>
+                    <span className="shrink-0 text-[11px] text-fg-subtle tabular">
+                      {decade.name.replace("0s", "0")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+
+        {stats.ratedCount > 0 && (
+          <div className="panel p-5 sm:p-6">
+            <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+              <h3 className="text-base font-semibold text-fg">
+                {t("Your scores", "Vaše hodnocení")}{" "}
+                <span className="font-normal text-fg-subtle tabular">
+                  {locale === "cs" ? (
+                    // Count first: "průměr 7,4, celkem 31" would put a decimal
+                    // comma and a list comma side by side.
+                    <>
+                      ({formatNumber(stats.ratedCount, locale)} hodnocení, průměr{" "}
+                      {stats.averageRating === null
+                        ? null
+                        : formatScore(stats.averageRating, locale)}
+                      )
+                    </>
+                  ) : (
+                    <>
+                      (average {stats.averageRating?.toFixed(1)} over{" "}
+                      {stats.ratedCount})
+                    </>
+                  )}
+                </span>
+              </h3>
+              {/* A histogram says how you rate; this is where you see what. */}
+              <Link href="/ratings" prefetch={false} className="link text-sm">
+                {t("See everything you rated", "Zobrazit vše, co jste ohodnotili")}
+              </Link>
+            </div>
             <ul
-              className="flex items-end gap-2 h-32"
-              aria-label={t("Watch history by decade", "Zhlédnuté tituly podle desetiletí")}
+              className="flex h-36 items-end gap-1.5 sm:gap-2"
+              aria-label={t("Rating distribution", "Rozložení hodnocení")}
             >
-              {stats.decades.map((decade) => (
+              {stats.ratingHistogram.map((count, index) => (
                 <li
-                  key={decade.name}
-                  className="h-full flex-1 flex flex-col items-center gap-1.5"
-                  title={`${formatDecade(decade.name, locale)}: ${decade.count}`}
+                  key={index}
+                  className="flex h-full flex-1 flex-col items-center gap-2"
+                  title={`${index + 1}/10: ${count}`}
                 >
-                  <span className="relative w-full flex-1 min-h-0">
+                  <span className="relative min-h-0 w-full max-w-6 flex-1 overflow-hidden rounded-t-[4px] bg-white/[0.05]">
                     <span
-                      className="absolute bottom-0 w-full rounded-t bg-purple-500/70"
+                      className="absolute inset-x-0 bottom-0 rounded-t-[4px] bg-accent"
                       style={{
-                        height: `${Math.max(4, (decade.count / maxDecade) * 100)}%`,
+                        height: `${count === 0 ? 0 : Math.max(3, (count / maxRating) * 100)}%`,
                       }}
                     />
                   </span>
-                  <span className="shrink-0 text-[11px] text-gray-500">
-                    {decade.name.replace("0s", "0")}
-                  </span>
+                  <span className="shrink-0 text-[11px] text-fg-subtle tabular">{index + 1}</span>
                 </li>
               ))}
             </ul>
           </div>
         )}
       </div>
-
-      {stats.ratedCount > 0 && (
-        <div>
-          <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
-            <h3 className="text-sm font-medium text-gray-300">
-              {t("Your scores", "Vaše hodnocení")}{" "}
-              <span className="text-gray-500 font-normal">
-                {locale === "cs" ? (
-                  // Count first: "průměr 7,4, celkem 31" would put a decimal
-                  // comma and a list comma side by side.
-                  <>
-                    ({formatNumber(stats.ratedCount, locale)} hodnocení, průměr{" "}
-                    {stats.averageRating === null
-                      ? null
-                      : formatScore(stats.averageRating, locale)}
-                    )
-                  </>
-                ) : (
-                  <>
-                    (average {stats.averageRating?.toFixed(1)} over{" "}
-                    {stats.ratedCount})
-                  </>
-                )}
-              </span>
-            </h3>
-            {/* A histogram says how you rate; this is where you see what. */}
-            <Link
-              href="/ratings"
-              prefetch={false}
-              className="text-sm text-blue-400 hover:text-blue-300 transition-colors"
-            >
-              {t("See everything you rated", "Zobrazit vše, co jste ohodnotili")}
-            </Link>
-          </div>
-          <ul
-            className="flex items-end gap-1.5 h-24"
-            aria-label={t("Rating distribution", "Rozložení hodnocení")}
-          >
-            {stats.ratingHistogram.map((count, index) => (
-              <li
-                key={index}
-                className="h-full flex-1 flex flex-col items-center gap-1"
-                title={`${index + 1}/10: ${count}`}
-              >
-                <span className="relative w-full flex-1 min-h-0">
-                  <span
-                    className="absolute bottom-0 w-full rounded-t bg-yellow-500/70"
-                    style={{
-                      height: `${count === 0 ? 0 : Math.max(3, (count / maxRating) * 100)}%`,
-                    }}
-                  />
-                </span>
-                <span className="shrink-0 text-[11px] text-gray-500">{index + 1}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
     </section>
   );
 }
@@ -713,52 +788,75 @@ function Achievements({ stats }: { stats: WatchStats }) {
     <section aria-labelledby="achievements-heading">
       <h2
         id="achievements-heading"
-        className="text-xl font-semibold text-white flex items-center gap-2 mb-4"
+        className="section-title mb-5 flex flex-wrap items-baseline gap-x-3 sm:mb-6"
       >
-        <Trophy className="w-5 h-5 text-yellow-400" aria-hidden="true" />
         {t("Achievements", "Úspěchy")}{" "}
-        <span className="text-gray-500 font-normal text-base">
+        <span className="font-sans text-base font-semibold tracking-normal text-fg-subtle tabular">
           {earned}/{TOTAL_ACHIEVEMENTS}
         </span>
       </h2>
 
-      <ul className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {achievements.map((achievement) => (
           <li
             key={achievement.id}
             className={cn(
-              "rounded-xl border p-3",
+              "flex flex-col rounded-2xl border p-4",
               achievement.earned
-                ? "border-yellow-500/30 bg-yellow-500/10"
-                : "border-gray-800 bg-gray-900/40",
+                ? "border-accent/25 bg-accent-soft"
+                : "border-line bg-surface",
             )}
           >
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-3">
               <span
                 aria-hidden="true"
                 className={cn(
-                  "text-xl",
-                  !achievement.earned && "grayscale opacity-40",
+                  "grid size-10 shrink-0 place-items-center rounded-xl text-xl",
+                  achievement.earned ? "bg-accent/15" : "bg-white/[0.05]",
                 )}
               >
-                {achievement.emoji}
+                <span className={cn(!achievement.earned && "opacity-40 grayscale")}>
+                  {achievement.emoji}
+                </span>
               </span>
               <p
                 className={cn(
-                  "text-sm font-medium",
-                  achievement.earned ? "text-yellow-200" : "text-gray-400",
+                  "min-w-0 flex-1 text-sm font-semibold",
+                  achievement.earned ? "text-fg" : "text-fg-muted",
                 )}
               >
                 {achievement.label}
               </p>
+              {achievement.earned && (
+                <span className="grid size-5 shrink-0 place-items-center rounded-full bg-accent text-accent-ink">
+                  <Check className="size-3" strokeWidth={3} aria-hidden="true" />
+                </span>
+              )}
             </div>
-            <p className="text-xs text-gray-500 mt-1.5">
+            <p className="mt-3 text-xs leading-relaxed text-fg-subtle">
               {achievement.description}
             </p>
             {!achievement.earned && (
-              <p className="text-xs text-gray-600 mt-1 tabular-nums">
-                {achievement.progress.current}/{achievement.progress.target}
-              </p>
+              <div className="mt-auto flex items-center gap-3 pt-3">
+                <div
+                  className="h-1 flex-1 overflow-hidden rounded-full bg-white/10"
+                  aria-hidden="true"
+                >
+                  <div
+                    className="h-full rounded-full bg-accent"
+                    style={{
+                      width: `${
+                        achievement.progress.target > 0
+                          ? Math.min(100, (achievement.progress.current / achievement.progress.target) * 100)
+                          : 0
+                      }%`,
+                    }}
+                  />
+                </div>
+                <p className="shrink-0 text-xs text-fg-subtle tabular">
+                  {achievement.progress.current}/{achievement.progress.target}
+                </p>
+              </div>
             )}
           </li>
         ))}
@@ -854,13 +952,18 @@ function YearInReview({
   return (
     <section
       aria-labelledby="year-heading"
-      className="rounded-xl border border-gray-800 bg-gray-900/60 p-5 space-y-4"
+      className="panel relative overflow-hidden p-6 sm:p-8 lg:p-10"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="year-heading" className="text-xl font-semibold text-white">
+      {/* A faint light from the top corner: this is the page's keepsake. */}
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-linear-to-b from-accent/[0.07] to-transparent"
+        aria-hidden="true"
+      />
+      <div className="relative flex flex-wrap items-center justify-between gap-4">
+        <h2 id="year-heading" className="section-title">
           {locale === "cs" ? <>Rok {year} v kostce</> : <>{year} in review</>}
         </h2>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <label htmlFor="review-year" className="sr-only">
             {t("Year", "Rok")}
           </label>
@@ -868,7 +971,7 @@ function YearInReview({
             id="review-year"
             value={year}
             onChange={(event) => setYear(event.target.value)}
-            className="px-3 py-1.5 rounded-lg bg-black/60 border border-gray-700 text-sm text-white focus:outline-none focus:border-blue-500"
+            className="field h-10 w-auto rounded-full pl-4 text-sm tabular"
           >
             {years.map((option) => (
               <option key={option} value={option}>
@@ -876,14 +979,11 @@ function YearInReview({
               </option>
             ))}
           </select>
-          <button
-            onClick={share}
-            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-sm font-medium text-white transition-colors"
-          >
+          <button onClick={share} className="btn btn-secondary btn-sm h-10">
             {copied ? (
-              <Check className="w-4 h-4 text-green-400" aria-hidden="true" />
+              <Check className="size-4 text-success" aria-hidden="true" />
             ) : (
-              <Share2 className="w-4 h-4" aria-hidden="true" />
+              <Share2 className="size-4" aria-hidden="true" />
             )}
             {copied ? t("Copied", "Zkopírováno") : t("Share", "Sdílet")}
           </button>
@@ -892,18 +992,18 @@ function YearInReview({
             // Not native `disabled`: that would blur the button just pressed.
             aria-disabled={isDrawing}
             aria-busy={isDrawing}
-            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 aria-disabled:opacity-60 aria-disabled:cursor-wait text-sm font-medium text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            className="btn btn-secondary btn-sm h-10 aria-disabled:cursor-wait aria-disabled:opacity-60"
           >
-            <Download className="w-4 h-4" aria-hidden="true" />
+            <Download className="size-4" aria-hidden="true" />
             {isDrawing ? t("Drawing…", "Kreslíme…") : t("Save image", "Uložit obrázek")}
           </button>
         </div>
       </div>
 
       {locale === "cs" ? (
-        <p className="text-gray-300 leading-relaxed">
+        <p className="relative mt-6 max-w-3xl font-display text-2xl leading-snug text-fg-muted sm:mt-8 sm:text-3xl lg:text-[2.125rem]">
           V roce {year} jste dokončili{" "}
-          <span className="text-white font-semibold">
+          <span className="text-accent">
             {formatCount(stats.totalTitles, locale, {
               en: ["title", "titles"],
               cs: ["titul", "tituly", "titulů"],
@@ -913,7 +1013,7 @@ function YearInReview({
           {stats.topGenres[0] && (
             <>
               , nejčastěji{" "}
-              <span className="text-white">
+              <span className="text-fg">
                 {stats.topGenres[0].name.toLocaleLowerCase("cs-CZ")}
               </span>
             </>
@@ -924,9 +1024,9 @@ function YearInReview({
           )}
         </p>
       ) : (
-        <p className="text-gray-300 leading-relaxed">
+        <p className="relative mt-6 max-w-3xl font-display text-2xl leading-snug text-fg-muted sm:mt-8 sm:text-3xl lg:text-[2.125rem]">
           You finished{" "}
-          <span className="text-white font-semibold">
+          <span className="text-accent">
             {stats.totalTitles} title{stats.totalTitles === 1 ? "" : "s"}
           </span>{" "}
           in {year}
@@ -934,7 +1034,7 @@ function YearInReview({
           {stats.topGenres[0] && (
             <>
               , mostly{" "}
-              <span className="text-white">
+              <span className="text-fg">
                 {stats.topGenres[0].name.toLowerCase()}
               </span>
             </>
@@ -949,7 +1049,7 @@ function YearInReview({
           no date, so the year cannot claim them – and must not pass their
           absence off as no time at all. */}
       {stats.seriesWithUndatedTime > 0 && (locale === "cs" ? (
-        <p className="text-sm text-gray-500">
+        <p className="relative mt-5 max-w-2xl text-sm leading-relaxed text-fg-subtle">
           {stats.minutes > 0 ? "Nepočítá se sem čas" : "Čas sledování se nezobrazuje"} u{" "}
           {formatCount(stats.seriesWithUndatedTime, locale, {
             en: ["series", "series"],
@@ -959,7 +1059,7 @@ function YearInReview({
           Celkový čas sledování výše je zahrnuje.
         </p>
       ) : (
-        <p className="text-sm text-gray-500">
+        <p className="relative mt-5 max-w-2xl text-sm leading-relaxed text-fg-subtle">
           {stats.minutes > 0 ? "That leaves out the time" : "No watch time is shown"} for{" "}
           {stats.seriesWithUndatedTime} series you finished: ticked episodes are
           not dated, so they cannot be placed in a year. The all-time watch time
@@ -973,26 +1073,54 @@ function YearInReview({
 function NothingYet() {
   const t = useT();
   return (
-    <div className="text-center py-16">
-      <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-gray-800 flex items-center justify-center">
-        <BarChart3 className="w-10 h-10 text-gray-600" aria-hidden="true" />
+    <div className="mx-auto max-w-md py-16 text-center sm:py-20">
+      <div className="mx-auto mb-6 grid size-14 place-items-center rounded-2xl bg-surface-2 text-fg-subtle">
+        <BarChart3 className="size-6" aria-hidden="true" />
       </div>
-      <h2 className="text-2xl font-bold mb-3">
+      <h2 className="mb-2 text-xl font-semibold text-fg">
         {t("Nothing to count yet", "Zatím není co počítat")}
       </h2>
-      <p className="text-gray-400 max-w-md mx-auto">
+      <p className="leading-relaxed text-fg-muted">
         {t(
           "Mark something watched, or tick an episode, and this page starts keeping score – hours, genres, decades, and how you rate what you finish.",
           "Označte něco jako zhlédnuté nebo odškrtněte epizodu a tahle stránka začne počítat – hodiny, žánry, desetiletí i to, jak hodnotíte, co dokončíte.",
         )}
       </p>
-      <Link
-        href="/"
-        prefetch={false}
-        className="mt-6 inline-flex items-center px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-lg font-semibold transition-colors"
-      >
+      <Link href="/" prefetch={false} className="btn btn-primary mt-7">
         {t("Discover Content", "Procházet filmy a seriály")}
       </Link>
+    </div>
+  );
+}
+
+/**
+ * The dashboard's shape while the record is read and its runtimes resolved,
+ * so the tiles land where their placeholders stood.
+ */
+function StatsSkeleton() {
+  const t = useT();
+
+  return (
+    <div role="status" aria-live="polite">
+      <span className="sr-only">{t("Loading...", "Načítání…")}</span>
+      <div className="space-y-16 sm:space-y-20" aria-hidden="true">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <div className="grid grid-cols-3 gap-3 sm:gap-4">
+            <div className="skeleton h-36 rounded-[1.25rem]" />
+            <div className="skeleton h-36 rounded-[1.25rem]" />
+            <div className="skeleton h-36 rounded-[1.25rem]" />
+            <div className="skeleton col-span-3 h-44 rounded-[1.25rem]" />
+          </div>
+          <div className="skeleton min-h-72 rounded-[1.25rem]" />
+        </div>
+        <div>
+          <div className="skeleton mb-5 h-8 w-56 rounded-lg sm:mb-6" />
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="skeleton h-72 rounded-[1.25rem]" />
+            <div className="skeleton h-72 rounded-[1.25rem]" />
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

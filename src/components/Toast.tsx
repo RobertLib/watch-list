@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { X, Check, Heart } from "lucide-react";
+import { X, Check, Bookmark } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/LocaleProvider";
 
@@ -191,41 +191,45 @@ export function ToastContainer() {
   const getToastIcon = (type: string) => {
     switch (type) {
       case "success":
-        return <Check className="w-4 h-4" aria-hidden="true" />;
+        return <Check className="size-4" strokeWidth={2.75} aria-hidden="true" />;
       case "error":
-        return <X className="w-4 h-4" aria-hidden="true" />;
+        return <X className="size-4" strokeWidth={2.75} aria-hidden="true" />;
       default:
-        return <Heart className="w-4 h-4" aria-hidden="true" />;
+        return <Bookmark className="size-4" aria-hidden="true" />;
     }
   };
 
   const getToastStyles = (type: string) => {
     switch (type) {
       case "success":
-        return "bg-green-600 border-green-500";
+        return "bg-success-soft text-success";
       case "error":
-        return "bg-red-600 border-red-500";
+        return "bg-danger-soft text-danger";
       default:
-        return "bg-blue-600 border-blue-500";
+        return "bg-accent-soft text-accent";
     }
   };
 
   const renderToast = (toast: Toast) => (
     <div
       key={toast.id}
-      className={cn(
-        "flex items-center gap-3 px-4 py-3 mb-2 rounded-lg border backdrop-blur-sm text-white w-full md:min-w-80 md:max-w-96 shadow-lg animate-in slide-in-from-right-full",
-        getToastStyles(toast.type),
-      )}
+      className="popover mb-2 flex w-full animate-slide-up items-center gap-3 py-2.5 pl-2.5 pr-2 text-fg"
     >
-      <div className="shrink-0">{getToastIcon(toast.type)}</div>
-      <p className="flex-1 text-sm font-medium">{toast.message}</p>
+      <div
+        className={cn(
+          "grid size-8 shrink-0 place-items-center rounded-lg",
+          getToastStyles(toast.type),
+        )}
+      >
+        {getToastIcon(toast.type)}
+      </div>
+      <p className="flex-1 text-sm font-medium leading-snug">{toast.message}</p>
       <button
         onClick={() => removeToast(toast.id)}
-        className="shrink-0 p-1 hover:bg-white/20 rounded transition-colors focus:outline-none focus:ring-2 focus:ring-white focus:ring-opacity-50"
+        className="grid size-7 shrink-0 place-items-center rounded-full text-fg-subtle transition-colors hover:bg-white/10 hover:text-fg"
         aria-label={t("Dismiss notification", "Zavřít oznámení")}
       >
-        <X className="w-3 h-3" aria-hidden="true" />
+        <X className="size-3.5" aria-hidden="true" />
       </button>
     </div>
   );
@@ -246,7 +250,7 @@ export function ToastContainer() {
     // margin rather than the stack a gap, so an empty region takes up no room.
     <div
       ref={containerRef}
-      className="fixed top-20 right-4 left-4 md:right-4 md:left-auto z-50 md:max-w-96"
+      className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-[55] md:inset-x-auto md:bottom-6 md:right-6 md:w-96"
       role="region"
       aria-label={t("Notifications", "Oznámení")}
       onMouseEnter={() => {

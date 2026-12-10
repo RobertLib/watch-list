@@ -152,11 +152,12 @@ export async function LikeTitlesPage({
   // it says what it would be and sends the visitor to the title.
   if (!page) {
     return (
-      <div className="container mx-auto px-6 lg:px-8 py-8">
-        <h1 className="text-4xl font-bold text-white mb-3">
+      <div className="page-container pb-16 pt-10 sm:pb-20 sm:pt-14">
+        <p className="eyebrow mb-3">{t(locale, "Watch next", "Na co dál")}</p>
+        <h1 className="heading-display text-5xl text-fg sm:text-6xl">
           {t(locale, `${noun} like this`, `${noun} jako tento titul`)}
         </h1>
-        <p className="text-gray-400 text-lg max-w-2xl">
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-fg-muted">
           {t(
             locale,
             "This list is written when the site is built, and this build could not reach TMDB.",
@@ -165,7 +166,7 @@ export async function LikeTitlesPage({
           <Link
             href={mediaHref(mediaType, slug)}
             prefetch={false}
-            className="text-blue-400 hover:text-blue-300"
+            className="link"
           >
             {t(locale, "Open the title's own page", "Otevřete stránku titulu")}
           </Link>{" "}
@@ -184,7 +185,7 @@ export async function LikeTitlesPage({
   const heading = likeHeading(mediaType, page.title, locale);
 
   return (
-    <div className="container mx-auto px-6 lg:px-8 py-8">
+    <div>
       <StructuredData
         type="BreadcrumbList"
         locale={locale}

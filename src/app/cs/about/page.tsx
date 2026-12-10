@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/page-metadata";
 import Link from "@/i18n/Link";
+import { Clapperboard, Tv } from "lucide-react";
 import { StructuredData } from "@/components/StructuredData";
 import { absoluteLocalizedUrl } from "@/lib/routes";
 
@@ -21,7 +22,7 @@ export const metadata: Metadata = pageMetadata({
 
 export default function AboutPage() {
   return (
-    <div className="container mx-auto px-6 lg:px-8 py-16 max-w-3xl">
+    <div className="page-container max-w-3xl pb-8 pt-10 sm:pt-14">
       <StructuredData
         type="BreadcrumbList"
         locale="cs"
@@ -33,17 +34,20 @@ export default function AboutPage() {
         }}
       />
 
-      <h1 className="text-4xl font-extrabold text-white mb-4 tracking-tight">
-        O aplikaci WatchList
-      </h1>
-      <p className="text-gray-400 text-lg mb-10 leading-relaxed">
-        WatchList je bezplatný nástroj, který vám pomůže najít filmy a seriály
-        dostupné na streamovacích službách, které už máte předplacené.
-      </p>
+      <div>
+        <p className="eyebrow mb-3">Zdarma · Bez účtu · Open source</p>
+        <h1 className="heading-display text-5xl text-fg sm:text-6xl">
+          O aplikaci WatchList
+        </h1>
+        <p className="mt-5 text-lg leading-relaxed text-fg-muted sm:text-xl">
+          WatchList je bezplatný nástroj, který vám pomůže najít filmy a seriály
+          dostupné na streamovacích službách, které už máte předplacené.
+        </p>
+      </div>
 
-      <section className="mb-10">
-        <h2 className="text-2xl font-bold text-white mb-3">Co umí</h2>
-        <p className="text-gray-400 leading-relaxed">
+      <section className="mt-14 sm:mt-16">
+        <h2 className="section-title mb-4">Co umí</h2>
+        <p className="leading-relaxed text-fg-muted">
           Místo přepínání mezi Netflixem, Disney+, HBO Max, SkyShowtime a
           dalšími službami, abyste zjistili, co na nich zrovna běží, si ve
           WatchListu vyberete své služby a hned uvidíte, co můžete sledovat
@@ -52,15 +56,15 @@ export default function AboutPage() {
         </p>
       </section>
 
-      <section className="mb-10">
-        <h2 className="text-2xl font-bold text-white mb-3">Jak to funguje</h2>
-        <p className="text-gray-400 leading-relaxed">
+      <section className="mt-14 sm:mt-16">
+        <h2 className="section-title mb-4">Jak to funguje</h2>
+        <p className="leading-relaxed text-fg-muted">
           Údaje o filmech a seriálech pocházejí z databáze{" "}
           <a
             href="https://www.themoviedb.org/"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-blue-400 hover:text-blue-300 transition-colors"
+            className="link rounded"
           >
             The Movie Database (TMDb)
           </a>
@@ -69,7 +73,7 @@ export default function AboutPage() {
             href="https://www.justwatch.com/"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-blue-400 hover:text-blue-300 transition-colors"
+            className="link rounded"
           >
             JustWatch
           </a>{" "}
@@ -79,21 +83,21 @@ export default function AboutPage() {
         </p>
       </section>
 
-      <section className="mb-10">
-        <h2 className="text-2xl font-bold text-white mb-3">Soukromí</h2>
-        <p className="text-gray-400 leading-relaxed">
+      <section className="mt-14 sm:mt-16">
+        <h2 className="section-title mb-4">Soukromí</h2>
+        <p className="leading-relaxed text-fg-muted">
           WatchList nevyžaduje účet. Váš seznam, zhlédnuté tituly, postup ve
           sledování epizod, hodnocení, zvolená země a streamovací služby se
           ukládají v úložišti tohoto prohlížeče. Neexistuje žádný účet
           WatchList ani kopie vašich osobních záznamů na serveru.
         </p>
-        <p className="text-gray-400 leading-relaxed mt-4">
+        <p className="mt-4 leading-relaxed text-fg-muted">
           Aby se na webu mohly zobrazit informace, obrací se váš prohlížeč na
           tyto externí služby:
         </p>
-        <ul className="text-gray-400 leading-relaxed mt-3 space-y-2 list-disc pl-5">
-          <li>
-            <span className="text-gray-300">TMDb</span> – katalogy, plakáty,
+        <ul className="panel mt-5 divide-y divide-line overflow-hidden text-[0.9375rem] leading-relaxed text-fg-muted">
+          <li className="px-5 py-4 sm:px-6">
+            <span className="font-semibold text-fg">TMDb</span> – katalogy, plakáty,
             doporučení, podrobnosti o titulech a dostupnost na streamovacích
             službách. Požadavky obsahují ID titulů nebo osob, hledané výrazy a
             kódy země a služeb potřebné k filtrování. Dostupnost, doporučení,
@@ -101,25 +105,25 @@ export default function AboutPage() {
             seznamů nebo historie sledování, aby k nim dohledaly příslušné
             tituly.
           </li>
-          <li>
-            <span className="text-gray-300">Wikipedie</span> – doplňující
+          <li className="px-5 py-4 sm:px-6">
+            <span className="font-semibold text-fg">Wikipedie</span> – doplňující
             informace o pozadí zobrazené na některých stránkách titulů;
             vyžadují se podle názvu, když stránku otevřete.
           </li>
-          <li>
-            <span className="text-gray-300">YouTube</span> – náhledy trailerů
+          <li className="px-5 py-4 sm:px-6">
+            <span className="font-semibold text-fg">YouTube</span> – náhledy trailerů
             a po spuštění přehrávání i samotný přehrávač. Trailery se vkládají
             přes youtube-nocookie.com.
           </li>
-          <li>
-            <span className="text-gray-300">Google Analytics</span> –
+          <li className="px-5 py-4 sm:px-6">
+            <span className="font-semibold text-fg">Google Analytics</span> –
             volitelné měření návštěvnosti, zapnuté jen tehdy, když ho
             provozovatel webu nastaví. Pokud je zapnuté, dostává informace o
             návštěvách a adresách stránek a může používat cookies. WatchList
             funguje i bez něj.
           </li>
         </ul>
-        <p className="text-gray-400 leading-relaxed mt-4">
+        <p className="mt-4 leading-relaxed text-fg-muted">
           Externí služby dostávají vaši IP adresu a údaje potřebné pro každý
           požadavek. Vaše hodnocení a postup ve sledování epizod se zpracovávají
           lokálně. Pokud se rozhodnete sdílet seznam, jeho odkaz obsahuje ID
@@ -128,17 +132,17 @@ export default function AboutPage() {
         </p>
       </section>
 
-      <section className="mb-12">
-        <h2 className="text-2xl font-bold text-white mb-3">
+      <section className="mt-14 sm:mt-16">
+        <h2 className="section-title mb-4">
           Otevřený zdrojový kód
         </h2>
-        <p className="text-gray-400 leading-relaxed">
+        <p className="leading-relaxed text-fg-muted">
           WatchList je open source. Na{" "}
           <a
             href="https://github.com/RobertLib/watch-list"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-blue-400 hover:text-blue-300 transition-colors"
+            className="link rounded"
           >
             GitHubu
           </a>{" "}
@@ -147,19 +151,21 @@ export default function AboutPage() {
         </p>
       </section>
 
-      <div className="flex gap-4">
+      <div className="mt-14 flex flex-col gap-3 border-t border-line pt-10 sm:mt-16 sm:flex-row">
         <Link
           href="/movies"
           prefetch={false}
-          className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white font-semibold px-6 py-3 rounded-lg transition-colors"
+          className="btn btn-primary btn-lg"
         >
+          <Clapperboard className="size-[18px]" aria-hidden="true" />
           Procházet filmy
         </Link>
         <Link
           href="/tv-shows"
           prefetch={false}
-          className="inline-flex items-center gap-2 bg-gray-700 hover:bg-gray-600 text-white font-semibold px-6 py-3 rounded-lg transition-colors"
+          className="btn btn-secondary btn-lg"
         >
+          <Tv className="size-[18px]" aria-hidden="true" />
           Procházet seriály
         </Link>
       </div>

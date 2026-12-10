@@ -28,23 +28,47 @@ function CarouselHeader({
   title,
   subtitle,
   headingLevel,
+  children,
 }: {
   title: string;
   subtitle?: string;
   headingLevel: 2 | 3;
+  /** The arrows, at the end of the header row. */
+  children?: React.ReactNode;
 }) {
   const Heading = headingLevel === 3 ? "h3" : "h2";
 
+  if (!title && !subtitle && !children) return null;
+
   return (
-    <div className="mb-6">
-      <Heading className="text-2xl font-bold text-white">{title}</Heading>
-      {subtitle && <p className="text-sm text-gray-400 mt-1">{subtitle}</p>}
+    <div className="mb-5 flex items-end justify-between gap-4 sm:mb-6">
+      <div className="min-w-0">
+        {/* Rendered only when there is one: an empty heading is a WCAG
+            failure, and the search overlay's row has none. */}
+        {title && (
+          <Heading
+            className={
+              headingLevel === 3
+                ? "font-display text-2xl leading-tight tracking-[-0.01em] text-fg sm:text-[1.75rem]"
+                : "section-title"
+            }
+          >
+            {title}
+          </Heading>
+        )}
+        {subtitle && (
+          <p className="mt-1.5 text-sm text-fg-subtle">{subtitle}</p>
+        )}
+      </div>
+      {children && (
+        <div className="hidden shrink-0 items-center gap-2 md:flex">{children}</div>
+      )}
     </div>
   );
 }
 
 const SCROLL_BUTTON_CLASS =
-  "absolute top-1/2 -translate-y-1/2 z-10 bg-black/70 backdrop-blur-sm rounded-full p-3 transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400";
+  "grid size-10 place-items-center rounded-full bg-white/[0.06] text-fg ring-1 ring-inset ring-line transition-all duration-200";
 
 /**
  * One of the two arrows. Always mounted, never `disabled`.
@@ -76,10 +100,9 @@ function ScrollButton({
       onClick={enabled ? onClick : undefined}
       className={cn(
         SCROLL_BUTTON_CLASS,
-        direction === "left" ? "left-0" : "right-0",
         enabled
-          ? "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-black/90"
-          : "opacity-0 pointer-events-none focus-visible:opacity-50 cursor-default",
+          ? "hover:bg-white/[0.14] active:scale-90"
+          : "pointer-events-none cursor-default opacity-35",
       )}
       aria-label={
         direction === "left"
@@ -89,7 +112,7 @@ function ScrollButton({
       aria-disabled={!enabled}
       tabIndex={enabled ? undefined : -1}
     >
-      <Icon className="w-6 h-6 text-white" aria-hidden="true" />
+      <Icon className="size-5" aria-hidden="true" />
     </button>
   );
 }
@@ -219,38 +242,38 @@ export function MediaCarousel({
     };
   }, [updateButtonVisibility, saveScrollPosition]);
 
+  // A page of the row at a time, less a card's width so the last card on
+  // screen is the first one on the next page and the eye keeps its place.
+  const pageWidth = (container: HTMLDivElement) =>
+    Math.max(container.clientWidth - 200, 200);
+
   const scrollLeft = useCallback(() => {
     const container = scrollContainerRef.current;
     if (!container) return;
-
-    const cardWidth = 192; // w-48 = 192px
-    const scrollAmount = cardWidth * 3; // Scroll 3 cards at a time
-    container.scrollBy({ left: -scrollAmount, behavior: "smooth" });
+    container.scrollBy({ left: -pageWidth(container), behavior: "smooth" });
   }, []);
 
   const scrollRight = useCallback(() => {
     const container = scrollContainerRef.current;
     if (!container) return;
-
-    const cardWidth = 192; // w-48 = 192px
-    const scrollAmount = cardWidth * 3; // Scroll 3 cards at a time
-    container.scrollBy({ left: scrollAmount, behavior: "smooth" });
+    container.scrollBy({ left: pageWidth(container), behavior: "smooth" });
   }, []);
 
   if (loading) {
     return (
-      <div className={cn("mb-12", className)}>
+      <div className={className}>
         <CarouselHeader
           title={title}
           subtitle={subtitle}
           headingLevel={headingLevel}
         />
-        <div className="flex gap-4 overflow-hidden">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div
-              key={i}
-              className="w-48 h-72 bg-gray-700 rounded-lg animate-pulse shrink-0"
-            />
+        <div className="flex gap-4 overflow-hidden" aria-hidden="true">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="w-[9.5rem] shrink-0 sm:w-44 lg:w-48">
+              <div className="skeleton aspect-[2/3] rounded-xl" />
+              <div className="skeleton mt-3 h-3.5 w-4/5 rounded-full" />
+              <div className="skeleton mt-2 h-3 w-1/2 rounded-full" />
+            </div>
           ))}
         </div>
       </div>
@@ -262,14 +285,12 @@ export function MediaCarousel({
   }
 
   return (
-    <div className={cn("mb-12 relative", className)}>
+    <div className={cn("relative", className)}>
       <CarouselHeader
         title={title}
         subtitle={subtitle}
         headingLevel={headingLevel}
-      />
-
-      <div className="relative group">
+      >
         <ScrollButton
           direction="left"
           enabled={canScrollLeft}
@@ -280,11 +301,14 @@ export function MediaCarousel({
           enabled={canScrollRight}
           onClick={scrollRight}
         />
+      </CarouselHeader>
 
-        {/* Carousel container */}
+      <div className="relative">
+        {/* Carousel container. Bleeds out to the page's edge, so a row reads
+            as continuing past the screen; snaps a card to the start. */}
         <div
           ref={scrollContainerRef}
-          className="flex gap-4 overflow-x-auto scrollbar-hide -mt-4 -mx-4 p-4"
+          className="-mx-4 -my-3 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto overscroll-x-contain px-4 py-3 scrollbar-hide sm:-mx-6 sm:scroll-px-6 sm:gap-4 sm:px-6 lg:-mx-10 lg:scroll-px-10 lg:px-10"
           style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
           onScroll={(e) => throttledUpdateRef.current?.(e.nativeEvent)}
         >
@@ -292,7 +316,7 @@ export function MediaCarousel({
             const key = `${item.id}-${item.media_type}`;
 
             return (
-              <div key={key} className="shrink-0">
+              <div key={key} className="shrink-0 snap-start">
                 <MemoizedMediaCard
                   item={item}
                   size="medium"

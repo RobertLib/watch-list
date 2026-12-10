@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist } from "next/font/google";
+import { Instrument_Sans, Instrument_Serif } from "next/font/google";
 import { RootDocument } from "@/components/RootDocument";
 import { SITE_URL, absoluteUrl } from "@/lib/routes";
 import { SITE_TWITTER, siteOpenGraph } from "@/lib/page-metadata";
@@ -8,9 +8,19 @@ import "../globals.css";
 // Czech needs `latin-ext` for ě, š, č, ř, ž, ů and the rest; without it those
 // letters fall back to another typeface mid-word. Only this tree asks for it,
 // so the English pages do not preload a file they never use.
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const uiFont = Instrument_Sans({
+  variable: "--font-ui",
   subsets: ["latin", "latin-ext"],
+  display: "swap",
+});
+
+// The display face: page titles, the hero, section headings.
+const displayFont = Instrument_Serif({
+  variable: "--font-serif",
+  weight: "400",
+  style: ["normal", "italic"],
+  subsets: ["latin", "latin-ext"],
+  display: "swap",
 });
 
 const TITLE = "WatchList – seznam filmů a seriálů ke zhlédnutí zdarma";
@@ -69,7 +79,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1a1a2e",
+  themeColor: "#0f0e0c",
 };
 
 /** The Czech site, under `/cs`. The English one is `app/(en)/layout.tsx`. */
@@ -79,7 +89,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <RootDocument locale="cs" fontVariable={geistSans.variable}>
+    <RootDocument locale="cs" fontVariable={`${uiFont.variable} ${displayFont.variable}`}>
       {children}
     </RootDocument>
   );

@@ -9,7 +9,7 @@ import { useT } from "@/i18n/LocaleProvider";
 
 // Count columns from the space this listing actually has: comparison lists can
 // occupy only half the page even on a wide viewport.
-const GRID_CLASS = "grid gap-4 sm:gap-6";
+const GRID_CLASS = "grid gap-x-3 gap-y-7 sm:gap-x-5 sm:gap-y-9";
 const GRID_SIZE_CLASSES = {
   small:
     "grid-cols-[repeat(auto-fill,minmax(min(100%,7rem),1fr))] sm:grid-cols-[repeat(auto-fill,minmax(min(100%,8rem),1fr))]",
@@ -47,19 +47,17 @@ export function MediaGrid({
     return isList ? (
       <div className={cn(LIST_CLASS, className)}>
         {Array.from({ length: 8 }).map((_, i) => (
-          <div
-            key={i}
-            className="w-full h-28 sm:h-32 bg-gray-700 rounded-lg animate-pulse"
-          />
+          <div key={i} className="skeleton h-32 w-full rounded-2xl sm:h-[9.75rem]" />
         ))}
       </div>
     ) : (
       <div className={cn(GRID_CLASS, GRID_SIZE_CLASSES[size], className)}>
         {Array.from({ length: 12 }).map((_, i) => (
-          <div
-            key={i}
-            className="w-full aspect-[2/3] bg-gray-700 rounded-lg animate-pulse"
-          />
+          <div key={i}>
+            <div className="skeleton aspect-[2/3] w-full rounded-xl" />
+            <div className="skeleton mt-3 h-3.5 w-4/5 rounded-full" />
+            <div className="skeleton mt-2 h-3 w-1/2 rounded-full" />
+          </div>
         ))}
       </div>
     );
@@ -67,8 +65,8 @@ export function MediaGrid({
 
   if (!items.length) {
     return (
-      <div className="text-center py-8">
-        <p className="text-gray-400">
+      <div className="py-12 text-center">
+        <p className="text-fg-subtle">
           {emptyMessage ?? t("No items found.", "Nic jsme nenašli.")}
         </p>
       </div>

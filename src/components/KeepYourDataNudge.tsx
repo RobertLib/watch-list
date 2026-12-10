@@ -62,55 +62,61 @@ export function KeepYourDataNudge() {
   return (
     <section
       aria-labelledby="keep-data-heading"
-      className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-5"
+      className="relative overflow-hidden rounded-2xl border border-warning/20 bg-warning/[0.05] p-5 sm:p-6"
     >
-      <div className="flex items-start justify-between gap-4">
-        <div className="space-y-3">
-          <h2
-            id="keep-data-heading"
-            className="font-semibold text-white flex items-center gap-2"
-          >
-            <Download className="w-5 h-5 text-amber-400" aria-hidden="true" />
-            {locale === "cs"
-              ? `${formatCount(watchlist.length, locale, {
-                  en: ["title", "titles"],
-                  cs: ["titul", "tituly", "titulů"],
-                })} a jen jedna kopie`
-              : `${watchlist.length} titles, and only one copy`}
-          </h2>
-          <p className="text-sm text-gray-300 leading-relaxed max-w-2xl">
-            {locale === "cs" ? (
-              <>
-                Účet tu nemáte, a právě o to jde – jenže to také znamená, že
-                seznam žije jen v tomto prohlížeči a nikde jinde. Vymazáním dat webu
-                nebo přechodem na nový telefon o něj přijdete. Pomůže záložní
-                soubor, který obnovíte kdekoli.
-              </>
-            ) : (
-              <>
-                There is no account here, which is the point – but it also means this
-                list lives in this browser and nowhere else. Clearing site data or
-                moving to a new phone would take it. A backup file is the fix, and it
-                restores anywhere.
-              </>
-            )}
-          </p>
+      <div className="flex items-start gap-4 sm:gap-5">
+        <span className="hidden size-11 shrink-0 place-items-center rounded-xl bg-warning-soft text-warning ring-1 ring-inset ring-warning/20 sm:grid">
+          <Download className="size-5" aria-hidden="true" />
+        </span>
 
-          <div className="flex flex-wrap items-center gap-3">
+        <div className="min-w-0 flex-1 space-y-4">
+          <div className="space-y-2">
+            <h2
+              id="keep-data-heading"
+              className="flex items-center gap-2.5 text-lg font-semibold leading-snug text-fg"
+            >
+              <Download className="size-5 shrink-0 text-warning sm:hidden" aria-hidden="true" />
+              {locale === "cs"
+                ? `${formatCount(watchlist.length, locale, {
+                    en: ["title", "titles"],
+                    cs: ["titul", "tituly", "titulů"],
+                  })} a jen jedna kopie`
+                : `${watchlist.length} titles, and only one copy`}
+            </h2>
+            <p className="max-w-2xl text-[0.9375rem] leading-relaxed text-fg-muted">
+              {locale === "cs" ? (
+                <>
+                  Účet tu nemáte, a právě o to jde – jenže to také znamená, že
+                  seznam žije jen v tomto prohlížeči a nikde jinde. Vymazáním dat webu
+                  nebo přechodem na nový telefon o něj přijdete. Pomůže záložní
+                  soubor, který obnovíte kdekoli.
+                </>
+              ) : (
+                <>
+                  There is no account here, which is the point – but it also means this
+                  list lives in this browser and nowhere else. Clearing site data or
+                  moving to a new phone would take it. A backup file is the fix, and it
+                  restores anywhere.
+                </>
+              )}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             <Link
               href="/profile"
               prefetch={false}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-sm font-semibold text-amber-100 transition-colors"
+              className="btn btn-sm h-10 bg-warning px-4 text-canvas hover:brightness-110"
             >
-              <Download className="w-4 h-4" aria-hidden="true" />
+              <Download className="size-4" aria-hidden="true" />
               {t("Back it up", "Zálohovat")}
             </Link>
 
             {!isInstalled && (
-              <span className="inline-flex items-center gap-2 text-sm text-gray-400">
+              <span className="inline-flex items-start gap-2 text-sm leading-snug text-fg-subtle">
                 {isIOS ? (
                   <>
-                    <Share className="w-4 h-4" aria-hidden="true" />
+                    <Share className="mt-px size-4 shrink-0" aria-hidden="true" />
                     {t(
                       "Or add to your home screen from the share menu",
                       "Nebo si aplikaci přidejte na plochu přes nabídku Sdílet",
@@ -118,7 +124,7 @@ export function KeepYourDataNudge() {
                   </>
                 ) : (
                   <>
-                    <Smartphone className="w-4 h-4" aria-hidden="true" />
+                    <Smartphone className="mt-px size-4 shrink-0" aria-hidden="true" />
                     {t(
                       "Or install the app from your browser menu – storage survives longer that way",
                       "Nebo si aplikaci nainstalujte z nabídky prohlížeče – data tak vydrží déle",
@@ -131,11 +137,12 @@ export function KeepYourDataNudge() {
         </div>
 
         <button
+          type="button"
           onClick={dismiss}
           aria-label={t("Dismiss", "Zavřít")}
-          className="p-1.5 rounded-lg text-gray-500 hover:text-white hover:bg-white/10 transition-colors shrink-0"
+          className="btn btn-ghost btn-icon -mr-1.5 -mt-1.5 h-10 shrink-0"
         >
-          <X className="w-4 h-4" aria-hidden="true" />
+          <X className="size-[18px]" aria-hidden="true" />
         </button>
       </div>
     </section>

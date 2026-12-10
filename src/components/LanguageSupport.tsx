@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { Info, Languages } from "lucide-react";
 import type {
   TranslationsResponse,
   TVTranslationsResponse,
@@ -81,32 +82,33 @@ export function LanguageSupport({ translations }: LanguageSupportProps) {
   };
 
   return (
-    <div className="bg-gray-800 rounded-lg p-6 shadow">
-      <h3 className="text-xl font-bold mb-4 text-white flex items-center gap-2">
-        🗣️ {t("Translated Title Information", "Překlady názvu a popisu")}
+    <div className="panel p-5 sm:p-6">
+      <h3 className="mb-4 flex items-center gap-2.5 text-lg font-semibold text-fg">
+        <Languages className="size-5 text-accent" aria-hidden="true" />
+        {t("Translated Title Information", "Překlady názvu a popisu")}
       </h3>
 
       <div className="space-y-4">
         <div>
-          <h4 className="font-semibold text-gray-300 mb-2">
+          <h4 className="mb-3 text-sm font-medium text-fg-muted">
             {t(
               "Title and description translations:",
               "Název a popis jsou přeložené do těchto jazyků:",
             )}
           </h4>
           {allLanguages.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-48 overflow-y-auto">
+            <div className="flex max-h-48 flex-wrap gap-1.5 overflow-y-auto pr-1">
               {allLanguages.map((lang) => (
                 <div
                   key={lang.code}
-                  className="text-sm p-2 rounded text-gray-300 bg-gray-700"
+                  className="pill"
                 >
                   {getLanguageDisplay(lang.code, lang.name)}
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-gray-400 text-sm">
+            <p className="text-sm text-fg-subtle">
               {t(
                 "No title translations available",
                 "Překlady názvu nejsou k dispozici",
@@ -116,8 +118,9 @@ export function LanguageSupport({ translations }: LanguageSupportProps) {
         </div>
 
         {/* Information Note */}
-        <div className="mt-4 p-3 bg-blue-900/30 border border-blue-600 rounded-lg">
-          <p className="text-sm text-blue-200">
+        <div className="flex gap-2.5 rounded-xl bg-info-soft px-3.5 py-3">
+          <Info className="mt-0.5 size-4 shrink-0 text-info" aria-hidden="true" />
+          <p className="text-sm leading-relaxed text-fg-muted">
             {t(
               "These languages describe translated titles and descriptions on TMDb. Check your streaming service for audio and subtitle options.",
               "Jde o překlady názvu a popisu na TMDb, ne o dabing či titulky. Jazyky zvuku a titulků zjistíte u své streamovací služby.",

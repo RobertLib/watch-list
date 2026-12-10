@@ -36,7 +36,7 @@ export function NextPuzzleCountdown() {
         // A live region would announce every tick, which is noise – so the
         // ticking clock is for the eye only.
         aria-hidden="true"
-        className="font-mono tabular-nums text-gray-400"
+        className="block text-3xl font-semibold leading-none tracking-tight text-fg tabular sm:text-4xl"
       >
         {formatRemaining(remaining)}
       </time>

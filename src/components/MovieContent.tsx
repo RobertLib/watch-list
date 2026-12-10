@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import Image from "next/image";
 import Link from "@/i18n/Link";
 import { useSearchParams } from "next/navigation";
+import { StarIcon } from "@/components/icons";
 import { tmdbApi } from "@/lib/tmdb";
 import { GenreTags } from "@/components/GenreTags";
 import { MovieCast } from "@/components/movie/MovieCast";
@@ -39,7 +40,7 @@ import { useSettings } from "@/hooks/useSettings";
 import { useLocalDay } from "@/hooks/useLocalDay";
 import { findYouTubeTrailer } from "@/hooks/useVideoOverlay";
 import { getMovieWikipediaContent } from "@/lib/wikipedia";
-import { extractIdFromSlug, createSlug } from "@/lib/utils";
+import { cn, extractIdFromSlug, createSlug } from "@/lib/utils";
 import {
   MOVIE_APPENDED_SECTIONS,
   likeResults,
@@ -75,6 +76,49 @@ function formatRuntime(minutes: number | null, locale: Locale): string {
   const mins = minutes % 60;
   return hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
 }
+
+/**
+ * The title's display size, stepped down for long names so a title like
+ * "Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb" still
+ * sits beside its poster on a phone rather than running a dozen lines.
+ */
+function titleSize(title: string): string {
+  if (title.length > 48) return "text-[1.75rem] sm:text-4xl lg:text-5xl";
+  if (title.length > 24) return "text-[2.125rem] sm:text-5xl lg:text-6xl";
+  return "text-[2.5rem] sm:text-6xl lg:text-7xl";
+}
+
+/**
+ * The meta line's facts, a dot before each. The row is pulled left by one
+ * dot's width inside a clipping wrapper, so the dot that starts each line –
+ * the first fact's, and any after a wrap – falls outside and no line starts or
+ * ends with a stray dot, however the facts wrap on a phone.
+ */
+const META_ROW =
+  "-ml-6 flex flex-wrap items-center gap-y-2 text-[0.9375rem] text-fg-muted " +
+  "*:relative *:pl-6 *:before:absolute *:before:top-1/2 *:before:left-2.5 *:before:size-1 " +
+  "*:before:-translate-y-1/2 *:before:rounded-full *:before:bg-fg-subtle *:before:content-['']";
+
+/**
+ * The age rating at a glance, beside the year and runtime.
+ *
+ * Drawn from an attribute rather than written as text, and hidden from
+ * assistive technology: the facts panel names the same rating together with
+ * the country it applies to, and that is the copy the page's text keeps –
+ * this is only its echo in the header.
+ */
+function CertificationBadge({ rating }: { rating: string }) {
+  return (
+    <span
+      className="tag h-6 px-2 text-xs text-fg ring-1 ring-inset ring-line-strong before:content-[attr(data-rating)]"
+      data-rating={rating}
+      aria-hidden="true"
+    />
+  );
+}
+
+const CREW_LABEL = "text-xs font-semibold uppercase tracking-[0.14em] text-fg-subtle";
+const CREW_LINK = "rounded font-medium text-fg transition-colors hover:text-accent";
 
 /**
  * A film, at either of its two addresses.
@@ -253,7 +297,7 @@ function MovieDetail({
   breadcrumbItems.push({ name: details.title, url: pageUrl });
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white">
+    <div>
       <StructuredData
         type="Movie"
         data={{
@@ -285,22 +329,32 @@ function MovieDetail({
         locale={locale}
       />
 
-      {/* Hero Section with Backdrop */}
-      <div className="relative">
+      {/* Title header: the backdrop runs up under the see-through fixed
+          header (`-mt-16`), with the poster beside the title block. Only the
+          backdrop clips its overflow – the list and share menus in the action
+          row open downwards, past the header's edge. */}
+      <div className="relative -mt-16">
         {details.backdrop_path && (
-          <div className="absolute inset-0 z-0">
+          // On a phone the picture covers the top of the header only and fades
+          // into the page; from `md` up it fills the whole header.
+          <div className="grain absolute inset-x-0 top-0 h-[34rem] overflow-hidden sm:h-[38rem] md:inset-y-0 md:h-auto">
             <Image
               src={tmdbApi.getImageUrl(details.backdrop_path, "w1280")}
               alt={details.title}
               fill
-              className="object-cover object-top"
+              className="animate-hero-zoom object-cover object-[center_20%]"
               loading="eager"
               fetchPriority="high"
             />
-            <div className="absolute inset-0 bg-black/60" />
+            {/* Left fade for the text, bottom fade into the page, a top wash
+                for the header that floats over it. */}
+            <div className="absolute inset-0 hidden bg-linear-to-r from-canvas via-canvas/70 to-canvas/0 md:block lg:w-3/4" />
+            <div className="absolute inset-x-0 bottom-0 h-[85%] bg-linear-to-t from-canvas via-canvas/80 to-canvas/0 md:h-2/3" />
+            <div className="absolute inset-x-0 top-0 h-56 bg-linear-to-b from-canvas/90 via-canvas/50 to-canvas/0" />
           </div>
         )}
-        <div className="relative z-10 container mx-auto px-4 py-8">
+
+        <div className="page-container relative pb-12 pt-24 sm:pb-16 sm:pt-28">
           {/* Breadcrumbs */}
           <MediaBreadcrumbs
             mediaType="movie"
@@ -309,7 +363,7 @@ function MovieDetail({
           />
           {refreshError != null && (
             <SnapshotRefreshNotice
-              className="mt-4 max-w-6xl xl:max-w-7xl"
+              className="mt-5 max-w-3xl"
               message={t(
                 "Showing a saved copy of this film – the latest details could not be loaded.",
                 "Zobrazujeme uloženou kopii filmu – aktuální údaje se nepodařilo načíst.",
@@ -318,63 +372,89 @@ function MovieDetail({
               isRetrying={isRetrying}
             />
           )}
-          <div className="grid md:grid-cols-3 gap-8 max-w-6xl xl:max-w-7xl mt-6">
+
+          {/* Poster beside the title on every screen; on a phone the rest of
+              the block runs full width underneath them, from `md` up it stays
+              in the title's column, at the foot of the poster. */}
+          <div
+            className={cn(
+              "mt-8 grid items-end gap-x-5 gap-y-7 sm:mt-10 sm:gap-x-7 md:gap-x-10 md:gap-y-6 lg:gap-x-14",
+              details.poster_path &&
+                "grid-cols-[6.5rem_minmax(0,1fr)] sm:grid-cols-[9rem_minmax(0,1fr)] md:grid-cols-[14rem_minmax(0,1fr)] md:grid-rows-[1fr_auto] lg:grid-cols-[17rem_minmax(0,1fr)]",
+            )}
+          >
             {/* Poster */}
             {details.poster_path && (
-              <div className="md:col-span-1">
-                <div className="relative aspect-2/3 w-full max-w-sm mx-auto">
+              <div className="animate-fade-up md:row-span-2 md:self-start">
+                <div className="relative aspect-2/3 w-full overflow-hidden rounded-xl bg-surface-2 shadow-[0_30px_60px_-24px_rgb(0_0_0/0.9)] ring-1 ring-white/10 sm:rounded-2xl">
                   <Image
                     src={tmdbApi.getImageUrl(details.poster_path, "w500")}
                     alt={details.title}
                     fill
-                    className="object-cover rounded-lg shadow-2xl"
+                    className="object-cover"
                     loading="eager"
                   />
                 </div>
               </div>
             )}
 
-            {/* Movie Info */}
-            <div
-              className={`${details.poster_path ? "md:col-span-2" : "md:col-span-3"} text-white`}
-            >
-              <h1 className="text-4xl md:text-5xl font-bold mb-2">
+            {/* Title and tagline */}
+            <div className="min-w-0 animate-fade-up">
+              <h1
+                className={cn(
+                  "heading-display text-fg drop-shadow-[0_2px_24px_rgb(0_0_0/0.5)]",
+                  titleSize(details.title),
+                )}
+              >
                 {details.title}
               </h1>
               {details.tagline && (
-                <p className="text-xl text-gray-300 italic mb-4">
+                <p className="mt-3 font-display text-xl italic leading-snug text-fg-muted sm:mt-4 sm:text-2xl">
                   {details.tagline}
                 </p>
               )}
+            </div>
 
-              <div className="flex flex-wrap items-center gap-4 mb-6">
-                <span className="text-lg">
-                  {releaseYear(details.release_date) ?? t("N/A", "neuvedeno")}
-                </span>
-                <span>•</span>
-                <span>{formatRuntime(details.runtime, locale)}</span>
-                <span>•</span>
-                <div className="flex items-center gap-2">
-                  <span className="text-yellow-400">★</span>
-                  <span>
-                    {details.vote_average != null &&
-                      formatRating(details.vote_average, locale)}
+            {/* Movie Info */}
+            <div
+              className={cn(
+                "min-w-0 animate-fade-up self-start",
+                details.poster_path && "col-span-2 md:col-span-1 md:col-start-2",
+              )}
+            >
+              <div className="overflow-hidden">
+                <div className={META_ROW}>
+                  <span className="tabular">
+                    {releaseYear(details.release_date) ?? t("N/A", "neuvedeno")}
                   </span>
-                  <span className="text-gray-300">
-                    ({formatNumber(details.vote_count, locale)}{" "}
-                    {t("ratings", "hodnocení")})
-                  </span>
+                  <span className="tabular">{formatRuntime(details.runtime, locale)}</span>
+                  {certification && (
+                    <span>
+                      <CertificationBadge rating={certification.rating} />
+                    </span>
+                  )}
+                  <div className="flex items-center gap-1.5">
+                    <StarIcon className="size-4 fill-accent text-accent" aria-hidden="true" />
+                    <span className="tabular font-semibold text-fg">
+                      {details.vote_average != null &&
+                        formatRating(details.vote_average, locale)}
+                    </span>
+                    <span className="tabular text-fg-subtle">
+                      ({formatNumber(details.vote_count, locale)}{" "}
+                      {t("ratings", "hodnocení")})
+                    </span>
+                  </div>
                 </div>
               </div>
 
-              <GenreTags genres={details.genres} />
+              <GenreTags genres={details.genres} variant="detail" className="mt-5" />
 
               {details.overview && (
-                <div className="mt-6">
-                  <h2 className="text-xl font-semibold mb-3">
+                <div className="mt-6 max-w-3xl">
+                  <h2 className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-fg-subtle">
                     {t("Overview", "Obsah")}
                   </h2>
-                  <p className="text-gray-200 leading-relaxed">
+                  <p className="text-base leading-relaxed text-fg-muted sm:text-[1.0625rem]">
                     {details.overview}
                   </p>
                 </div>
@@ -383,46 +463,49 @@ function MovieDetail({
               {/* Key Crew – Links like the cast's. A plain <a> here was a full
                   document load in the static export: the app booted again
                   and the in-memory TMDB cache went with it. */}
-              <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
-                {director && (
-                  <div>
-                    <h3 className="font-semibold">
-                      {crewJobLabel("Director", locale)}
-                    </h3>
-                    <Link
-                      href={personHref(createSlug(director.name, director.id))}
-                      prefetch={false}
-                      className="text-gray-300 hover:text-white transition-colors"
-                    >
-                      {director.name}
-                    </Link>
-                  </div>
-                )}
-                {writers.length > 0 && (
-                  <div>
-                    <h3 className="font-semibold">{t("Writers", "Scénář")}</h3>
-                    <p className="text-gray-300">
-                      {writers.map(
-                        (w: { id: number; name: string }, i: number) => (
-                          <span key={w.id}>
-                            {i > 0 && ", "}
-                            <Link
-                              href={personHref(createSlug(w.name, w.id))}
-                              prefetch={false}
-                              className="hover:text-white transition-colors"
-                            >
-                              {w.name}
-                            </Link>
-                          </span>
-                        ),
-                      )}
-                    </p>
-                  </div>
-                )}
-              </div>
+              {(director || writers.length > 0) && (
+                <div className="mt-6 flex flex-wrap gap-x-10 gap-y-4">
+                  {director && (
+                    <div>
+                      <h3 className={CREW_LABEL}>
+                        {crewJobLabel("Director", locale)}
+                      </h3>
+                      <Link
+                        href={personHref(createSlug(director.name, director.id))}
+                        prefetch={false}
+                        className={cn(CREW_LINK, "mt-1 block w-fit")}
+                      >
+                        {director.name}
+                      </Link>
+                    </div>
+                  )}
+                  {writers.length > 0 && (
+                    <div className="min-w-0">
+                      <h3 className={CREW_LABEL}>{t("Writers", "Scénář")}</h3>
+                      <p className="mt-1 text-fg-subtle">
+                        {writers.map(
+                          (w: { id: number; name: string }, i: number) => (
+                            <span key={w.id}>
+                              {i > 0 && ", "}
+                              <Link
+                                href={personHref(createSlug(w.name, w.id))}
+                                prefetch={false}
+                                className={CREW_LINK}
+                              >
+                                {w.name}
+                              </Link>
+                            </span>
+                          ),
+                        )}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
 
-              {/* Action Buttons */}
-              <div className="flex flex-wrap items-center gap-3 mt-6">
+              {/* Action Buttons. `*:mt-0` keeps every control on one line
+                  whatever spacing of its own it was drawn with. */}
+              <div className="mt-8 flex flex-wrap items-center gap-3 *:mt-0">
                 <MovieTrailerButton trailer={trailer} />
                 <DetailPageWatchlistButton
                   id={details.id}
@@ -441,10 +524,6 @@ function MovieDetail({
                   mediaType="movie"
                 />
                 <AddToListButton
-                  // Every other button in this row carries its own `mt-6` on
-                  // top of the row's, so matching it is what puts this on the
-                  // same line rather than 24px above everything else.
-                  className="mt-6"
                   item={{
                     id: details.id,
                     mediaType: "movie",
@@ -459,9 +538,11 @@ function MovieDetail({
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-8">
-        <div className="grid lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2">
+      <div className="page-container flex flex-col gap-16 pt-4 sm:gap-20 sm:pt-6">
+        <div className="grid gap-16 sm:gap-20 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-10 xl:grid-cols-[minmax(0,1fr)_21rem] xl:gap-14">
+          {/* Sections stack on the column's gap; `*:my-0` keeps one section's
+              own margins from doubling it. */}
+          <div className="flex min-w-0 flex-col gap-16 sm:gap-20 *:my-0">
             <WhereToWatch
               providers={watchProviders}
               title={details.title}
@@ -482,17 +563,10 @@ function MovieDetail({
             {details.belongs_to_collection && (
               <MovieCollection collection={details.belongs_to_collection} />
             )}
-            <SimilarMovies
-              similar={similar}
-              title={details.title}
-              // Each language has its own list of "like" pages – Czech's is
-              // its own, smaller one – so the link is looked up in the page's.
-              allHref={likeHref("movie", canonicalSlug, locale)}
-            />
           </div>
 
           {/* Sidebar */}
-          <div className="space-y-8">
+          <div className="flex min-w-0 flex-col gap-5 *:my-0">
             <MediaRatingPanel
               voteAverage={details.vote_average}
               voteCount={details.vote_count}
@@ -500,7 +574,7 @@ function MovieDetail({
             />
             {/* Directly under the audience score, so "what everyone thought" and
                 "what I thought" read as one thing. */}
-            <div className="bg-gray-900/50 border border-gray-800 rounded-xl p-5">
+            <div className="panel p-5">
               <UserRating
                 item={{
                   id: details.id,
@@ -516,14 +590,24 @@ function MovieDetail({
                 }}
               />
             </div>
-            <LanguageSupport translations={translations} />
             <MovieDetails
               details={details}
               certification={certification?.rating}
               certificationRegion={certification?.region}
             />
+            <LanguageSupport translations={translations} />
           </div>
         </div>
+
+        {/* Full width below both columns: a grid of titles reads better at
+            the page's width than squeezed beside the side column. */}
+        <SimilarMovies
+          similar={similar}
+          title={details.title}
+          // Each language has its own list of "like" pages – Czech's is
+          // its own, smaller one – so the link is looked up in the page's.
+          allHref={likeHref("movie", canonicalSlug, locale)}
+        />
       </div>
     </div>
   );

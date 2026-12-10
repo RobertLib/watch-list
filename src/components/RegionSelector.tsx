@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo } from "react";
-import { ChevronDown } from "lucide-react";
 import { getSortedRegions, getPopularRegions } from "@/lib/regions-data";
 import { useLocale, useT } from "@/i18n/LocaleProvider";
 
@@ -33,6 +32,7 @@ export function RegionSelector({
 
   return (
     <div className="relative">
+      {/* The chevron is the `field` class's own. */}
       <select
         id={id}
         value={value}
@@ -41,7 +41,7 @@ export function RegionSelector({
           if (!disabled) onChange(event.target.value);
         }}
         aria-disabled={disabled || undefined}
-        className="w-full appearance-none rounded-lg border border-gray-700 bg-gray-800 py-3 pl-4 pr-10 text-white transition-colors hover:border-gray-600 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 aria-disabled:cursor-wait aria-disabled:opacity-50 [&_optgroup]:bg-gray-900 [&_option]:bg-gray-900"
+        className="field h-12 cursor-pointer pl-4 text-base aria-disabled:cursor-wait aria-disabled:opacity-50 [&_optgroup]:bg-surface [&_option]:bg-surface [&_option]:text-fg"
       >
         <optgroup label={t("Popular", "Nejčastější")}>
           {popularRegions.map((region) => (
@@ -63,10 +63,6 @@ export function RegionSelector({
           ))}
         </optgroup>
       </select>
-      <ChevronDown
-        className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
-        aria-hidden="true"
-      />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Check, Copy, Share2, X } from "lucide-react";
+import { Check, Copy, Link2, Share2, X } from "lucide-react";
 import {
   buildSharedListPath,
   MAX_SHARED_LIST_ITEMS,
@@ -160,12 +160,12 @@ export function ShareListButton({
       <button
         ref={triggerRef}
         onClick={() => setOpen((value) => !value)}
-        className="flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg font-semibold transition-colors shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+        className="btn btn-secondary btn-sm shrink-0 aria-expanded:bg-white/[0.14]"
         aria-expanded={open}
         // The panel exists only while open, so it is referenced only then.
         aria-controls={open ? panelId : undefined}
       >
-        <Share2 className="w-4 h-4" aria-hidden="true" />
+        <Share2 className="size-4" aria-hidden="true" />
         {t("Share", "Sdílet")}
       </button>
 
@@ -173,14 +173,20 @@ export function ShareListButton({
         <div
           ref={panelRef}
           id={panelId}
-          className="absolute right-0 top-full mt-2 z-50 w-80 max-w-[calc(100vw-32px)] rounded-xl bg-gray-800 border border-white/10 shadow-xl p-4 space-y-3"
+          className="popover absolute right-0 top-full z-50 mt-2 w-[22rem] max-w-[calc(100vw-32px)] origin-top-right animate-scale-in space-y-4 p-5 text-left"
         >
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <p className="font-semibold text-white text-sm">
+          <div className="flex items-start gap-3">
+            <div
+              className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"
+              aria-hidden="true"
+            >
+              <Link2 className="size-5" />
+            </div>
+            <div className="min-w-0 flex-1 pt-0.5">
+              <p className="text-[0.9375rem] font-semibold text-fg">
                 {t("Share this list", "Sdílet tento seznam")}
               </p>
-              <p className="text-xs text-gray-400 mt-0.5">
+              <p className="mt-1 text-[0.8125rem] leading-snug text-fg-subtle">
                 {t(
                   "The titles travel inside the link – no account needed on either end.",
                   "Tituly jsou přímo v odkazu – účet nepotřebuje ani jedna strana.",
@@ -192,18 +198,15 @@ export function ShareListButton({
                 triggerRef.current?.focus();
                 setOpen(false);
               }}
-              className="text-gray-400 hover:text-white shrink-0"
+              className="-mr-2 -mt-2 grid size-9 shrink-0 place-items-center rounded-full text-fg-subtle transition-colors hover:bg-white/[0.08] hover:text-fg"
               aria-label={t("Close", "Zavřít")}
             >
-              <X className="w-4 h-4" />
+              <X className="size-4" aria-hidden="true" />
             </button>
           </div>
 
           <div>
-            <label
-              htmlFor={titleId}
-              className="block text-xs font-medium text-gray-300 mb-1"
-            >
+            <label htmlFor={titleId} className="field-label">
               {t("Name it (optional)", "Pojmenujte ho (nepovinné)")}
             </label>
             <input
@@ -216,7 +219,7 @@ export function ShareListButton({
                 setCustomTitle(value === defaultTitle ? null : value);
               }}
               placeholder={t("My sci-fi picks", "Moje sci-fi tipy")}
-              className="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-white placeholder-gray-500 focus:outline-none focus:border-blue-500"
+              className="field"
             />
           </div>
 
@@ -230,12 +233,12 @@ export function ShareListButton({
               readOnly
               value={url}
               onFocus={(event) => event.currentTarget.select()}
-              className="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-xs text-gray-300 font-mono"
+              className="field h-10 bg-canvas/60 font-mono text-xs text-fg-muted"
             />
           </div>
 
           {truncated && (
-            <p className="text-xs text-amber-300/80">
+            <p className="rounded-xl bg-warning-soft px-3 py-2 text-xs leading-snug text-warning">
               {locale === "cs" ? (
                 `Do odkazu se vejde jen prvních ${formatCount(MAX_SHARED_LIST_ITEMS, locale, {
                   en: ["title", "titles"],
@@ -250,12 +253,12 @@ export function ShareListButton({
           <div className="flex gap-2">
             <button
               onClick={copy}
-              className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-sm font-semibold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+              className="btn btn-primary btn-sm flex-1"
             >
               {copied ? (
-                <Check className="w-4 h-4" aria-hidden="true" />
+                <Check className="size-4" strokeWidth={2.5} aria-hidden="true" />
               ) : (
-                <Copy className="w-4 h-4" aria-hidden="true" />
+                <Copy className="size-4" aria-hidden="true" />
               )}
               {copied ? t("Copied", "Zkopírováno") : t("Copy link", "Kopírovat odkaz")}
             </button>
@@ -263,9 +266,9 @@ export function ShareListButton({
             {canShareNatively && (
               <button
                 onClick={shareNatively}
-                className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-sm font-semibold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                className="btn btn-secondary btn-sm"
               >
-                <Share2 className="w-4 h-4" aria-hidden="true" />
+                <Share2 className="size-4" aria-hidden="true" />
                 {t("Share…", "Sdílet…")}
               </button>
             )}

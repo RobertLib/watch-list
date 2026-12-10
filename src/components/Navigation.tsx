@@ -3,13 +3,19 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import {
   Search,
+  SearchX,
   Menu,
   X,
   User,
-  Heart,
+  Bookmark,
   CalendarDays,
   Dices,
   Sparkles,
+  House,
+  Clapperboard,
+  Tv,
+  LayoutGrid,
+  Users,
 } from "lucide-react";
 import Link from "@/i18n/Link";
 import { LanguageSwitch } from "@/i18n/LanguageSwitch";
@@ -21,6 +27,7 @@ import { cn } from "@/lib/utils";
 import { isPlainPrimaryClick } from "@/lib/plain-click";
 import { MediaCarousel } from "./MediaCarousel";
 import { LoadingSpinner } from "./LoadingSpinner";
+import { Logo } from "./Logo";
 import { WatchlistCounter } from "./WatchlistCounter";
 import { PersonGrid } from "./PersonGrid";
 import { MediaItem, Person } from "@/types/tmdb";
@@ -51,6 +58,12 @@ export function Navigation() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  // The header is see-through over the top of a page – a banner shows through
+  // it – and frosted once the page has scrolled under it.
+  const [isScrolled, setIsScrolled] = useState(false);
+  // Which chord the search pill advertises. Read after hydration: the
+  // prerendered HTML cannot know the visitor's platform.
+  const [isAppleShortcut, setIsAppleShortcut] = useState(true);
   const searchInputRef = useRef<HTMLInputElement>(null);
   // Where focus goes when Escape closes the search bar itself: the input it was
   // in is collapsed and taken out of the tab order, and focus left on a hidden
@@ -88,6 +101,18 @@ export function Navigation() {
   // Only the most recently started search is allowed to write to state.
   const searchRunId = useRef(0);
 
+  useEffect(() => {
+    const update = () => setIsScrolled(window.scrollY > 8);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- platform is only known in the browser
+    setIsAppleShortcut(isApplePlatform());
+  }, []);
+
   // Check if link is active. The links are written as English paths, and on a
   // Czech page the pathname is `/cs/…` – compared without the prefix, so the
   // same ladder marks the same link in both trees.
@@ -103,7 +128,8 @@ export function Navigation() {
       return path.startsWith("/movies") || path.startsWith("/movie");
     }
     if (href === "/tv-shows") {
-      return path.startsWith("/tv-shows") || path.startsWith("/tv");
+      // Segment-wise, so /tv-time-alternative does not light up TV Shows.
+      return /^\/(tv-shows|tv|shows-like)(\/|$)/.test(path);
     }
     if (href === "/watchlist") {
       return path === "/watchlist";
@@ -497,7 +523,7 @@ export function Navigation() {
     if (!isResultsOpen) return;
 
     const background = Array.from(document.querySelectorAll<HTMLElement>(
-      '#main-content, footer, a[href="#main-content"]',
+      '#main-content, footer, #tab-bar, a[href="#main-content"]',
     ));
     const previousInert = background.map((element) => element.getAttribute("inert"));
 
@@ -523,38 +549,46 @@ export function Navigation() {
     };
   }, [isResultsOpen]);
 
+  // The links look like `.nav-link` (header) and `.menu-link` / `.menu-tile`
+  // (menu sheet) in globals.css, which light the current page from its
+  // `aria-current` – so every link sets `aria-current` with `isActiveLink`.
+  const shortcutLabel = isAppleShortcut ? "⌘K" : "Ctrl K";
+
   return (
     <>
       {/* Navigation */}
       <nav
-        className="fixed top-0 left-0 right-0 z-50 bg-black/95 backdrop-blur-sm border-b border-gray-800"
+        className={cn(
+          "fixed top-0 left-0 right-0 z-50 transition-[background-color,border-color,box-shadow] duration-300",
+          // Solid while a sheet hangs below it: a frosted parent would make
+          // itself the backdrop of the sheet's own frosting, and the page
+          // underneath would show through unblurred.
+          isSearchOpen || isMobileMenuOpen
+            ? "border-b border-line bg-canvas"
+            : isScrolled
+              ? "glass border-x-0 border-t-0 shadow-[0_10px_30px_-20px_rgb(0_0_0/0.8)]"
+              : "border-b border-transparent bg-linear-to-b from-canvas/85 to-canvas/0 bg-no-repeat",
+        )}
         aria-label={t("Main navigation", "Hlavní navigace")}
       >
-        <div className="container mx-auto px-6 lg:px-8">
-          <div className="flex items-center justify-between gap-4 h-16">
+        <div className="page-container">
+          <div className="flex h-16 items-center justify-between gap-3">
             {/* Logo */}
             <div className="flex items-center">
               <Link
                 href="/"
                 prefetch={false}
                 onClick={handleLinkClick}
-                className="flex items-center gap-2 text-2xl font-bold text-white hover:text-gray-300 transition-colors group"
+                className="group -m-1 flex items-center rounded-xl p-1 transition-opacity hover:opacity-90"
                 aria-label={t("WatchList home page", "Úvodní stránka WatchListu")}
               >
-                <div className="relative">
-                  <div className="w-8 h-8 bg-linear-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center shadow-lg group-hover:shadow-blue-500/25 transition-all duration-300">
-                    <Heart className="w-4 h-4 text-white" fill="currentColor" />
-                  </div>
-                </div>
-                <span className="bg-linear-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent font-extrabold tracking-tight">
-                  WatchList
-                </span>
+                <Logo markClassName="transition-transform duration-500 ease-[var(--ease-spring)] group-hover:-rotate-6 group-hover:scale-105" />
               </Link>
             </div>
 
             {/* Use the full menu below xl so none of its links disappear. */}
             <div
-              className="hidden xl:flex items-center gap-8"
+              className="hidden xl:flex items-center gap-0.5"
               role="navigation"
               aria-label={t("Main menu", "Hlavní nabídka")}
             >
@@ -562,12 +596,7 @@ export function Navigation() {
                 href="/"
                 prefetch={false}
                 onClick={handleLinkClick}
-                className={cn(
-                  "transition-colors whitespace-nowrap",
-                  isActiveLink("/")
-                    ? "text-white border-b-2 border-blue-500 pb-1"
-                    : "text-gray-300 hover:text-white",
-                )}
+                className="nav-link"
                 aria-current={isActiveLink("/") ? "page" : undefined}
               >
                 {t("Home", "Domů")}
@@ -576,12 +605,7 @@ export function Navigation() {
                 href="/movies"
                 prefetch={false}
                 onClick={handleLinkClick}
-                className={cn(
-                  "transition-colors whitespace-nowrap",
-                  isActiveLink("/movies")
-                    ? "text-white border-b-2 border-blue-500 pb-1"
-                    : "text-gray-300 hover:text-white",
-                )}
+                className="nav-link"
                 aria-current={isActiveLink("/movies") ? "page" : undefined}
               >
                 {t("Movies", "Filmy")}
@@ -590,12 +614,7 @@ export function Navigation() {
                 href="/tv-shows"
                 prefetch={false}
                 onClick={handleLinkClick}
-                className={cn(
-                  "transition-colors whitespace-nowrap",
-                  isActiveLink("/tv-shows")
-                    ? "text-white border-b-2 border-blue-500 pb-1"
-                    : "text-gray-300 hover:text-white",
-                )}
+                className="nav-link"
                 aria-current={isActiveLink("/tv-shows") ? "page" : undefined}
               >
                 {t("TV Shows", "Seriály")}
@@ -604,12 +623,7 @@ export function Navigation() {
                 href="/genres"
                 prefetch={false}
                 onClick={handleLinkClick}
-                className={cn(
-                  "transition-colors whitespace-nowrap",
-                  isActiveLink("/genres")
-                    ? "text-white border-b-2 border-blue-500 pb-1"
-                    : "text-gray-300 hover:text-white",
-                )}
+                className="nav-link"
                 aria-current={isActiveLink("/genres") ? "page" : undefined}
               >
                 {t("Genres", "Žánry")}
@@ -618,76 +632,65 @@ export function Navigation() {
                 href="/people"
                 prefetch={false}
                 onClick={handleLinkClick}
-                className={cn(
-                  "transition-colors whitespace-nowrap",
-                  isActiveLink("/people")
-                    ? "text-white border-b-2 border-blue-500 pb-1"
-                    : "text-gray-300 hover:text-white",
-                )}
+                className="nav-link"
                 aria-current={isActiveLink("/people") ? "page" : undefined}
               >
                 {t("People", "Osobnosti")}
               </Link>
+
+              <span className="mx-2 h-5 w-px bg-line-strong" aria-hidden="true" />
+
               <Link
                 href="/tonight"
                 prefetch={false}
                 onClick={handleLinkClick}
-                className={cn(
-                  "transition-colors flex items-center gap-1 whitespace-nowrap",
-                  isActiveLink("/tonight")
-                    ? "text-white border-b-2 border-blue-500 pb-1"
-                    : "text-gray-300 hover:text-white",
-                )}
+                className="nav-link"
                 aria-current={isActiveLink("/tonight") ? "page" : undefined}
                 aria-label={t("What to watch tonight", "Co dnes večer sledovat")}
               >
-                <Dices className="w-4 h-4" aria-hidden="true" />
+                <Dices className="size-4 text-accent" aria-hidden="true" />
                 {t("Tonight", "Dnes večer")}
               </Link>
               <Link
                 href="/calendar"
                 prefetch={false}
                 onClick={handleLinkClick}
-                className={cn(
-                  "transition-colors flex items-center gap-1 whitespace-nowrap",
-                  isActiveLink("/calendar")
-                    ? "text-white border-b-2 border-blue-500 pb-1"
-                    : "text-gray-300 hover:text-white",
-                )}
+                className="nav-link"
                 aria-current={isActiveLink("/calendar") ? "page" : undefined}
                 aria-label={t("Release calendar", "Kalendář premiér")}
               >
-                <CalendarDays className="w-4 h-4" aria-hidden="true" />
+                <CalendarDays className="size-4" aria-hidden="true" />
                 {t("Calendar", "Kalendář")}
               </Link>
               <Link
                 href="/watchlist"
                 prefetch={false}
                 onClick={handleLinkClick}
-                className={cn(
-                  "transition-colors flex items-center gap-1 relative whitespace-nowrap",
-                  isActiveLink("/watchlist")
-                    ? "text-white border-b-2 border-blue-500 pb-1"
-                    : "text-gray-300 hover:text-white",
-                )}
+                className="nav-link"
                 aria-current={isActiveLink("/watchlist") ? "page" : undefined}
                 // Named by its content, not an `aria-label`: a label replaced
                 // the counter too, so a screen reader never heard how many
                 // titles were saved. The counter adds its own spoken form.
               >
-                <Heart className="w-4 h-4" aria-hidden="true" />
+                <Bookmark className="size-4" aria-hidden="true" />
                 {t("Watchlist", "Můj seznam")}
-                <WatchlistCounter className="absolute -top-2 -right-4" />
+                <WatchlistCounter />
               </Link>
             </div>
 
             {/* Search and Profile */}
-            <div className="flex items-center space-x-4">
-              {/* Search Button */}
+            <div className="flex items-center gap-1.5">
+              {/* Search Button: a field-shaped pill where there is room, so
+                  the shortcut is in plain sight; an icon on a phone. */}
               <button
                 ref={searchToggleRef}
                 onClick={handleSearchIconClick}
-                className="p-2 text-gray-300 hover:text-white transition-colors"
+                className={cn(
+                  "group flex h-10 items-center gap-2.5 rounded-full transition-colors",
+                  "w-10 justify-center text-fg-muted hover:bg-white/[0.07] hover:text-fg",
+                  "md:w-auto md:justify-start md:bg-white/[0.06] md:pl-3.5 md:pr-1.5 md:ring-1 md:ring-line md:ring-inset md:hover:bg-white/[0.1]",
+                  isSearchOpen && "bg-white/10 text-fg md:bg-white/[0.12]",
+                )}
                 aria-label={
                   isSearchOpen
                     ? t("Close search", "Zavřít hledání")
@@ -696,31 +699,54 @@ export function Navigation() {
                 aria-expanded={isSearchOpen}
                 aria-controls="search-container"
               >
-                <Search size={20} aria-hidden="true" />
+                {isSearchOpen ? (
+                  <X className="size-[18px]" aria-hidden="true" />
+                ) : (
+                  <Search className="size-[18px]" aria-hidden="true" />
+                )}
+                <span className="hidden md:inline text-sm text-fg-subtle group-hover:text-fg-muted lg:pr-6" aria-hidden="true">
+                  {t("Search", "Hledat")}
+                </span>
+                <span className="hidden md:inline-flex kbd" aria-hidden="true">
+                  {shortcutLabel}
+                </span>
               </button>
+
+              {/* The same page in the other language. Only where the full menu
+                  is shown; below xl it sits at the foot of the mobile menu. */}
+              <div className="hidden xl:flex">
+                <LanguageSwitch
+                  compact
+                  className="h-10 rounded-full px-3 hover:bg-white/[0.07]"
+                />
+              </div>
 
               {/* Profile */}
               <Link
                 href="/profile"
                 prefetch={false}
                 onClick={handleLinkClick}
-                className="p-2 text-gray-300 hover:text-white transition-colors"
+                className={cn(
+                  "grid size-10 place-items-center rounded-full transition-colors",
+                  stripLocale(pathname) === "/profile"
+                    ? "bg-accent text-accent-ink"
+                    : "bg-white/[0.06] text-fg-muted ring-1 ring-line ring-inset hover:bg-white/[0.12] hover:text-fg",
+                )}
                 aria-label={t("Go to profile page", "Přejít na profil")}
               >
-                <User size={20} aria-hidden="true" />
+                <User className="size-[18px]" aria-hidden="true" />
               </Link>
-
-              {/* The same page in the other language. Only where the full menu
-                  is shown; below xl it sits at the foot of the mobile menu. */}
-              <div className="hidden xl:flex">
-                <LanguageSwitch compact />
-              </div>
 
               {/* Mobile Menu Button */}
               <button
                 ref={mobileMenuToggleRef}
                 onClick={handleMobileMenuToggle}
-                className="xl:hidden p-2 text-gray-300 hover:text-white transition-colors"
+                className={cn(
+                  "xl:hidden grid size-10 place-items-center rounded-full transition-colors",
+                  isMobileMenuOpen
+                    ? "bg-white/10 text-fg"
+                    : "text-fg-muted hover:bg-white/[0.07] hover:text-fg",
+                )}
                 aria-label={
                   isMobileMenuOpen
                     ? t("Close menu", "Zavřít nabídku")
@@ -730,35 +756,36 @@ export function Navigation() {
                 aria-controls="mobile-menu"
               >
                 {isMobileMenuOpen ? (
-                  <X size={20} aria-hidden="true" />
+                  <X className="size-5" aria-hidden="true" />
                 ) : (
-                  <Menu size={20} aria-hidden="true" />
+                  <Menu className="size-5" aria-hidden="true" />
                 )}
               </button>
             </div>
           </div>
+        </div>
 
-          {/* Search bar.
+        {/* Search bar.
 
-              Floats below the bar rather than growing it. In the flow it made the
-              fixed header 131px tall while the content wrapper still reserved 64,
-              so opening search hid the top of whatever page was underneath – easy
-              to hit now that "/" opens it from anywhere. As an overlay the header
-              keeps its height and nothing below shifts. */}
-          <div
-            id="search-container"
-            className={cn(
-              "absolute left-0 right-0 top-16 z-10 px-6 lg:px-8",
-              "bg-black/95 backdrop-blur-sm transition-all duration-300 ease-in-out",
-              isSearchOpen
-                ? "max-h-24 pb-4 border-b border-gray-800"
-                : "max-h-0 overflow-hidden",
-            )}
-            aria-hidden={!isSearchOpen}
-          >
+            Floats below the bar rather than growing it. In the flow it made the
+            fixed header taller while the content wrapper still reserved 64px,
+            so opening search hid the top of whatever page was underneath – easy
+            to hit now that "/" opens it from anywhere. As an overlay the header
+            keeps its height and nothing below shifts. */}
+        <div
+          id="search-container"
+          className={cn(
+            "absolute inset-x-0 top-16 z-10 transition-all duration-300 ease-[var(--ease-out-expo)]",
+            isSearchOpen
+              ? "max-h-28 opacity-100"
+              : "max-h-0 overflow-hidden opacity-0",
+          )}
+          aria-hidden={!isSearchOpen}
+        >
+          <div className="glass border-x-0 border-t-0 pb-4 pt-3">
             <form
               onSubmit={handleSearchSubmit}
-              className="relative container mx-auto"
+              className="page-container relative"
               role="search"
             >
               <label htmlFor="search-input" className="sr-only">
@@ -767,205 +794,204 @@ export function Navigation() {
                   "Hledat filmy, seriály a osobnosti",
                 )}
               </label>
-              <input
-                id="search-input"
-                ref={searchInputRef}
-                type="text"
-                placeholder={t(
-                  "Search movies, TV shows, people…  (press / anywhere)",
-                  "Hledejte filmy, seriály, osobnosti…  (stiskněte / kdekoli)",
-                )}
-                value={searchQuery}
-                onChange={(e) => updateSearchQuery(e.target.value)}
-                className="w-full px-4 py-3 pl-12 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 transition-colors"
-                // The combobox pattern: the box owns the popup below it. The
-                // popup used to be a *modal* dialog, which told assistive
-                // technology that everything outside it – including this very
-                // input, the one being typed into – was off limits.
-                role="combobox"
-                aria-haspopup="dialog"
-                aria-expanded={isResultsOpen}
-                aria-controls="search-results"
-                aria-describedby={
-                  searchResults.length > 0 ? "search-results-info" : undefined
-                }
-                tabIndex={isSearchOpen ? 0 : -1}
-              />
-              <Search
-                className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none"
-                size={20}
-                aria-hidden="true"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={clearQuery}
-                  className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-white focus:outline-none focus:text-white"
-                  aria-label={t("Clear search", "Vymazat hledání")}
+              <div className="relative mx-auto max-w-3xl">
+                <input
+                  id="search-input"
+                  ref={searchInputRef}
+                  type="text"
+                  placeholder={t(
+                    "Search movies, TV shows, people…  (press / anywhere)",
+                    "Hledejte filmy, seriály, osobnosti…  (stiskněte / kdekoli)",
+                  )}
+                  value={searchQuery}
+                  onChange={(e) => updateSearchQuery(e.target.value)}
+                  className="field h-14 rounded-2xl bg-surface pl-13 pr-12 text-lg shadow-[var(--shadow-card)]"
+                  // The combobox pattern: the box owns the popup below it. The
+                  // popup used to be a *modal* dialog, which told assistive
+                  // technology that everything outside it – including this very
+                  // input, the one being typed into – was off limits.
+                  role="combobox"
+                  aria-haspopup="dialog"
+                  aria-expanded={isResultsOpen}
+                  aria-controls="search-results"
+                  aria-describedby={
+                    searchResults.length > 0 ? "search-results-info" : undefined
+                  }
                   tabIndex={isSearchOpen ? 0 : -1}
-                >
-                  <X size={20} aria-hidden="true" />
-                </button>
-              )}
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+                <Search
+                  className="pointer-events-none absolute left-4.5 top-1/2 size-5 -translate-y-1/2 text-accent"
+                  aria-hidden="true"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={clearQuery}
+                    className="absolute right-3 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-fg-subtle transition-colors hover:bg-white/10 hover:text-fg"
+                    aria-label={t("Clear search", "Vymazat hledání")}
+                    tabIndex={isSearchOpen ? 0 : -1}
+                  >
+                    <X className="size-4" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
             </form>
           </div>
+        </div>
 
-          {/* Mobile Menu */}
-          <div
-            id="mobile-menu"
-            className={cn(
-              "xl:hidden overflow-x-hidden transition-all duration-300 ease-in-out",
-              // The header is fixed, so a short viewport needs the menu itself
-              // to scroll before its last links can move onto the screen.
-              isMobileMenuOpen
-                ? "max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain pb-6"
-                : "max-h-0 overflow-y-hidden",
-            )}
-            aria-hidden={!isMobileMenuOpen}
-            // `aria-hidden` alone hides the menu from a screen reader but not
-            // from the Tab key: nine links behind a zero-height clip were still
-            // focus stops, each one landing on nothing visible.
-            inert={!isMobileMenuOpen ? true : undefined}
-          >
+        {/* Mobile Menu: a sheet under the header, grouped like the site is. */}
+        <div
+          id="mobile-menu"
+          className={cn(
+            "xl:hidden absolute inset-x-0 top-16 overflow-x-hidden transition-all duration-300 ease-[var(--ease-out-expo)]",
+            // The header is fixed, so a short viewport needs the menu itself
+            // to scroll before its last links can move onto the screen.
+            isMobileMenuOpen
+              ? "h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain opacity-100"
+              : "h-0 overflow-y-hidden opacity-0",
+          )}
+          aria-hidden={!isMobileMenuOpen}
+          // `aria-hidden` alone hides the menu from a screen reader but not
+          // from the Tab key: nine links behind a zero-height clip were still
+          // focus stops, each one landing on nothing visible.
+          inert={!isMobileMenuOpen ? true : undefined}
+        >
+          <div className="min-h-full bg-canvas">
             <nav
-              className="space-y-4 pt-4"
+              className="page-container grid gap-8 pb-10 pt-6 sm:grid-cols-2"
               role="navigation"
               aria-label={t("Mobile menu", "Mobilní nabídka")}
             >
-              <Link
-                href="/"
-                prefetch={false}
-                onClick={handleMobileLinkClick}
-                className={cn(
-                  "block transition-colors",
-                  isActiveLink("/")
-                    ? "text-white font-semibold"
-                    : "text-gray-300 hover:text-white",
-                )}
-                aria-current={isActiveLink("/") ? "page" : undefined}
-              >
-                {t("Home", "Domů")}
-              </Link>
-              <Link
-                href="/movies"
-                prefetch={false}
-                onClick={handleMobileLinkClick}
-                className={cn(
-                  "block transition-colors",
-                  isActiveLink("/movies")
-                    ? "text-white font-semibold"
-                    : "text-gray-300 hover:text-white",
-                )}
-                aria-current={isActiveLink("/movies") ? "page" : undefined}
-              >
-                {t("Movies", "Filmy")}
-              </Link>
-              <Link
-                href="/tv-shows"
-                prefetch={false}
-                onClick={handleMobileLinkClick}
-                className={cn(
-                  "block transition-colors",
-                  isActiveLink("/tv-shows")
-                    ? "text-white font-semibold"
-                    : "text-gray-300 hover:text-white",
-                )}
-                aria-current={isActiveLink("/tv-shows") ? "page" : undefined}
-              >
-                {t("TV Shows", "Seriály")}
-              </Link>
-              <Link
-                href="/genres"
-                prefetch={false}
-                onClick={handleMobileLinkClick}
-                className={cn(
-                  "block transition-colors",
-                  isActiveLink("/genres")
-                    ? "text-white font-semibold"
-                    : "text-gray-300 hover:text-white",
-                )}
-                aria-current={isActiveLink("/genres") ? "page" : undefined}
-              >
-                {t("Genres", "Žánry")}
-              </Link>
-              <Link
-                href="/people"
-                prefetch={false}
-                onClick={handleMobileLinkClick}
-                className={cn(
-                  "block transition-colors",
-                  isActiveLink("/people")
-                    ? "text-white font-semibold"
-                    : "text-gray-300 hover:text-white",
-                )}
-                aria-current={isActiveLink("/people") ? "page" : undefined}
-              >
-                {t("People", "Osobnosti")}
-              </Link>
-              <Link
-                href="/tonight"
-                prefetch={false}
-                onClick={handleMobileLinkClick}
-                className={cn(
-                  "flex items-center gap-2 transition-colors",
-                  isActiveLink("/tonight")
-                    ? "text-white font-semibold"
-                    : "text-gray-300 hover:text-white",
-                )}
-                aria-current={isActiveLink("/tonight") ? "page" : undefined}
-              >
-                <Dices className="w-4 h-4" aria-hidden="true" />
-                {t("Tonight", "Dnes večer")}
-              </Link>
-              <Link
-                href="/moods"
-                prefetch={false}
-                onClick={handleMobileLinkClick}
-                className={cn(
-                  "flex items-center gap-2 transition-colors",
-                  isActiveLink("/moods")
-                    ? "text-white font-semibold"
-                    : "text-gray-300 hover:text-white",
-                )}
-                aria-current={isActiveLink("/moods") ? "page" : undefined}
-              >
-                <Sparkles className="w-4 h-4" aria-hidden="true" />
-                {t("Moods", "Nálady")}
-              </Link>
-              <Link
-                href="/calendar"
-                prefetch={false}
-                onClick={handleMobileLinkClick}
-                className={cn(
-                  "flex items-center gap-2 transition-colors",
-                  isActiveLink("/calendar")
-                    ? "text-white font-semibold"
-                    : "text-gray-300 hover:text-white",
-                )}
-                aria-current={isActiveLink("/calendar") ? "page" : undefined}
-                aria-label={t("Release calendar", "Kalendář premiér")}
-              >
-                <CalendarDays className="w-4 h-4" aria-hidden="true" />
-                {t("Calendar", "Kalendář")}
-              </Link>
-              <Link
-                href="/watchlist"
-                prefetch={false}
-                onClick={handleMobileLinkClick}
-                className={cn(
-                  "flex items-center gap-2 transition-colors relative",
-                  isActiveLink("/watchlist")
-                    ? "text-white font-semibold"
-                    : "text-gray-300 hover:text-white",
-                )}
-                aria-current={isActiveLink("/watchlist") ? "page" : undefined}
-              >
-                <Heart className="w-4 h-4" aria-hidden="true" />
-                {t("Watchlist", "Můj seznam")}
-                <WatchlistCounter className="absolute -top-1 left-3" />
-              </Link>
-              <div className="border-t border-gray-800 pt-4">
-                <LanguageSwitch />
+              <div>
+                <p className="eyebrow mb-3 px-3 text-fg-subtle">
+                  {t("Browse", "Procházet")}
+                </p>
+                <div className="space-y-1">
+                  <Link
+                    href="/"
+                    prefetch={false}
+                    onClick={handleMobileLinkClick}
+                    className="menu-link"
+                    aria-current={isActiveLink("/") ? "page" : undefined}
+                  >
+                    <span className="menu-tile" aria-hidden="true">
+                      <House className="size-[18px]" />
+                    </span>
+                    {t("Home", "Domů")}
+                  </Link>
+                  <Link
+                    href="/movies"
+                    prefetch={false}
+                    onClick={handleMobileLinkClick}
+                    className="menu-link"
+                    aria-current={isActiveLink("/movies") ? "page" : undefined}
+                  >
+                    <span className="menu-tile" aria-hidden="true">
+                      <Clapperboard className="size-[18px]" />
+                    </span>
+                    {t("Movies", "Filmy")}
+                  </Link>
+                  <Link
+                    href="/tv-shows"
+                    prefetch={false}
+                    onClick={handleMobileLinkClick}
+                    className="menu-link"
+                    aria-current={isActiveLink("/tv-shows") ? "page" : undefined}
+                  >
+                    <span className="menu-tile" aria-hidden="true">
+                      <Tv className="size-[18px]" />
+                    </span>
+                    {t("TV Shows", "Seriály")}
+                  </Link>
+                  <Link
+                    href="/genres"
+                    prefetch={false}
+                    onClick={handleMobileLinkClick}
+                    className="menu-link"
+                    aria-current={isActiveLink("/genres") ? "page" : undefined}
+                  >
+                    <span className="menu-tile" aria-hidden="true">
+                      <LayoutGrid className="size-[18px]" />
+                    </span>
+                    {t("Genres", "Žánry")}
+                  </Link>
+                  <Link
+                    href="/people"
+                    prefetch={false}
+                    onClick={handleMobileLinkClick}
+                    className="menu-link"
+                    aria-current={isActiveLink("/people") ? "page" : undefined}
+                  >
+                    <span className="menu-tile" aria-hidden="true">
+                      <Users className="size-[18px]" />
+                    </span>
+                    {t("People", "Osobnosti")}
+                  </Link>
+                  <Link
+                    href="/moods"
+                    prefetch={false}
+                    onClick={handleMobileLinkClick}
+                    className="menu-link"
+                    aria-current={isActiveLink("/moods") ? "page" : undefined}
+                  >
+                    <span className="menu-tile" aria-hidden="true">
+                      <Sparkles className="size-[18px]" />
+                    </span>
+                    {t("Moods", "Nálady")}
+                  </Link>
+                </div>
+              </div>
+
+              <div>
+                <p className="eyebrow mb-3 px-3 text-fg-subtle">
+                  {t("For you", "Pro vás")}
+                </p>
+                <div className="space-y-1">
+                  <Link
+                    href="/tonight"
+                    prefetch={false}
+                    onClick={handleMobileLinkClick}
+                    className="menu-link"
+                    aria-current={isActiveLink("/tonight") ? "page" : undefined}
+                  >
+                    <span className="menu-tile" aria-hidden="true">
+                      <Dices className="size-[18px]" />
+                    </span>
+                    {t("Tonight", "Dnes večer")}
+                  </Link>
+                  <Link
+                    href="/calendar"
+                    prefetch={false}
+                    onClick={handleMobileLinkClick}
+                    className="menu-link"
+                    aria-current={isActiveLink("/calendar") ? "page" : undefined}
+                    aria-label={t("Release calendar", "Kalendář premiér")}
+                  >
+                    <span className="menu-tile" aria-hidden="true">
+                      <CalendarDays className="size-[18px]" />
+                    </span>
+                    {t("Calendar", "Kalendář")}
+                  </Link>
+                  <Link
+                    href="/watchlist"
+                    prefetch={false}
+                    onClick={handleMobileLinkClick}
+                    className="menu-link"
+                    aria-current={isActiveLink("/watchlist") ? "page" : undefined}
+                  >
+                    <span className="menu-tile" aria-hidden="true">
+                      <Bookmark className="size-[18px]" />
+                    </span>
+                    {t("Watchlist", "Můj seznam")}
+                    <WatchlistCounter className="ml-auto" />
+                  </Link>
+                </div>
+
+                <div className="mt-6 border-t border-line px-3 pt-5">
+                  <LanguageSwitch />
+                </div>
               </div>
             </nav>
           </div>
@@ -978,7 +1004,7 @@ export function Navigation() {
       {isResultsOpen && (
         <div
           id="search-results"
-          className="fixed inset-0 z-40 bg-black overflow-y-auto"
+          className="fixed inset-0 z-40 overflow-y-auto bg-canvas/95 backdrop-blur-xl animate-fade-in"
           role="dialog"
           aria-labelledby="search-results-title"
           onClick={(e) => {
@@ -988,40 +1014,42 @@ export function Navigation() {
             }
           }}
         >
-          {/* Search bar space when open or when there are search results */}
+          {/* Room for the header, and for the search bar when it is open. */}
           <div
             className={cn(
               "transition-all duration-300",
-              isSearchOpen ? "h-20" : "h-16",
+              isSearchOpen ? "h-36" : "h-16",
             )}
           ></div>
           <div className="min-h-screen">
-            <div className="container mx-auto px-6 lg:px-8 py-8">
-              {/* Close button */}
-              <div className="flex justify-between items-center my-6">
-                <h2
-                  id="search-results-title"
-                  className="text-2xl font-bold text-white"
-                >
-                  {isLoading
-                    ? t("Searching...", "Hledáme…")
-                    : searchResults.length > 0 || personResults.length > 0
-                      ? t("Search Results", "Výsledky hledání")
-                      : hasSearchError
-                        ? t("Search unavailable", "Hledání není dostupné")
-                        : t("No Results", "Žádné výsledky")}
-                </h2>
+            <div className="page-container pb-16 pt-4">
+              <div className="mb-8 flex items-center justify-between gap-4">
+                <div>
+                  <p className="eyebrow mb-1.5">{t("Search", "Hledání")}</p>
+                  <h2
+                    id="search-results-title"
+                    className="section-title"
+                  >
+                    {isLoading
+                      ? t("Searching...", "Hledáme…")
+                      : searchResults.length > 0 || personResults.length > 0
+                        ? t("Search Results", "Výsledky hledání")
+                        : hasSearchError
+                          ? t("Search unavailable", "Hledání není dostupné")
+                          : t("No Results", "Žádné výsledky")}
+                  </h2>
+                </div>
                 <button
                   onClick={clearSearch}
-                  className="p-2 text-gray-400 hover:text-white transition-colors focus:outline-none focus:ring-2 focus:ring-white focus:ring-opacity-50 rounded-md"
+                  className="btn btn-secondary btn-icon"
                   aria-label={t("Close search results", "Zavřít výsledky hledání")}
                 >
-                  <X size={24} aria-hidden="true" />
+                  <X className="size-5" aria-hidden="true" />
                 </button>
               </div>
 
               {hasSearchError && !isLoading && (
-                <p role="alert" className="text-gray-400 text-center mb-6">
+                <p role="alert" className="mb-6 rounded-2xl bg-danger-soft px-4 py-3 text-center text-sm text-danger">
                   {t(
                     "Some search results could not be loaded. Try again in a moment.",
                     "Některé výsledky se nepodařilo načíst. Zkuste to za chvíli znovu.",
@@ -1041,12 +1069,12 @@ export function Navigation() {
 
               {isLoading ? (
                 <div
-                  className="text-center py-12"
+                  className="py-16 text-center"
                   role="status"
                   aria-live="polite"
                 >
                   <LoadingSpinner className="mb-4" />
-                  <p className="text-gray-400 text-lg">
+                  <p className="text-fg-muted">
                     {t("Searching for results...", "Hledáme výsledky…")}
                   </p>
                 </div>
@@ -1060,8 +1088,8 @@ export function Navigation() {
                     />
                   )}
                   {personResults.length > 0 && (
-                    <div className="mt-8">
-                      <h3 className="text-lg font-semibold text-white mb-4">
+                    <div className="mt-4">
+                      <h3 className="mb-5 text-lg font-semibold text-fg">
                         {t("People", "Osobnosti")}
                       </h3>
                       <PersonGrid
@@ -1073,12 +1101,12 @@ export function Navigation() {
 
                   {/* The overlay only ever holds a screenful; everything past
                         that lives on the search page. */}
-                  <div className="mt-10 text-center">
+                  <div className="mt-12 text-center">
                     <button
                       onClick={() => goToSearchPage(searchQuery)}
-                      className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-blue-600 hover:bg-blue-700 font-semibold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+                      className="btn btn-primary btn-lg"
                     >
-                      <Search size={16} aria-hidden="true" />
+                      <Search className="size-4" aria-hidden="true" />
                       {locale === "cs"
                         ? `Zobrazit všechny výsledky pro „${searchQuery.trim()}“`
                         : `See all results for “${searchQuery.trim()}”`}
@@ -1087,11 +1115,14 @@ export function Navigation() {
                 </div>
               ) : !hasSearchError ? (
                 <div
-                  className="text-center py-12"
+                  className="py-16 text-center"
                   role="status"
                   aria-live="polite"
                 >
-                  <p className="text-gray-400 text-lg">
+                  <div className="mx-auto mb-5 grid size-14 place-items-center rounded-2xl bg-surface-2 text-fg-subtle">
+                    <SearchX className="size-6" aria-hidden="true" />
+                  </div>
+                  <p className="text-lg text-fg-muted">
                     {t(
                       "No results found. Try a different search term.",
                       "Nic jsme nenašli. Zkuste jiný hledaný výraz.",

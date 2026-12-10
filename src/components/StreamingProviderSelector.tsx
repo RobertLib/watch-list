@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
-import { Check, Tv, Loader2 } from "lucide-react";
+import { AlertTriangle, Check, RefreshCw, Tv } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getRegionCode } from "@/lib/region";
 import { useLocale, useT } from "@/i18n/LocaleProvider";
@@ -104,23 +104,38 @@ export function StreamingProviderSelector({
 
   if (isLoading || loadedRegion !== region) {
     return (
-      <div
-        className="flex items-center justify-center py-12"
-        role="status"
-        aria-live="polite"
-      >
-        <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
-        <span className="ml-3 text-gray-400">
+      <div role="status" aria-live="polite">
+        <p className="mb-4 flex h-9 items-center gap-2.5 text-sm text-fg-subtle">
+          <span
+            className="size-4 animate-spin rounded-full border-2 border-fg/15 border-t-accent"
+            aria-hidden="true"
+          />
           {t("Loading platforms...", "Načítání streamovacích služeb…")}
-        </span>
+        </p>
+        {/* The tiles' own shape, so the grid does not jump when it fills. */}
+        <div
+          className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 lg:grid-cols-4"
+          aria-hidden="true"
+        >
+          {Array.from({ length: 8 }, (_, index) => (
+            <div
+              key={index}
+              className="flex flex-col items-center gap-2.5 rounded-xl bg-white/[0.03] px-2 pb-3 pt-4 ring-1 ring-line"
+            >
+              <div className="skeleton size-12 rounded-xl" />
+              <div className="skeleton h-3 w-3/4 rounded-full" />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="py-8 text-center">
-        <p className="text-red-400">
+      <div className="flex flex-col items-start gap-3 rounded-2xl bg-danger-soft px-4 py-4 ring-1 ring-inset ring-danger/20 sm:flex-row sm:items-center sm:justify-between">
+        <p className="flex items-center gap-2.5 text-sm font-medium text-danger">
+          <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
           {t("Failed to load streaming platforms", "Streamovací služby se nepodařilo načíst")}
         </p>
         <button
@@ -129,8 +144,9 @@ export function StreamingProviderSelector({
           onClick={() => {
             if (!disabled) window.location.reload();
           }}
-          className="mt-4 rounded-md bg-gray-700 px-4 py-2 text-white transition-colors hover:bg-gray-600 aria-disabled:cursor-wait aria-disabled:opacity-50"
+          className="btn btn-secondary btn-sm shrink-0 aria-disabled:cursor-wait"
         >
+          <RefreshCw className="size-4" aria-hidden="true" />
           {t("Try Again", "Zkusit znovu")}
         </button>
       </div>
@@ -148,14 +164,21 @@ export function StreamingProviderSelector({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <p
           className={cn(
-            "text-sm",
-            selectedCount === 0 ? "text-yellow-500" : "text-gray-400",
+            "flex items-center gap-2 text-sm font-medium",
+            selectedCount === 0 ? "text-warning" : "text-fg-muted",
           )}
           aria-live="polite"
         >
+          <span
+            className={cn(
+              "size-1.5 shrink-0 rounded-full",
+              selectedCount === 0 ? "bg-warning" : "bg-accent",
+            )}
+            aria-hidden="true"
+          />
           {selectedCount === 0
             ? t(
                 "Nothing picked yet, so everything is shown",
@@ -172,7 +195,7 @@ export function StreamingProviderSelector({
               : `${selectedCount} platform${selectedCount !== 1 ? "s" : ""} picked`}
         </p>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <QuickAction
             disabled={disabled}
             onClick={() =>
@@ -203,7 +226,7 @@ export function StreamingProviderSelector({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+      <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 lg:grid-cols-4">
         {displayedProviders.map((provider) => (
           <ProviderCard
             key={provider.provider_id}
@@ -238,7 +261,7 @@ function QuickAction({
         if (!disabled) onClick();
       }}
       aria-disabled={disabled || undefined}
-      className="rounded-md bg-gray-700 px-3 py-1.5 text-sm text-white transition-colors hover:bg-gray-600 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+      className="btn btn-secondary btn-sm max-sm:h-10"
     >
       {children}
     </button>
@@ -261,23 +284,36 @@ function ProviderCard({ provider, isSelected, onToggle, disabled }: ProviderCard
       role="checkbox"
       aria-checked={isSelected}
       className={cn(
-        "relative flex cursor-pointer flex-col items-center rounded-lg border-2 p-3 transition-all aria-disabled:cursor-wait aria-disabled:opacity-50",
+        "group relative flex min-w-0 cursor-pointer flex-col items-center gap-2.5 rounded-xl px-2 pb-3 pt-4 transition-[background-color,box-shadow,transform] duration-200 active:scale-[0.97] aria-disabled:cursor-wait aria-disabled:opacity-50 aria-disabled:active:scale-100",
         isSelected
-          ? "border-red-500 bg-red-500/10"
-          : "border-gray-700 bg-gray-800 hover:border-gray-600",
+          ? "bg-accent-soft ring-2 ring-accent"
+          : "bg-white/[0.03] ring-1 ring-line hover:bg-white/[0.06] hover:ring-line-strong",
       )}
     >
       {isSelected && (
-        <div className="absolute right-1 top-1 rounded-full bg-red-500 p-0.5">
-          <Check className="h-3 w-3 text-white" aria-hidden="true" />
-        </div>
+        <span
+          className="absolute right-1.5 top-1.5 grid size-5 animate-pop place-items-center rounded-full bg-accent text-accent-ink shadow-[0_2px_8px_-2px_rgb(0_0_0/0.6)]"
+          aria-hidden="true"
+        >
+          <Check className="size-3" strokeWidth={3.5} />
+        </span>
       )}
 
-      <div className="relative mb-2 flex h-12 w-12 items-center justify-center overflow-hidden rounded-lg bg-gray-700">
+      <span
+        className={cn(
+          "relative grid size-12 place-items-center overflow-hidden rounded-xl bg-surface-3 shadow-[0_6px_16px_-8px_rgb(0_0_0/0.8)] transition-transform duration-300 ease-[var(--ease-out-expo)] group-hover:scale-105",
+          !isSelected && "saturate-[0.85]",
+        )}
+      >
         <ProviderImage provider={provider} />
-      </div>
+      </span>
 
-      <span className="line-clamp-2 text-center text-xs text-gray-300">
+      <span
+        className={cn(
+          "line-clamp-2 w-full text-center text-xs font-medium leading-snug",
+          isSelected ? "text-fg" : "text-fg-muted group-hover:text-fg",
+        )}
+      >
         {provider.provider_name}
       </span>
     </button>
@@ -289,16 +325,17 @@ function ProviderImage({ provider }: { provider: StreamingProvider }) {
 
   if (hasError || !provider.logo_path) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-gray-700">
-        <Tv className="h-6 w-6 text-gray-400" aria-hidden="true" />
-      </div>
+      <span className="grid size-full place-items-center bg-surface-3">
+        <Tv className="size-5 text-fg-subtle" aria-hidden="true" />
+      </span>
     );
   }
 
   return (
     <Image
       src={`https://image.tmdb.org/t/p/w92${provider.logo_path}`}
-      alt={provider.provider_name}
+      // The tile's visible label already names the platform.
+      alt=""
       fill
       className="object-cover"
       unoptimized

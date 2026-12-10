@@ -1169,6 +1169,17 @@ describe("which link is marked as the current page", () => {
     expect(current).toHaveLength(0);
   });
 
+  it("does not mark TV Shows for a page that only starts with the letters tv", () => {
+    pathname = "/tv-time-alternative";
+    renderNav();
+
+    const current = screen
+      .getAllByRole("link")
+      .filter((link) => link.getAttribute("aria-current") === "page");
+
+    expect(current).toHaveLength(0);
+  });
+
   /**
    * `/watchlist` is an equality rule, not a prefix one: `/watchlist/ranking` is
    * its own page and marking the parent would light two links at once.

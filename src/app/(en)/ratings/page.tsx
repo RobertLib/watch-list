@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/page-metadata";
-import { Star } from "lucide-react";
+import { StarIcon } from "@/components/icons";
 import { RatedTitles } from "@/components/RatedTitles";
 
 export const metadata: Metadata = pageMetadata({
@@ -12,19 +12,24 @@ export const metadata: Metadata = pageMetadata({
 
 export default function RatingsPage() {
   return (
-    <div className="container mx-auto px-4 py-8 max-w-3xl">
-      <div className="mb-8">
-        <div className="flex items-center gap-3 mb-2">
-          <Star className="h-8 w-8 text-yellow-400" aria-hidden="true" />
-          <h1 className="text-3xl font-bold">Everything you rated</h1>
-        </div>
-        <p className="text-gray-400">
-          Your scores, in one place – whether or not the title is still on your
-          watchlist or marked watched.
-        </p>
-      </div>
+    <div className="page-container pb-16 pt-10 sm:pb-20 sm:pt-14">
+      <div className="mx-auto max-w-4xl">
+        <header className="mb-10 animate-fade-up sm:mb-12">
+          <p className="eyebrow mb-3 flex items-center gap-2">
+            <StarIcon className="size-4 fill-accent" aria-hidden="true" />
+            Your scores
+          </p>
+          <h1 className="heading-display text-5xl text-fg sm:text-6xl">
+            Everything you rated
+          </h1>
+          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-fg-muted">
+            Your scores, in one place – whether or not the title is still on
+            your watchlist or marked watched.
+          </p>
+        </header>
 
-      <RatedTitles />
+        <RatedTitles />
+      </div>
     </div>
   );
 }

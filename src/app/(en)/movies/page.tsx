@@ -15,14 +15,14 @@ export default async function MoviesPage() {
   const snapshot = await getMovieSectionsSnapshot();
 
   return (
-    <div className="min-h-screen bg-black">
+    <div>
       <PageHero
         title="Movies"
         description="Discover the latest and greatest movies"
         mediaType="movie"
       />
 
-      <div className="container mx-auto px-6 lg:px-8 py-8">
+      <div className="page-container pb-8 pt-4 sm:pt-6">
         {/* The fixed sections are prerendered from the build's snapshot; the
             filterable grid above them renders in the browser. */}
         <MoviesContent snapshot={snapshot} />
@@ -30,16 +30,16 @@ export default async function MoviesPage() {
         {/* Editorial section – part of the prerendered shell */}
         <section
           aria-labelledby="movies-guide-heading"
-          className="border-t border-gray-800 mt-16 pt-12 space-y-10"
+          className="mt-20 grid gap-10 border-t border-line pt-16 sm:mt-24 sm:pt-20 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16"
         >
-          <div>
+          <div className="lg:sticky lg:top-24 lg:self-start">
             <h2
               id="movies-guide-heading"
-              className="text-2xl font-bold text-white mb-4"
+              className="heading-display text-4xl text-fg sm:text-5xl"
             >
               Discover Your Next Favorite Movie
             </h2>
-            <p className="text-gray-400 leading-relaxed max-w-3xl">
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-fg-muted">
               From Oscar-winning dramas to summer blockbusters, WatchList helps
               you navigate the vast world of cinema. Our movie database is
               updated daily with the latest releases, box-office hits, and
@@ -49,12 +49,12 @@ export default async function MoviesPage() {
             </p>
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-8">
-            <div>
-              <h3 className="text-lg font-semibold text-white mb-3">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="panel p-6">
+              <h3 className="mb-2 text-lg font-semibold text-fg">
                 Browse Movies by Streaming Platform
               </h3>
-              <p className="text-gray-400 leading-relaxed text-sm">
+              <p className="text-sm leading-relaxed text-fg-subtle">
                 Filter movies available on Netflix, Amazon Prime Video, Disney+,
                 HBO Max, Apple TV+, Hulu, Paramount+, and dozens of other
                 streaming services. See exactly what&apos;s included in your
@@ -62,11 +62,11 @@ export default async function MoviesPage() {
                 hopping.
               </p>
             </div>
-            <div>
-              <h3 className="text-lg font-semibold text-white mb-3">
+            <div className="panel p-6">
+              <h3 className="mb-2 text-lg font-semibold text-fg">
                 Filter by Genre, Rating &amp; Year
               </h3>
-              <p className="text-gray-400 leading-relaxed text-sm">
+              <p className="text-sm leading-relaxed text-fg-subtle">
                 Whether you want a high-octane Action thriller, a feel-good
                 Romantic Comedy, a thought-provoking Documentary, or a
                 spine-tingling Horror film, our genre filters narrow the list
@@ -74,11 +74,11 @@ export default async function MoviesPage() {
                 what fits tonight&apos;s mood.
               </p>
             </div>
-            <div>
-              <h3 className="text-lg font-semibold text-white mb-3">
+            <div className="panel p-6">
+              <h3 className="mb-2 text-lg font-semibold text-fg">
                 Now Playing, Upcoming &amp; Top Rated
               </h3>
-              <p className="text-gray-400 leading-relaxed text-sm">
+              <p className="text-sm leading-relaxed text-fg-subtle">
                 Keep up with movies currently in theaters, preview upcoming
                 releases before they arrive, or explore the all-time top-rated
                 films according to audience scores. WatchList pulls real-time
@@ -86,11 +86,11 @@ export default async function MoviesPage() {
                 and what&apos;s genuinely highly regarded.
               </p>
             </div>
-            <div>
-              <h3 className="text-lg font-semibold text-white mb-3">
+            <div className="panel p-6">
+              <h3 className="mb-2 text-lg font-semibold text-fg">
                 Save Movies to Your Personal Watchlist
               </h3>
-              <p className="text-gray-400 leading-relaxed text-sm">
+              <p className="text-sm leading-relaxed text-fg-subtle">
                 Spotted a recommendation in a review, a trailer, or from a
                 friend? Add it to your watchlist in one click. No account
                 required, your list is stored privately in your browser and is

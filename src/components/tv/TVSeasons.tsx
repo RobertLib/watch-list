@@ -5,13 +5,12 @@ import Image from "next/image";
 import {
   Check,
   ChevronDown,
-  ChevronUp,
   Circle,
   CircleCheck,
   Clock,
   Calendar,
-  Star,
 } from "lucide-react";
+import { StarIcon } from "@/components/icons";
 import { getImageUrl } from "@/lib/tmdb-image";
 import { fetchSeasonDetails } from "@/lib/api";
 import { useEpisodeProgress } from "@/contexts/EpisodeProgressContext";
@@ -89,13 +88,17 @@ function EpisodeRow({
   return (
     <div
       className={cn(
-        "flex gap-3 py-3 border-b border-gray-700/50 last:border-0",
+        // On a phone the overview drops under the picture and the title, at
+        // full width (`contents` below lets it leave its column there); from
+        // `sm` up it sits in the text column. Reading order is the same both
+        // ways – picture, title, overview, tick.
+        "grid grid-cols-[7rem_minmax(0,1fr)_auto] gap-x-3 px-3 py-4 transition-[opacity,background-color] duration-200 hover:bg-white/[0.03] sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:gap-x-4 sm:px-4",
         // Ticked rows recede: the point of the list becomes what is left to watch.
         watched && "opacity-60",
       )}
     >
       {/* Still image – 112–144px wide, so w300 covers it at 2x. */}
-      <div className="relative w-28 sm:w-36 shrink-0 rounded overflow-hidden bg-gray-700 aspect-video self-start">
+      <div className="relative col-start-1 row-start-1 aspect-video self-start overflow-hidden rounded-lg bg-surface-2 ring-1 ring-white/[0.06]">
         {episode.still_path ? (
           <Image
             src={getImageUrl(episode.still_path, "w300")}
@@ -104,8 +107,8 @@ function EpisodeRow({
             className="object-cover"
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <span className="text-gray-500 text-xs">
+          <div className="flex h-full w-full items-center justify-center">
+            <span className="text-[0.6875rem] text-fg-subtle">
               {t("No image", "Bez obrázku")}
             </span>
           </div>
@@ -113,45 +116,47 @@ function EpisodeRow({
       </div>
 
       {/* Info */}
-      <div className="flex-1 min-w-0">
-        <div className="flex items-start gap-2 flex-wrap">
-          <span className="text-gray-500 text-xs font-mono shrink-0 mt-0.5">
-            E{String(episode.episode_number).padStart(2, "0")}
-          </span>
-          <p className="font-medium text-white text-sm leading-tight flex-1">
-            {episode.name}
-          </p>
-        </div>
+      <div className="contents sm:col-start-2 sm:row-start-1 sm:block sm:min-w-0">
+        <div className="col-start-2 row-start-1 min-w-0 self-center sm:self-auto">
+          <div className="flex items-baseline gap-2">
+            <span className="tabular shrink-0 text-xs font-semibold text-fg-subtle">
+              E{String(episode.episode_number).padStart(2, "0")}
+            </span>
+            <p className="min-w-0 text-[0.9375rem] font-medium leading-snug text-fg">
+              {episode.name}
+            </p>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-3 mt-1 text-xs text-gray-400">
-          {episode.air_date && (
-            <span className="flex items-center gap-1">
-              <Calendar className="w-3 h-3" />
-              {aired
-                ? formatDate(episode.air_date, locale)
-                : t(
-                    `Airs ${formatDate(episode.air_date, locale)}`,
-                    `Premiéra ${formatDate(episode.air_date, locale)}`,
-                  )}
-            </span>
-          )}
-          {episode.runtime && (
-            <span className="flex items-center gap-1">
-              <Clock className="w-3 h-3" />
-              {episode.runtime}
-              {t("m", " min")}
-            </span>
-          )}
-          {episode.vote_average > 0 && (
-            <span className="flex items-center gap-1 text-yellow-400">
-              <Star className="w-3 h-3 fill-current" />
-              {formatRating(episode.vote_average, locale)}
-            </span>
-          )}
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-subtle">
+            {episode.air_date && (
+              <span className={cn("flex items-center gap-1", !aired && "text-info")}>
+                <Calendar className="size-3.5" aria-hidden="true" />
+                {aired
+                  ? formatDate(episode.air_date, locale)
+                  : t(
+                      `Airs ${formatDate(episode.air_date, locale)}`,
+                      `Premiéra ${formatDate(episode.air_date, locale)}`,
+                    )}
+              </span>
+            )}
+            {episode.runtime && (
+              <span className="flex items-center gap-1">
+                <Clock className="size-3.5" aria-hidden="true" />
+                {episode.runtime}
+                {t("m", " min")}
+              </span>
+            )}
+            {episode.vote_average > 0 && (
+              <span className="tabular flex items-center gap-1 font-medium text-fg-muted">
+                <StarIcon className="size-3.5 fill-accent text-accent" aria-hidden="true" />
+                {formatRating(episode.vote_average, locale)}
+              </span>
+            )}
+          </div>
         </div>
 
         {hasOverview && (
-          <p className="text-gray-400 text-xs mt-1.5 leading-relaxed">
+          <p className="col-span-3 row-start-2 mt-3 line-clamp-3 text-[0.8125rem] leading-relaxed text-fg-muted sm:mt-2 sm:max-w-2xl">
             {episode.overview}
           </p>
         )}
@@ -202,16 +207,16 @@ function EpisodeRow({
               : t("Mark as watched", "Označit jako zhlédnutou")
           }
           className={cn(
-            "shrink-0 self-center p-2 rounded-full transition-colors disabled:opacity-60 disabled:cursor-wait focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
+            "col-start-3 row-start-1 grid size-10 shrink-0 place-items-center self-center rounded-full transition-colors duration-200 disabled:cursor-wait disabled:opacity-60",
             watched
-              ? "text-green-400 hover:text-green-300"
-              : "text-gray-500 hover:text-white hover:bg-white/10",
+              ? "bg-success-soft text-success hover:bg-success/20"
+              : "text-fg-subtle ring-1 ring-inset ring-line hover:bg-white/[0.08] hover:text-fg",
           )}
         >
           {watched ? (
-            <CircleCheck className="w-6 h-6" aria-hidden="true" />
+            <CircleCheck className="size-6" aria-hidden="true" />
           ) : (
-            <Circle className="w-6 h-6" aria-hidden="true" />
+            <Circle className="size-6" aria-hidden="true" />
           )}
         </button>
       )}
@@ -282,8 +287,15 @@ function SeasonRow({
     setOpen((v) => !v);
   }
 
+  const complete = watchedCount > 0 && watchedCount === season.episode_count;
+
   return (
-    <div className="bg-gray-800 rounded-lg overflow-hidden">
+    <div
+      className={cn(
+        "panel overflow-hidden transition-colors duration-200",
+        open && "border-line-strong",
+      )}
+    >
       {/* Season header — always visible.
           The heading holds the button rather than the other way round: a
           heading inside a button is invalid, and a screen reader's heading list
@@ -292,13 +304,13 @@ function SeasonRow({
           it did when the row itself was the button – while the year, progress
           bar and overview are read as text rather than folded into the button's
           name. */}
-      <div className="relative w-full flex gap-4 p-3 hover:bg-gray-750 transition-colors text-left">
+      <div className="relative flex w-full gap-4 p-3 text-left transition-colors duration-200 hover:bg-white/[0.03] sm:p-4">
         {/* Hidden from the accessibility tree, because the heading beside it
             already says which season this is – but the image itself is named:
             a crawler reads `alt` whether or not anything announces it, and
             Bing reports an empty one as missing. */}
         <div
-          className="relative w-14 h-20 shrink-0 rounded overflow-hidden"
+          className="relative aspect-2/3 w-14 shrink-0 self-start overflow-hidden rounded-lg bg-surface-2 ring-1 ring-white/[0.06]"
           aria-hidden="true"
         >
           {season.poster_path ? (
@@ -310,34 +322,34 @@ function SeasonRow({
               className="object-cover"
             />
           ) : (
-            <div className="w-full h-full bg-gray-700 flex items-center justify-center">
-              <span className="text-gray-500 text-xs text-center px-1">
+            <div className="flex h-full w-full items-center justify-center">
+              <span className="px-1 text-center text-[0.625rem] leading-tight text-fg-subtle">
                 {t("No image", "Bez obrázku")}
               </span>
             </div>
           )}
         </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h3 className="font-semibold text-white">
+        <div className="min-w-0 flex-1 self-center">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h3 className="text-base font-semibold text-fg sm:text-lg">
               <button
                 type="button"
                 onClick={toggle}
                 aria-expanded={open}
                 aria-controls={panelId}
-                className="text-left rounded-lg focus:outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-blue-500"
+                className="rounded-lg text-left after:absolute after:inset-0 after:rounded-[1.1875rem] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-accent"
               >
                 {season.name}
               </button>
             </h3>
             {season.vote_average > 0 && (
-              <span className="text-yellow-400 text-sm flex items-center gap-0.5">
-                <Star className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+              <span className="tabular flex items-center gap-1 text-sm font-medium text-fg-muted">
+                <StarIcon className="size-3.5 fill-accent text-accent" aria-hidden="true" />
                 {formatRating(season.vote_average, locale)}
               </span>
             )}
           </div>
-          <p className="text-gray-400 text-sm mt-0.5">
+          <p className="mt-0.5 text-sm text-fg-subtle">
             {locale === "cs" ? (
               formatCount(season.episode_count, locale, EPISODES)
             ) : (
@@ -354,9 +366,9 @@ function SeasonRow({
           {/* Progress – only once there is progress to report, so an untouched
               show is not covered in empty bars. */}
           {watchedCount > 0 && (
-            <div className="mt-2 flex items-center gap-2">
+            <div className="mt-2.5 flex items-center gap-3">
               <div
-                className="h-1.5 flex-1 max-w-40 rounded-full bg-gray-700 overflow-hidden"
+                className="h-1.5 max-w-48 flex-1 overflow-hidden rounded-full bg-white/10"
                 role="progressbar"
                 aria-valuenow={watchedCount}
                 aria-valuemin={0}
@@ -367,13 +379,17 @@ function SeasonRow({
                 )}
               >
                 <div
-                  className="h-full rounded-full bg-green-500 transition-[width] duration-300"
+                  className={cn(
+                    "h-full rounded-full transition-[width] duration-500 ease-[var(--ease-out-expo)]",
+                    complete ? "bg-success" : "bg-accent",
+                  )}
                   style={{ width: `${progressPercent}%` }}
                 />
               </div>
-              <span className="text-xs text-gray-400 shrink-0">
+              <span className="tabular shrink-0 text-xs font-medium text-fg-subtle">
                 {watchedCount === season.episode_count ? (
-                  <span className="text-green-400">
+                  <span className="inline-flex items-center gap-1 text-success">
+                    <Check className="size-3.5" aria-hidden="true" />
                     {t("Completed", "Dokončeno")}
                   </span>
                 ) : (
@@ -386,40 +402,53 @@ function SeasonRow({
           )}
 
           {season.overview && (
-            <p className="text-gray-300 text-sm mt-1 line-clamp-2">
+            <p className="mt-2 line-clamp-2 max-w-3xl text-sm leading-relaxed text-fg-muted">
               {season.overview}
             </p>
           )}
         </div>
         {/* Decoration: the button's aria-expanded is what announces the state. */}
-        <div className="shrink-0 self-center text-gray-400 pl-2" aria-hidden="true">
+        <div
+          className={cn(
+            "grid size-9 shrink-0 place-items-center self-center rounded-full bg-white/[0.06] text-fg-muted ring-1 ring-inset ring-line transition-colors duration-200",
+            open && "bg-white/[0.1] text-fg",
+          )}
+          aria-hidden="true"
+        >
           {isPending ? (
-            <div className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
-          ) : open ? (
-            <ChevronUp className="w-5 h-5" />
+            <div className="size-4 animate-spin rounded-full border-2 border-fg-subtle border-t-transparent" />
           ) : (
-            <ChevronDown className="w-5 h-5" />
+            <ChevronDown
+              className={cn(
+                "size-5 transition-transform duration-300 ease-[var(--ease-out-expo)]",
+                open && "rotate-180",
+              )}
+            />
           )}
         </div>
       </div>
 
       {/* Episodes list. The container stays mounted (hidden while shut) so the
           header's aria-controls always names an element that exists. */}
-      <div id={panelId} hidden={!open} className="border-t border-gray-700 px-3">
+      <div id={panelId} hidden={!open} className="border-t border-line">
         {open && (
           <>
             {error && (
-              <p className="text-gray-400 text-sm py-4 text-center">
+              <p className="m-3 rounded-2xl bg-danger-soft px-4 py-3 text-center text-sm text-danger sm:m-4">
                 {t("Failed to load episodes.", "Epizody se nepodařilo načíst.")}
               </p>
             )}
             {!error && !details && isPending && (
-              <p className="text-gray-400 text-sm py-4 text-center">
+              <p className="flex items-center justify-center gap-2.5 py-8 text-sm text-fg-subtle">
+                <span
+                  className="size-4 animate-spin rounded-full border-2 border-fg-subtle border-t-transparent"
+                  aria-hidden="true"
+                />
                 {t("Loading episodes…", "Načítání epizod…")}
               </p>
             )}
             {details && details.episodes.length === 0 && (
-              <p className="text-gray-400 text-sm py-4 text-center">
+              <p className="py-8 text-center text-sm text-fg-subtle">
                 {t("No episodes available yet.", "Epizody zatím nejsou k dispozici.")}
               </p>
             )}
@@ -428,7 +457,7 @@ function SeasonRow({
                 surface is the open/close button's stretched click target – a
                 second control there would sit underneath it. */}
             {airedEpisodeNumbers.length > 0 && (
-              <div className="flex justify-end pt-3">
+              <div className="flex justify-end border-b border-line px-3 py-3 sm:px-4">
                 <button
                   onClick={async () => {
                     if (saving.current || !checkProfile()) return;
@@ -451,9 +480,12 @@ function SeasonRow({
                     }
                   }}
                   disabled={isSaving}
-                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-60 disabled:cursor-wait text-sm text-gray-200 hover:text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className="btn btn-secondary btn-sm h-auto min-h-9 whitespace-normal py-2 text-left leading-snug disabled:cursor-wait"
                 >
-                  <Check className="w-4 h-4" aria-hidden="true" />
+                  <Check
+                    className={cn("size-4", allAiredWatched ? "text-fg-subtle" : "text-success")}
+                    aria-hidden="true"
+                  />
                   {allAiredWatched
                     ? t("Unmark all", "Zrušit označení všech")
                     : locale === "cs"
@@ -463,16 +495,19 @@ function SeasonRow({
               </div>
             )}
 
-            {details &&
-              details.episodes.map((ep) => (
-                <EpisodeRow
-                  key={ep.id}
-                  episode={ep}
-                  show={show}
-                  today={today}
-                  checkProfile={checkProfile}
-                />
-              ))}
+            {details && details.episodes.length > 0 && (
+              <div className="divide-y divide-line">
+                {details.episodes.map((ep) => (
+                  <EpisodeRow
+                    key={ep.id}
+                    episode={ep}
+                    show={show}
+                    today={today}
+                    checkProfile={checkProfile}
+                  />
+                ))}
+              </div>
+            )}
           </>
         )}
       </div>
@@ -507,11 +542,12 @@ export function TVSeasons({
   if (sorted.length === 0) return null;
 
   return (
-    <div className="mt-8">
-      <div className="flex items-baseline justify-between gap-4 mb-4">
-        <h2 className="text-2xl font-bold text-white">{t("Seasons", "Řady")}</h2>
+    <div>
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 sm:mb-6">
+        <h2 className="section-title">{t("Seasons", "Řady")}</h2>
         {totalWatched > 0 && (
-          <p className="text-sm text-gray-400">
+          <p className="inline-flex items-center gap-1.5 text-sm text-fg-subtle">
+            <Check className="size-4 text-success" aria-hidden="true" />
             {locale === "cs" ? (
               <>Zhlédnuto: {formatCount(totalWatched, locale, EPISODES)}</>
             ) : (

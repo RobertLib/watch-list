@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { ChevronDown, ChevronUp, Star, User } from "lucide-react";
+import { ChevronDown, ChevronUp, User } from "lucide-react";
+import { StarIcon } from "@/components/icons";
 import type { Review, ReviewsResponse } from "@/types/tmdb";
 import { useLocale, useT } from "@/i18n/LocaleProvider";
 import { pluralForm } from "@/i18n/format";
@@ -125,24 +126,29 @@ function ReviewCard({ review }: { review: Review }) {
   }, [content, expanded, mightBeLong]);
 
   return (
-    <article className="bg-gray-800 rounded-lg p-5 border border-gray-700">
-      <div className="flex items-start justify-between gap-3 mb-3">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="w-8 h-8 rounded-full bg-gray-700 flex items-center justify-center shrink-0">
-            <User className="w-4 h-4 text-gray-400" />
+    <article className="panel p-5 sm:p-6">
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <div
+            className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-3 text-sm font-semibold text-fg ring-1 ring-inset ring-line"
+            aria-hidden="true"
+          >
+            {Array.from(review.author.trim())[0]?.toUpperCase() ?? (
+              <User className="size-4 text-fg-subtle" />
+            )}
           </div>
           <div className="min-w-0">
-            <p className="font-semibold text-white text-sm truncate">
+            <p className="truncate text-[0.9375rem] font-semibold text-fg">
               {review.author}
             </p>
-            <p className="text-gray-500 text-xs">
+            <p className="tabular mt-0.5 text-xs text-fg-subtle">
               {formatDate(review.created_at, locale)}
             </p>
           </div>
         </div>
         {review.author_details.rating != null && (
-          <span className="flex items-center gap-1 text-yellow-400 text-sm font-medium shrink-0">
-            <Star className="w-3.5 h-3.5 fill-current" />
+          <span className="tag tabular h-7 shrink-0 gap-1 rounded-full bg-accent-soft px-2.5 text-xs text-accent">
+            <StarIcon className="size-3.5 fill-current" aria-hidden="true" />
             {review.author_details.rating}/10
           </span>
         )}
@@ -151,25 +157,25 @@ function ReviewCard({ review }: { review: Review }) {
       {/* Full text always in HTML — only visually clamped via CSS */}
       <p
         ref={textRef}
-        className={`text-gray-300 leading-relaxed text-sm${!expanded && mightBeLong ? " line-clamp-5" : ""}`}
+        className={`whitespace-pre-line text-[0.9375rem] leading-relaxed text-fg-muted${!expanded && mightBeLong ? " line-clamp-5" : ""}`}
       >
         {content}
       </p>
 
-      <div className="mt-3 flex items-center gap-4">
+      <div className="mt-4 flex items-center gap-4">
         {(isClamped || expanded) && (
           <button
             onClick={() => setExpanded((v) => !v)}
-            className="text-blue-400 text-sm hover:underline flex items-center gap-1"
+            className="-mx-2 inline-flex h-9 items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-accent transition-colors hover:bg-accent-soft"
           >
             {expanded ? (
               <>
-                <ChevronUp className="w-3.5 h-3.5" />{" "}
+                <ChevronUp className="size-4" aria-hidden="true" />{" "}
                 {t("Show less", "Zobrazit méně")}
               </>
             ) : (
               <>
-                <ChevronDown className="w-3.5 h-3.5" />{" "}
+                <ChevronDown className="size-4" aria-hidden="true" />{" "}
                 {t("Read more", "Číst dál")}
               </>
             )}
@@ -179,7 +185,7 @@ function ReviewCard({ review }: { review: Review }) {
           href={review.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-gray-500 text-sm hover:text-gray-300 transition-colors ml-auto"
+          className="ml-auto rounded text-sm text-fg-subtle transition-colors hover:text-fg"
         >
           {t("Full review →", "Celá recenze →")}
         </a>
@@ -221,17 +227,17 @@ export function MediaReviews({ reviews }: MediaReviewsProps) {
   const hasMore = reviews.results.length > INITIAL_REVIEWS;
 
   return (
-    <section className="mt-12 mb-12">
-      <h2 className="text-2xl font-bold mb-6">
+    <section>
+      <h2 className="section-title mb-5 sm:mb-6">
         {t("User Reviews", "Recenze uživatelů")}
         {reviews.total_results > 0 && (
-          <span className="text-gray-500 text-base font-normal ml-2">
+          <span className="tabular ml-2.5 align-middle font-sans text-base font-medium text-fg-subtle">
             ({reviews.total_results})
           </span>
         )}
       </h2>
 
-      <div className="space-y-4">
+      <div className="space-y-3">
         {visible.map((review) => (
           <ReviewCard key={review.id} review={review} />
         ))}
@@ -240,16 +246,16 @@ export function MediaReviews({ reviews }: MediaReviewsProps) {
       {hasMore && (
         <button
           onClick={() => setShowAll((v) => !v)}
-          className="mt-4 flex items-center gap-1.5 text-blue-400 text-sm hover:underline"
+          className="btn btn-secondary btn-sm mt-5"
         >
           {showAll ? (
             <>
-              <ChevronUp className="w-4 h-4" />{" "}
+              <ChevronUp className="size-4" aria-hidden="true" />{" "}
               {t("Show fewer reviews", "Zobrazit méně recenzí")}
             </>
           ) : (
             <>
-              <ChevronDown className="w-4 h-4" />{" "}
+              <ChevronDown className="size-4" aria-hidden="true" />{" "}
               {showAllReviews(reviews.results.length, locale)}
             </>
           )}

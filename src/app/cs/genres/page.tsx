@@ -22,7 +22,7 @@ export const metadata: Metadata = pageMetadata({
 
 export default function GenresPage() {
   return (
-    <div className="min-h-screen bg-black">
+    <div>
       <StructuredData
         type="BreadcrumbList"
         locale="cs"
@@ -40,21 +40,21 @@ export default function GenresPage() {
         mediaType="all"
       />
 
-      <div className="container mx-auto px-6 lg:px-8 py-8">
+      <div className="page-container pb-8 pt-4 sm:pt-6">
         <GenresContent locale="cs" />
 
         <section
           aria-labelledby="genres-guide-heading"
-          className="border-t border-gray-800 mt-16 pt-12 space-y-10"
+          className="mt-20 border-t border-line pt-16 sm:mt-24 sm:pt-20"
         >
-          <div>
+          <div className="max-w-3xl">
             <h2
               id="genres-guide-heading"
-              className="text-2xl font-bold text-white mb-4"
+              className="heading-display text-4xl text-fg sm:text-5xl"
             >
               Filmy a seriály podle žánru
             </h2>
-            <p className="text-gray-400 leading-relaxed max-w-3xl">
+            <p className="mt-5 text-lg leading-relaxed text-fg-muted">
               Procházení podle žánru je jeden z nejrychlejších způsobů, jak
               najít, co sledovat. Ať máte chuť na adrenalin akčního thrilleru,
               smích u komedie, napětí krimi dramatu, nebo úžas z velkolepého
@@ -63,59 +63,59 @@ export default function GenresPage() {
             </p>
           </div>
 
-          <div className="grid sm:grid-cols-3 gap-6">
-            <div className="space-y-2">
-              <h3 className="font-semibold text-white">
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="panel p-6">
+              <h3 className="mb-2 text-lg font-semibold text-fg">
                 Akční a dobrodružné
               </h3>
-              <p className="text-sm text-gray-400 leading-relaxed">
+              <p className="text-sm leading-relaxed text-fg-subtle">
                 Divoké honičky, epické bitvy a hrdinové, kteří procestují celý
                 svět. Prozkoumejte nejlepší akční a dobrodružné filmy a seriály
                 – od velkých hollywoodských ság po menší thrillery, které vám
                 možná unikly.
               </p>
             </div>
-            <div className="space-y-2">
-              <h3 className="font-semibold text-white">Drama a krimi</h3>
-              <p className="text-sm text-gray-400 leading-relaxed">
+            <div className="panel p-6">
+              <h3 className="mb-2 text-lg font-semibold text-fg">Drama a krimi</h3>
+              <p className="text-sm leading-relaxed text-fg-subtle">
                 Složité postavy, morální dilemata a strhující příběhy.
                 Procházejte nejlépe hodnocená dramata a krimi seriály, od
                 kterých se neodtrhnete od první scény do poslední.
               </p>
             </div>
-            <div className="space-y-2">
-              <h3 className="font-semibold text-white">Komedie a romantika</h3>
-              <p className="text-sm text-gray-400 leading-relaxed">
+            <div className="panel p-6">
+              <h3 className="mb-2 text-lg font-semibold text-fg">Komedie a romantika</h3>
+              <p className="text-sm leading-relaxed text-fg-subtle">
                 Někdy se prostě potřebujete pořádně zasmát nebo si užít
                 příběh o lásce, který zahřeje u srdce. Najděte nejlépe hodnocené
                 komedie a romantické filmy na rande, na večer o samotě i na
                 filmový večer s přáteli.
               </p>
             </div>
-            <div className="space-y-2">
-              <h3 className="font-semibold text-white">Sci-fi a fantasy</h3>
-              <p className="text-sm text-gray-400 leading-relaxed">
+            <div className="panel p-6">
+              <h3 className="mb-2 text-lg font-semibold text-fg">Sci-fi a fantasy</h3>
+              <p className="text-sm leading-relaxed text-fg-subtle">
                 Paralelní vesmíry, technologie budoucnosti a bájné světy.
                 Objevte nejnápaditější sci-fi filmy a fantasy seriály – od
                 vesmírných oper po velkolepé fantasy ságy.
               </p>
             </div>
-            <div className="space-y-2">
-              <h3 className="font-semibold text-white">
+            <div className="panel p-6">
+              <h3 className="mb-2 text-lg font-semibold text-fg">
                 Horory a thrillery
               </h3>
-              <p className="text-sm text-gray-400 leading-relaxed">
+              <p className="text-sm leading-relaxed text-fg-subtle">
                 Lekačky, psychologický teror a napětí, při kterém zapomenete
                 dýchat. Procházejte nejděsivější horory a nejnapínavější
                 thrillery, které jsou právě teď k dispozici na vašich
                 streamovacích službách.
               </p>
             </div>
-            <div className="space-y-2">
-              <h3 className="font-semibold text-white">
+            <div className="panel p-6">
+              <h3 className="mb-2 text-lg font-semibold text-fg">
                 Dokumenty a reality show
               </h3>
-              <p className="text-sm text-gray-400 leading-relaxed">
+              <p className="text-sm leading-relaxed text-fg-subtle">
                 Skutečné příběhy, které předčí každou fikci. Prozkoumejte
                 oceňované dokumentární filmy a poutavé reality show o všem
                 možném – od přírody a historie po true crime a kulturu.
@@ -123,7 +123,7 @@ export default function GenresPage() {
             </div>
           </div>
 
-          <p className="text-gray-400 leading-relaxed text-sm max-w-3xl">
+          <p className="mt-8 max-w-3xl text-sm leading-relaxed text-fg-subtle">
             Každou stránku žánru si můžete vyfiltrovat podle streamovací služby
             a země, takže uvidíte jen tituly, které můžete sledovat hned teď.
             Cokoli vás zaujme, si přidáte na svůj seznam – bez účtu.

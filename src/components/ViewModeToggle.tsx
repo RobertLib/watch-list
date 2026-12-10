@@ -31,7 +31,7 @@ export function ViewModeToggle({ className }: ViewModeToggleProps) {
       role="group"
       aria-label={t("Layout", "Rozložení")}
       className={cn(
-        "inline-flex items-center gap-1 rounded-lg bg-gray-800 p-1",
+        "inline-flex shrink-0 items-center rounded-full bg-white/[0.05] p-1 ring-1 ring-inset ring-line",
         className,
       )}
     >
@@ -47,17 +47,18 @@ export function ViewModeToggle({ className }: ViewModeToggleProps) {
         return (
           <button
             key={mode}
+            type="button"
             onClick={() => setViewMode(mode)}
             aria-pressed={isActive}
             title={title}
             className={cn(
-              "flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
+              "flex h-9 w-10 items-center justify-center gap-1.5 rounded-full text-sm font-medium transition-[background-color,color,box-shadow] duration-200 sm:w-auto sm:px-3.5",
               isActive
-                ? "bg-gray-700 text-white"
-                : "text-gray-400 hover:text-white",
+                ? "bg-surface-3 text-fg shadow-[0_1px_2px_rgb(0_0_0/0.4),inset_0_1px_0_rgb(255_255_255/0.06)]"
+                : "text-fg-muted hover:text-fg",
             )}
           >
-            <Icon className="w-4 h-4" aria-hidden="true" />
+            <Icon className="size-4" aria-hidden="true" />
             <span className="hidden sm:inline">{label}</span>
           </button>
         );

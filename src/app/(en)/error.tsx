@@ -34,12 +34,18 @@ export default function Error({
   }, [error]);
 
   return (
-    <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
-      <AlertTriangle className="w-12 h-12 text-red-500 mb-4" />
-      <h2 className="text-2xl font-bold mb-2">
+    <div className="page-container relative isolate flex min-h-[60svh] flex-col items-center justify-center py-20 text-center sm:py-28">
+      <div
+        className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-72 w-[min(36rem,100%)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-danger/[0.08] blur-3xl"
+        aria-hidden="true"
+      />
+      <div className="mb-8 grid size-20 animate-scale-in place-items-center rounded-3xl bg-danger-soft text-danger shadow-[var(--shadow-card)] ring-1 ring-inset ring-danger/25">
+        <AlertTriangle className="size-9" aria-hidden="true" />
+      </div>
+      <h2 className="heading-display text-4xl text-fg sm:text-5xl">
         {t("Something went wrong!", "Něco se pokazilo.")}
       </h2>
-      <p className="text-gray-400 text-lg mb-4">
+      <p className="mx-auto mt-4 max-w-md text-lg leading-relaxed text-fg-muted">
         {t(
           "Failed to load content. Please try again later.",
           "Obsah se nepodařilo načíst. Zkuste to prosím znovu později.",
@@ -47,9 +53,9 @@ export default function Error({
       </p>
       <button
         onClick={() => retry()}
-        className="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-6 py-2 rounded-md transition-colors"
+        className="btn btn-primary btn-lg mt-9"
       >
-        <RefreshCw className="w-4 h-4" />
+        <RefreshCw className="size-[18px]" aria-hidden="true" />
         {t("Try Again", "Zkusit znovu")}
       </button>
     </div>

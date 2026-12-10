@@ -4,6 +4,7 @@ import Link from "@/i18n/Link";
 import { Play, Info } from "lucide-react";
 import { MediaItem } from "@/types/tmdb";
 import { VideoOverlay } from "./VideoOverlay";
+import { WatchlistButton } from "./WatchlistButton";
 import { useVideoOverlay } from "@/hooks/useVideoOverlay";
 import { createSlug } from "@/lib/utils";
 import { mediaHref } from "@/lib/routes";
@@ -12,6 +13,9 @@ import { useT } from "@/i18n/LocaleProvider";
 interface HeroButtonsProps {
   featuredItem: MediaItem;
 }
+
+/** `btn-lg` from `sm` up; the default button height below that. */
+const PHONE_SIZE = "max-sm:h-11 max-sm:px-[1.125rem] max-sm:text-[0.9375rem]";
 
 export function HeroButtons({ featuredItem }: HeroButtonsProps) {
   const { isOpen, video, isLoading, openVideo, closeVideo } = useVideoOverlay();
@@ -40,30 +44,33 @@ export function HeroButtons({ featuredItem }: HeroButtonsProps) {
   return (
     <>
       {/* Action Buttons */}
-      <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-2 sm:pt-4">
+      {/* A step smaller on phones, so the three fit one row in both languages. */}
+      <div className="mt-8 flex flex-wrap items-center gap-2.5 sm:gap-3">
         <button
           onClick={handlePlayClick}
           disabled={isLoading}
-          className="flex items-center justify-center gap-2 bg-white text-black px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3 rounded-md font-semibold hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black"
+          className={`btn btn-light btn-lg ${PHONE_SIZE}`}
           aria-label={`${t("Play trailer for", "Přehrát trailer:")} ${title}`}
           aria-busy={isLoading}
         >
-          <Play className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
+          <Play className="size-[18px] fill-current" aria-hidden="true" />
           {isLoading ? t("Loading...", "Načítání…") : t("Play", "Přehrát")}
         </button>
 
         <Link
           href={detailHref}
           prefetch={false}
-          className="flex items-center justify-center gap-2 bg-gray-600/70 text-white px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3 rounded-md font-semibold hover:bg-gray-600/90 transition-colors backdrop-blur-sm text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-black"
+          className={`btn btn-secondary btn-lg ${PHONE_SIZE}`}
           aria-label={`${t(
             "View more information about",
             "Více informací o titulu",
           )} ${title}`}
         >
-          <Info className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
+          <Info className="size-[18px]" aria-hidden="true" />
           {t("More Info", "Více informací")}
         </Link>
+
+        <WatchlistButton item={featuredItem} variant="large" className="max-sm:size-11" />
       </div>
 
       <VideoOverlay

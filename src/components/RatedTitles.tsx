@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "@/i18n/Link";
-import { Star, X } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
+import { StarIcon } from "@/components/icons";
 import { getTitlesResolutionByRefs } from "@/lib/api";
 import { LoadFailureNotice } from "@/components/LoadFailureNotice";
 import { ShareListButton } from "@/components/ShareListButton";
@@ -19,10 +20,11 @@ import {
   ratedRefs,
   sortRated,
   summarizeRated,
+  type RatedRef,
   type RatedSort,
 } from "@/lib/rated-view";
 import { getImageUrl } from "@/lib/tmdb-image";
-import { cn, createSlug, mediaItemKey } from "@/lib/utils";
+import { createSlug, mediaItemKey } from "@/lib/utils";
 import type { MediaItem } from "@/types/tmdb";
 import { mediaHref } from "@/lib/routes";
 import { formatTmdbDate } from "@/lib/dates";
@@ -146,19 +148,26 @@ export function RatedTitles() {
   return (
     <div className="space-y-6">
       {failed && (
-        <LoadFailureNotice
-          compact
-          title={t("Could not load title details", "Podrobnosti titulů se nepodařilo načíst")}
-          description={t(
-            "Your saved scores are shown below. Names and posters are shown where available. Check your connection and try again.",
-            "Vaše uložená hodnocení najdete níže, názvy a plakáty u nich tam, kde jsou k dispozici. Zkontrolujte připojení a zkuste to znovu.",
-          )}
-          onRetry={() => setAttempt((n) => n + 1)}
-        />
+        <div className="panel">
+          <LoadFailureNotice
+            compact
+            title={t("Could not load title details", "Podrobnosti titulů se nepodařilo načíst")}
+            description={t(
+              "Your saved scores are shown below. Names and posters are shown where available. Check your connection and try again.",
+              "Vaše uložená hodnocení najdete níže, názvy a plakáty u nich tam, kde jsou k dispozici. Zkontrolujte připojení a zkuste to znovu.",
+            )}
+            onRetry={() => setAttempt((n) => n + 1)}
+          />
+        </div>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+
+      {summary.average !== null && (
+        <ScoreOverview refs={refs} average={summary.average} />
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 pt-2">
         {locale === "cs" ? (
-          <p className="text-gray-400">
+          <p className="text-sm text-fg-muted tabular sm:text-base">
             {formatCount(summary.total, locale, {
               en: ["rated", "rated"],
               cs: ["ohodnocený titul", "ohodnocené tituly", "ohodnocených titulů"],
@@ -178,7 +187,7 @@ export function RatedTitles() {
               })}`}
           </p>
         ) : (
-          <p className="text-gray-400">
+          <p className="text-sm text-fg-muted tabular sm:text-base">
             {summary.total} rated
             {summary.series > 0 &&
               ` · ${summary.films} film${summary.films === 1 ? "" : "s"}, ${
@@ -189,7 +198,7 @@ export function RatedTitles() {
           </p>
         )}
 
-        <div className="flex items-center gap-3">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
           <label htmlFor="rated-sort" className="sr-only">
             {t("Order", "Řazení")}
           </label>
@@ -197,7 +206,7 @@ export function RatedTitles() {
             id="rated-sort"
             value={sort}
             onChange={(event) => setSort(event.target.value as RatedSort)}
-            className="px-3 py-2 rounded-lg bg-gray-900 border border-gray-700 text-sm text-white focus:outline-none focus:border-blue-500"
+            className="field h-10 min-w-0 flex-1 text-sm sm:w-auto sm:flex-none [&>option]:bg-surface-2"
           >
             {(Object.keys(RATED_SORT_LABELS) as RatedSort[]).map((option) => (
               <option key={option} value={option}>
@@ -216,7 +225,7 @@ export function RatedTitles() {
         </div>
       </div>
 
-      <ul className="space-y-2">
+      <ul className="panel divide-y divide-line overflow-hidden">
         {sorted.map((ref) => {
           const key = mediaItemKey(ref.id, ref.mediaType);
           const card = cards[key];
@@ -231,14 +240,14 @@ export function RatedTitles() {
           return (
             <li
               key={key}
-              className="flex items-center gap-3 p-2.5 rounded-xl bg-gray-900/60 border border-gray-800 hover:border-gray-700 transition-colors group"
+              className="group flex items-center gap-3 px-3 py-3 transition-colors hover:bg-white/[0.03] sm:gap-4 sm:px-4"
             >
               <Link
                 href={mediaHref(ref.mediaType, createSlug(title, ref.id))}
                 prefetch={false}
-                className="flex flex-1 min-w-0 items-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-lg"
+                className="flex min-w-0 flex-1 items-center gap-3 rounded-lg sm:gap-4"
               >
-                <div className="relative w-10 aspect-2/3 shrink-0 rounded overflow-hidden bg-gray-800">
+                <div className="relative aspect-[2/3] w-11 shrink-0 overflow-hidden rounded-lg bg-surface-2 ring-1 ring-inset ring-white/[0.06] sm:w-12">
                   {posterPath && (
                     <Image
                       src={getImageUrl(posterPath, "w185")}
@@ -249,10 +258,10 @@ export function RatedTitles() {
                   )}
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-white group-hover:text-blue-300 transition-colors truncate">
+                  <p className="truncate text-[0.9375rem] font-medium text-fg transition-colors group-hover:text-accent">
                     {title}
                   </p>
-                  <p className="text-xs text-gray-500">
+                  <p className="mt-0.5 text-[0.8125rem] text-fg-subtle tabular">
                     {ref.mediaType === "movie" ? "Film" : t("Series", "Seriál")}
                     {releaseDate && ` · ${releaseDate.slice(0, 4)}`}
                     {ref.ratedAt &&
@@ -266,18 +275,13 @@ export function RatedTitles() {
                 </div>
               </Link>
 
-              <span
-                className={cn(
-                  "flex items-center gap-1.5 shrink-0 px-2.5 py-1 rounded-full text-sm font-semibold tabular-nums",
-                  ref.rating >= 8
-                    ? "bg-green-500/15 text-green-300"
-                    : ref.rating >= 5
-                      ? "bg-yellow-500/15 text-yellow-200"
-                      : "bg-red-500/15 text-red-300",
-                )}
-              >
-                <Star className="w-3.5 h-3.5" fill="currentColor" aria-hidden="true" />
-                {ref.rating}
+              {/* The score is the point of the row, so it is the largest thing in
+                  it: the visitor's own number, in the accent ratings carry. */}
+              <span className="flex shrink-0 items-center gap-1.5">
+                <StarIcon className="size-4 fill-accent text-accent" aria-hidden="true" />
+                <span className="w-7 font-display text-[1.75rem] leading-none text-accent tabular">
+                  {ref.rating}
+                </span>
               </span>
 
               <button
@@ -302,9 +306,9 @@ export function RatedTitles() {
                   `Remove your score for ${title}`,
                   `Odebrat vaše hodnocení titulu ${title}`,
                 )}
-                className="p-1.5 shrink-0 rounded-lg text-gray-500 hover:text-red-300 hover:bg-white/10 disabled:opacity-50 transition-colors"
+                className="btn btn-ghost btn-icon h-10 shrink-0 text-fg-subtle hover:bg-danger-soft hover:text-danger"
               >
-                <X className="w-4 h-4" aria-hidden="true" />
+                <X className="size-4" aria-hidden="true" />
               </button>
             </li>
           );
@@ -312,7 +316,7 @@ export function RatedTitles() {
       </ul>
 
       {refs.length > MAX_RATED_SHOWN && (
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-fg-subtle">
           {locale === "cs" ? (
             <>
               Zobrazujeme prvních {formatNumber(MAX_RATED_SHOWN, locale)} z{" "}
@@ -331,28 +335,96 @@ export function RatedTitles() {
   );
 }
 
+/**
+ * The visitor's average, large, beside how their scores spread from one to ten.
+ *
+ * The bars are drawn from the same scores as the rows below and carry no
+ * numbers of their own – the summary line under them says it in words.
+ */
+function ScoreOverview({
+  refs,
+  average,
+}: {
+  refs: RatedRef[];
+  average: number;
+}) {
+  const locale = useLocale();
+  const t = useT();
+  const buckets = Array.from({ length: 10 }, () => 0);
+  for (const ref of refs) {
+    const score = Math.min(10, Math.max(1, Math.round(ref.rating)));
+    buckets[score - 1] += 1;
+  }
+  const tallest = Math.max(...buckets, 1);
+
+  return (
+    <div className="panel relative grid gap-7 overflow-hidden p-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-end sm:gap-12 sm:p-7">
+      <div
+        className="pointer-events-none absolute -left-20 -top-24 size-64 rounded-full bg-accent/10 blur-3xl"
+        aria-hidden="true"
+      />
+      <div className="relative">
+        <p className="text-sm font-medium text-fg-subtle">
+          {t("Your average", "Váš průměr")}
+        </p>
+        <p className="mt-2 flex items-baseline gap-1.5">
+          <span className="font-display text-7xl leading-[0.85] text-accent tabular">
+            {formatNumber(average, locale, {
+              minimumFractionDigits: 1,
+              maximumFractionDigits: 1,
+            })}
+          </span>
+          <span className="text-lg font-medium text-fg-subtle">/ 10</span>
+        </p>
+      </div>
+
+      {/* How the scores spread: one bar per point of the scale. */}
+      <div className="relative" aria-hidden="true">
+        <div className="flex h-28 items-end gap-1.5 sm:h-32 sm:gap-2">
+          {buckets.map((count, index) => (
+            <div
+              key={index}
+              className="flex h-full flex-1 items-end rounded-md bg-white/[0.04]"
+            >
+              <div
+                className={
+                  count > 0
+                    ? "w-full rounded-md bg-accent/80 transition-[height] duration-700 ease-[var(--ease-out-expo)]"
+                    : "w-full"
+                }
+                style={{ height: count > 0 ? `${Math.max(8, (count / tallest) * 100)}%` : 0 }}
+              />
+            </div>
+          ))}
+        </div>
+        <div className="mt-2 flex justify-between text-xs font-medium text-fg-subtle tabular">
+          <span>1</span>
+          <span>10</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function NothingRated() {
   const t = useT();
   return (
-    <div className="text-center py-16">
-      <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-gray-800 flex items-center justify-center">
-        <Star className="w-10 h-10 text-gray-600" aria-hidden="true" />
+    <div className="flex flex-col items-center py-16 text-center sm:py-20">
+      <div className="mb-6 grid size-14 place-items-center rounded-2xl bg-surface-2 text-fg-subtle">
+        <StarIcon className="size-6" aria-hidden="true" />
       </div>
-      <h2 className="text-2xl font-bold mb-3">
+      <h2 className="text-xl font-semibold text-fg">
         {t("You have not rated anything", "Zatím jste nic neohodnotili")}
       </h2>
-      <p className="text-gray-400 max-w-md mx-auto">
+      <p className="mt-2 max-w-md leading-relaxed text-fg-muted">
         {t(
           "Score anything out of ten from its page. Your scores stay in this browser, show up here, and pull your recommendations towards what you actually liked.",
           "Cokoli můžete ohodnotit na jeho stránce, na stupnici do deseti. Hodnocení zůstávají v tomto prohlížeči, objeví se tady a posunou vaše doporučení k tomu, co se vám opravdu líbilo.",
         )}
       </p>
-      <Link
-        href="/"
-        prefetch={false}
-        className="mt-6 inline-flex items-center px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-lg font-semibold transition-colors"
-      >
+      <Link href="/" prefetch={false} className="btn btn-primary mt-7">
         {t("Discover Content", "Procházet filmy a seriály")}
+        <ArrowRight className="size-[18px]" aria-hidden="true" />
       </Link>
     </div>
   );

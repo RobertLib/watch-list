@@ -45,24 +45,23 @@ export default function GlobalError({
         <title>
           {t(locale, "Something went wrong – WatchList", "Něco se pokazilo – WatchList")}
         </title>
-        <div className="min-h-screen bg-black text-white flex items-center justify-center">
-          <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
-            <AlertTriangle className="w-12 h-12 text-red-500 mb-4" />
-            <h2 className="text-2xl font-bold mb-2">
+        <div className="min-h-dvh bg-canvas text-fg flex items-center justify-center px-6">
+          <div className="flex max-w-md flex-col items-center text-center">
+            <div className="mb-6 grid size-16 place-items-center rounded-2xl bg-danger-soft text-danger">
+              <AlertTriangle className="size-7" aria-hidden="true" />
+            </div>
+            <h2 className="text-3xl font-semibold tracking-tight mb-3">
               {t(locale, "Something went wrong!", "Něco se pokazilo.")}
             </h2>
-            <p className="text-gray-400 text-lg mb-4">
+            <p className="text-fg-muted text-base leading-relaxed mb-8">
               {t(
                 locale,
                 "A critical error occurred. Please try again.",
                 "Došlo k závažné chybě. Zkuste to prosím znovu.",
               )}
             </p>
-            <button
-              onClick={() => retry()}
-              className="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-6 py-2 rounded-md transition-colors"
-            >
-              <RefreshCw className="w-4 h-4" />
+            <button onClick={() => retry()} className="btn btn-primary">
+              <RefreshCw className="size-4" aria-hidden="true" />
               {t(locale, "Try Again", "Zkusit znovu")}
             </button>
           </div>

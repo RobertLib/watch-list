@@ -7,10 +7,11 @@ import {
   Clock,
   Dices,
   Film,
+  SlidersHorizontal,
   Sparkles,
-  Star,
   Tv,
 } from "lucide-react";
+import { StarIcon } from "@/components/icons";
 import { getTonightShortlist } from "@/lib/api";
 import { LoadFailureNotice } from "@/components/LoadFailureNotice";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
@@ -34,7 +35,7 @@ import {
 import { TonightCandidatesLoadError } from "@/lib/tonight-data";
 import type { AvailabilityRef } from "@/lib/watchlist-availability";
 import { getImageUrl } from "@/lib/tmdb-image";
-import { cn, mediaItemKey } from "@/lib/utils";
+import { mediaItemKey } from "@/lib/utils";
 import type { MediaItem } from "@/types/tmdb";
 import { mediaHref } from "@/lib/routes";
 import { useLocale, useT } from "@/i18n/LocaleProvider";
@@ -256,11 +257,7 @@ export function TonightPicker() {
         savedFailedRefs.length === 0 && !shownPick)
     ))
   ) {
-    return (
-      <div className="py-16">
-        <LoadingSpinner />
-      </div>
-    );
+    return <TonightSkeleton />;
   }
 
   if (watchlist.length === 0 && !shownPick) return <NothingSaved />;
@@ -281,7 +278,7 @@ export function TonightPicker() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       <Filters
         filters={filters}
         onChange={setFilters}
@@ -293,7 +290,11 @@ export function TonightPicker() {
       />
 
       {awaitingCount > 0 && (
-        <p className="text-sm text-gray-400" role="status">
+        <p className="flex items-center gap-2.5 text-sm text-fg-muted" role="status">
+          <span
+            className="size-3.5 shrink-0 animate-spin rounded-full border-2 border-fg/15 border-t-accent"
+            aria-hidden="true"
+          />
           {locale === "cs"
             ? `Ověřujeme ${formatCount(awaitingCount, locale, {
                 en: ["title", "titles"],
@@ -391,115 +392,130 @@ function Filters({
   const locale = useLocale();
   const t = useT();
   return (
-    <div className="rounded-xl border border-gray-800 bg-gray-900/60 p-5 space-y-4">
-      <div className="space-y-2">
-        <p className="text-sm font-medium text-gray-300">
-          {t("How long have you got?", "Kolik máte času?")}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {RUNTIME_BANDS.map((band) => (
-            <Chip
-              key={band.id}
-              active={filters.runtime === band.id}
-              onClick={() => onChange({ ...filters, runtime: band.id })}
-            >
-              {band.label[locale]}
-            </Chip>
-          ))}
-        </div>
-      </div>
-
-      <div className="flex flex-wrap gap-6">
-        <div className="space-y-2">
-          <p className="text-sm font-medium text-gray-300">
-            {t("What kind", "Film, nebo seriál")}
+    <div className="panel p-5 shadow-[var(--shadow-card)] sm:p-7">
+      <div className="space-y-7">
+        <div>
+          <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-fg">
+            <Clock className="size-4 text-fg-subtle" aria-hidden="true" />
+            {t("How long have you got?", "Kolik máte času?")}
           </p>
-          <div className="flex flex-wrap gap-2">
-            {(["all", "movie", "tv"] as const).map((type) => (
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+            {RUNTIME_BANDS.map((band) => (
               <Chip
-                key={type}
-                active={filters.type === type}
-                onClick={() => onChange({ ...filters, type })}
+                key={band.id}
+                active={filters.runtime === band.id}
+                onClick={() => onChange({ ...filters, runtime: band.id })}
               >
-                {type === "all"
-                  ? t("Either", "Obojí")
-                  : type === "movie"
-                    ? t("Film", "Film")
-                    : t("Series", "Seriál")}
+                <span className="text-[0.9375rem] font-semibold leading-tight">
+                  {band.label[locale]}
+                </span>
+                {/* A hint for the eye only: the button's name stays the band. */}
+                {band.hint[locale] && (
+                  <span
+                    aria-hidden="true"
+                    className="text-xs font-normal leading-snug text-fg-subtle transition-colors group-aria-pressed:text-accent/75"
+                  >
+                    {band.hint[locale]}
+                  </span>
+                )}
               </Chip>
             ))}
           </div>
         </div>
 
-        <div className="space-y-2">
-          <p className="text-sm font-medium text-gray-300">
-            {t("Availability", "Dostupnost")}
+        <div className="grid gap-7 sm:grid-cols-2 sm:gap-6">
+          <div>
+            <p className="mb-3 text-sm font-semibold text-fg">
+              {t("What kind", "Film, nebo seriál")}
+            </p>
+            <div className="flex w-full rounded-full bg-white/[0.05] p-1 ring-1 ring-inset ring-line sm:inline-flex sm:w-auto">
+              {(["all", "movie", "tv"] as const).map((type) => (
+                <Segment
+                  key={type}
+                  active={filters.type === type}
+                  onClick={() => onChange({ ...filters, type })}
+                >
+                  {type === "all"
+                    ? t("Either", "Obojí")
+                    : type === "movie"
+                      ? t("Film", "Film")
+                      : t("Series", "Seriál")}
+                </Segment>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <p className="mb-3 text-sm font-semibold text-fg">
+              {t("Availability", "Dostupnost")}
+            </p>
+            <Switch
+              active={filters.readyOnly}
+              onClick={() => onChange({ ...filters, readyOnly: !filters.readyOnly })}
+            >
+              {t("Only what I can play now", "Jen to, co si můžu hned pustit")}
+            </Switch>
+          </div>
+        </div>
+
+        {genres.length > 0 && (
+          <div>
+            <label
+              htmlFor="tonight-genre"
+              className="mb-3 block text-sm font-semibold text-fg"
+            >
+              {t("In the mood for", "Máte chuť na")}
+            </label>
+            <select
+              id="tonight-genre"
+              value={filters.genre ?? ""}
+              onChange={(event) =>
+                onChange({ ...filters, genre: event.target.value || null })
+              }
+              className="field sm:max-w-xs"
+            >
+              <option value="">{t("Anything", "Cokoli")}</option>
+              {genres.map((genre) => (
+                <option key={genre} value={genre}>
+                  {genre}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {locale === "cs" ? (
+          <p className="border-t border-line pt-5 text-sm text-fg-subtle">
+            {/* The verb agrees with the first number: 1 vyhovuje, 3 vyhovují, 5 vyhovuje. */}
+            {formatNumber(matching, locale)} z{" "}
+            {formatCount(total, locale, {
+              en: ["saved title", "saved titles"],
+              cs: ["uloženého titulu", "uložených titulů", "uložených titulů"],
+            })}{" "}
+            {unchecked > 0 || unresolved > 0 ? "s jistotou " : ""}
+            {pluralForm(matching, locale, {
+              en: ["fits", "fit"],
+              cs: ["vyhovuje", "vyhovují", "vyhovuje"],
+            })}
+            .
+            {unresolved > 0 &&
+              ` U ${formatCount(unresolved, locale, TITLES_GENITIVE)} ještě chybí podrobnosti.`}
+            {unchecked > 0 &&
+              ` U ${formatCount(unchecked, locale, TITLES_GENITIVE)} je ještě potřeba ověřit dostupnost.`}
           </p>
-          <Chip
-            active={filters.readyOnly}
-            onClick={() => onChange({ ...filters, readyOnly: !filters.readyOnly })}
-          >
-            {t("Only what I can play now", "Jen to, co si můžu hned pustit")}
-          </Chip>
-        </div>
+        ) : (
+          <p className="border-t border-line pt-5 text-sm text-fg-subtle">
+            {matching} of {total} saved titles {unchecked > 0 || unresolved > 0 ? "are confirmed to fit" : "fit"}.
+            {unresolved > 0 && ` ${unresolved} still ${unresolved === 1 ? "needs" : "need"} title details.`}
+            {unchecked > 0 && ` ${unchecked} still ${unchecked === 1 ? "needs" : "need"} an availability check.`}
+          </p>
+        )}
       </div>
-
-      {genres.length > 0 && (
-        <div className="space-y-2">
-          <label
-            htmlFor="tonight-genre"
-            className="block text-sm font-medium text-gray-300"
-          >
-            {t("In the mood for", "Máte chuť na")}
-          </label>
-          <select
-            id="tonight-genre"
-            value={filters.genre ?? ""}
-            onChange={(event) =>
-              onChange({ ...filters, genre: event.target.value || null })
-            }
-            className="px-3 py-2 rounded-lg bg-black/60 border border-gray-700 text-sm text-white focus:outline-none focus:border-blue-500"
-          >
-            <option value="">{t("Anything", "Cokoli")}</option>
-            {genres.map((genre) => (
-              <option key={genre} value={genre}>
-                {genre}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
-
-      {locale === "cs" ? (
-        <p className="text-xs text-gray-500">
-          {/* The verb agrees with the first number: 1 vyhovuje, 3 vyhovují, 5 vyhovuje. */}
-          {formatNumber(matching, locale)} z{" "}
-          {formatCount(total, locale, {
-            en: ["saved title", "saved titles"],
-            cs: ["uloženého titulu", "uložených titulů", "uložených titulů"],
-          })}{" "}
-          {unchecked > 0 || unresolved > 0 ? "s jistotou " : ""}
-          {pluralForm(matching, locale, {
-            en: ["fits", "fit"],
-            cs: ["vyhovuje", "vyhovují", "vyhovuje"],
-          })}
-          .
-          {unresolved > 0 &&
-            ` U ${formatCount(unresolved, locale, TITLES_GENITIVE)} ještě chybí podrobnosti.`}
-          {unchecked > 0 &&
-            ` U ${formatCount(unchecked, locale, TITLES_GENITIVE)} je ještě potřeba ověřit dostupnost.`}
-        </p>
-      ) : (
-        <p className="text-xs text-gray-500">
-          {matching} of {total} saved titles {unchecked > 0 || unresolved > 0 ? "are confirmed to fit" : "fit"}.
-          {unresolved > 0 && ` ${unresolved} still ${unresolved === 1 ? "needs" : "need"} title details.`}
-          {unchecked > 0 && ` ${unchecked} still ${unchecked === 1 ? "needs" : "need"} an availability check.`}
-        </p>
-      )}
     </div>
   );
 }
 
+/** A runtime band: a big tile with the band's hint under it. */
 function Chip({
   active,
   onClick,
@@ -514,13 +530,58 @@ function Chip({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={cn(
-        "px-3 py-1.5 rounded-full text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
-        active
-          ? "bg-blue-600 text-white"
-          : "bg-white/5 text-gray-300 hover:bg-white/10",
-      )}
+      className="chip group h-auto min-h-[4.25rem] flex-col items-start justify-center gap-1 whitespace-normal rounded-2xl px-4 py-3 text-left text-fg"
     >
+      {children}
+    </button>
+  );
+}
+
+/** One option of the film / series segmented control. */
+function Segment({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className="h-10 flex-1 rounded-full px-5 text-sm font-medium text-fg-muted transition-[background-color,color,box-shadow] duration-200 hover:text-fg aria-pressed:bg-surface-3 aria-pressed:text-fg aria-pressed:shadow-[0_2px_10px_-2px_rgb(0_0_0/0.6)] sm:flex-none"
+    >
+      {children}
+    </button>
+  );
+}
+
+/** An on/off filter drawn as a switch; still a pressed/unpressed button. */
+function Switch({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className="group inline-flex min-h-11 items-center gap-3 rounded-full bg-white/[0.05] py-1.5 pl-1.5 pr-4 text-left text-sm font-medium text-fg-muted ring-1 ring-inset ring-line transition-[background-color,color,box-shadow] duration-200 hover:bg-white/[0.09] hover:text-fg aria-pressed:bg-accent-soft aria-pressed:text-accent aria-pressed:ring-accent/45"
+    >
+      <span
+        aria-hidden="true"
+        className="relative h-7 w-12 shrink-0 rounded-full bg-white/[0.12] transition-colors duration-300 group-aria-pressed:bg-accent"
+      >
+        <span className="absolute left-1 top-1 size-5 rounded-full bg-fg shadow-[0_1px_4px_rgb(0_0_0/0.5)] transition-transform duration-300 ease-[var(--ease-out-expo)] group-aria-pressed:translate-x-5 group-aria-pressed:bg-accent-ink" />
+      </span>
       {children}
     </button>
   );
@@ -560,28 +621,38 @@ function PickCard({
   } as MediaItem;
 
   return (
-    <div className="rounded-2xl overflow-hidden border border-gray-800 bg-gray-900">
-      <div className="relative aspect-video bg-gray-800">
-        {artwork && (
-          <Image
-            src={getImageUrl(artwork, "w780")}
-            alt={pick.title}
-            fill
-            preload
-            className="object-cover"
-          />
-        )}
-        <div className="absolute inset-0 bg-linear-to-t from-gray-900 via-gray-900/30 to-transparent" />
-        <div className="absolute bottom-0 left-0 right-0 p-5">
-          <p className="flex items-center gap-2 text-sm text-blue-300 mb-1">
-            <Sparkles className="w-4 h-4" aria-hidden="true" />
+    <div className="panel overflow-hidden shadow-[0_40px_90px_-40px_rgb(0_0_0/0.95)]">
+      {/* Keyed by the title, so every new pick is revealed afresh. Only the
+          picture and the title remount – the buttons below keep their nodes,
+          so "Something else" keeps focus as it is pressed again and again. */}
+      <div
+        key={mediaItemKey(pick.id, pick.mediaType)}
+        className="relative isolate flex min-h-[19rem] flex-col justify-end bg-surface-2 sm:min-h-[25rem] lg:min-h-[28rem]"
+      >
+        <div className="grain absolute inset-0 -z-10 overflow-hidden">
+          {artwork && (
+            <Image
+              src={getImageUrl(artwork, "w780")}
+              alt={pick.title}
+              fill
+              preload
+              className="animate-hero-zoom object-cover object-[center_25%]"
+            />
+          )}
+          <div className="absolute inset-0 bg-linear-to-t from-surface via-surface/55 to-surface/0" />
+          <div className="absolute inset-0 bg-linear-to-r from-surface/70 via-surface/10 to-surface/0" />
+        </div>
+
+        <div className="animate-fade-up p-5 pt-20 sm:p-8 sm:pt-28">
+          <p className="eyebrow mb-3 flex items-center gap-2">
+            <Sparkles className="size-4 shrink-0" aria-hidden="true" />
             {reasonFor(pick, filters, locale)}
           </p>
-          <h2 className="text-2xl sm:text-3xl font-bold text-white">
+          <h2 className="heading-display max-w-3xl text-4xl text-fg drop-shadow-[0_2px_24px_rgb(0_0_0/0.5)] sm:text-5xl lg:text-6xl">
             <Link
               href={mediaHref(pick.mediaType, pick.slug)}
               prefetch={false}
-              className="hover:text-blue-300 transition-colors"
+              className="rounded-md transition-colors hover:text-accent"
             >
               {pick.title}
             </Link>
@@ -589,38 +660,47 @@ function PickCard({
         </div>
       </div>
 
-      <div className="p-5 space-y-4">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-gray-400">
-          <span className="flex items-center gap-1.5">
+      <div className="space-y-5 px-5 pb-5 pt-1 sm:px-8 sm:pb-8">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-fg-muted">
+          <span className="flex items-center gap-1.5 font-medium text-fg">
             {pick.mediaType === "movie" ? (
-              <Film className="w-4 h-4" aria-hidden="true" />
+              <Film className="size-4 text-fg-subtle" aria-hidden="true" />
             ) : (
-              <Tv className="w-4 h-4" aria-hidden="true" />
+              <Tv className="size-4 text-fg-subtle" aria-hidden="true" />
             )}
             {pick.mediaType === "movie" ? t("Film", "Film") : t("Series", "Seriál")}
           </span>
-          {pick.year && <span>{pick.year}</span>}
+          {pick.year && (
+            <>
+              <span className="size-1 rounded-full bg-fg-subtle" aria-hidden="true" />
+              <span className="tabular">{pick.year}</span>
+            </>
+          )}
           {runtime && (
-            <span className="flex items-center gap-1.5">
-              <Clock className="w-4 h-4" aria-hidden="true" />
-              {runtime}
-              {pick.mediaType === "tv" && t(" per episode", " na epizodu")}
-            </span>
+            <>
+              <span className="size-1 rounded-full bg-fg-subtle" aria-hidden="true" />
+              <span className="flex items-center gap-1.5">
+                <Clock className="size-4 text-fg-subtle" aria-hidden="true" />
+                {runtime}
+                {pick.mediaType === "tv" && t(" per episode", " na epizodu")}
+              </span>
+            </>
           )}
           {pick.voteAverage > 0 && (
-            <span className="flex items-center gap-1.5">
-              <Star
-                className="w-4 h-4 text-yellow-400"
-                fill="currentColor"
-                aria-hidden="true"
-              />
-              {locale === "cs"
-                ? formatNumber(pick.voteAverage, locale, {
-                    minimumFractionDigits: 1,
-                    maximumFractionDigits: 1,
-                  })
-                : formatRating(pick.voteAverage, locale)}
-            </span>
+            <>
+              <span className="size-1 rounded-full bg-fg-subtle" aria-hidden="true" />
+              <span className="flex items-center gap-1.5 font-semibold text-fg">
+                <StarIcon className="size-4 fill-accent text-accent" aria-hidden="true" />
+                <span className="tabular">
+                  {locale === "cs"
+                    ? formatNumber(pick.voteAverage, locale, {
+                        minimumFractionDigits: 1,
+                        maximumFractionDigits: 1,
+                      })
+                    : formatRating(pick.voteAverage, locale)}
+                </span>
+              </span>
+            </>
           )}
         </div>
 
@@ -629,15 +709,15 @@ function PickCard({
             {pick.providers.slice(0, 4).map((provider) => (
               <span
                 key={provider.id}
-                className="inline-flex items-center gap-1.5 text-xs text-gray-300 bg-white/5 rounded-full pl-1 pr-3 py-1"
+                className="inline-flex h-9 items-center gap-2 rounded-full bg-white/[0.06] pl-1.5 pr-3.5 text-[0.8125rem] font-medium text-fg-muted ring-1 ring-inset ring-line"
               >
                 {provider.logoPath ? (
                   <Image
                     src={getImageUrl(provider.logoPath, "w185")}
                     alt=""
-                    width={20}
-                    height={20}
-                    className="rounded"
+                    width={24}
+                    height={24}
+                    className="size-6 rounded-full"
                   />
                 ) : null}
                 {provider.name}
@@ -647,30 +727,34 @@ function PickCard({
         )}
 
         {pick.overview && (
-          <p className="text-sm text-gray-400 leading-relaxed line-clamp-3">
+          <p className="max-w-2xl text-[0.9375rem] leading-relaxed text-fg-muted line-clamp-3 sm:text-base">
             {pick.overview}
           </p>
         )}
 
-        <div className="flex flex-wrap gap-3 pt-1">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 pt-1 sm:flex sm:flex-wrap sm:items-center">
           <button
+            type="button"
             onClick={onSpin}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 font-semibold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+            className="btn btn-primary btn-lg group col-span-2"
           >
-            <Dices className="w-4 h-4" aria-hidden="true" />
+            <Dices
+              className="size-5 transition-transform duration-500 ease-[var(--ease-spring)] group-hover:rotate-[20deg] group-active:rotate-[200deg]"
+              aria-hidden="true"
+            />
             {t("Something else", "Něco jiného")}
           </button>
           <Link
             href={mediaHref(pick.mediaType, pick.slug)}
             prefetch={false}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 font-semibold text-white transition-colors"
+            className="btn btn-secondary btn-lg"
           >
             {t("Details", "Podrobnosti")}
           </Link>
           {/* Capture rather than bubble: the button stops its click from
               propagating. `contents` keeps the wrapper out of the layout. */}
           <span className="contents" onClickCapture={onMarkWatched}>
-            <WatchedButton item={asMediaItem} />
+            <WatchedButton item={asMediaItem} variant="large" />
           </span>
         </div>
       </div>
@@ -682,11 +766,14 @@ function NothingMatches({ onReset }: { onReset: () => void }) {
   const locale = useLocale();
   const t = useT();
   return (
-    <div className="rounded-xl border border-gray-800 bg-gray-900/60 p-8 text-center space-y-4">
-      <p className="text-gray-300 font-medium">
+    <div className="panel px-6 py-12 text-center sm:py-14">
+      <div className="mx-auto mb-5 grid size-14 place-items-center rounded-2xl bg-surface-2 text-fg-subtle">
+        <SlidersHorizontal className="size-6" aria-hidden="true" />
+      </div>
+      <p className="text-xl font-semibold text-fg">
         {t("Nothing on your list fits that.", "Nic z vašeho seznamu tomu neodpovídá.")}
       </p>
-      <p className="text-sm text-gray-500 max-w-md mx-auto">
+      <p className="mx-auto mt-2 max-w-md leading-relaxed text-fg-muted">
         {locale === "cs" ? (
           <>
             Zkuste některý filtr uvolnit – obvykle za to může „jen to, co si můžu
@@ -700,8 +787,9 @@ function NothingMatches({ onReset }: { onReset: () => void }) {
         )}
       </p>
       <button
+        type="button"
         onClick={onReset}
-        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 font-semibold text-white transition-colors"
+        className="btn btn-primary mt-7"
       >
         {t("Clear the filters", "Zrušit filtry")}
       </button>
@@ -712,14 +800,14 @@ function NothingMatches({ onReset }: { onReset: () => void }) {
 function NothingSaved() {
   const t = useT();
   return (
-    <div className="text-center py-16">
-      <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-gray-800 flex items-center justify-center">
-        <Dices className="w-10 h-10 text-gray-600" aria-hidden="true" />
+    <div className="panel px-6 py-14 text-center sm:py-20">
+      <div className="mx-auto mb-6 grid size-16 place-items-center rounded-2xl bg-surface-2 text-fg-subtle">
+        <Dices className="size-7" aria-hidden="true" />
       </div>
-      <h2 className="text-2xl font-bold mb-3">
+      <h2 className="text-2xl font-semibold text-fg">
         {t("Nothing to pick from yet", "Zatím není z čeho vybírat")}
       </h2>
-      <p className="text-gray-400 max-w-md mx-auto">
+      <p className="mx-auto mt-3 max-w-md leading-relaxed text-fg-muted">
         {t(
           "Save a few films and series, and this page will pick one for whatever evening you have – by length, by platform, by mood.",
           "Uložte si pár filmů a seriálů a tahle stránka vám vybere jeden na jakýkoli večer – podle délky, služby i nálady.",
@@ -728,10 +816,66 @@ function NothingSaved() {
       <Link
         href="/"
         prefetch={false}
-        className="mt-6 inline-flex items-center px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-lg font-semibold transition-colors"
+        className="btn btn-primary mt-8"
       >
         {t("Discover Content", "Procházet filmy a seriály")}
       </Link>
+    </div>
+  );
+}
+
+/**
+ * The page before its shortlist is ready: the filters and the pick card in
+ * outline. The spinner's live region still announces the wait, out of sight;
+ * the shapes are decoration.
+ */
+function TonightSkeleton() {
+  return (
+    <div>
+      <LoadingSpinner className="sr-only" />
+      <div className="space-y-6 sm:space-y-8" aria-hidden="true">
+        <div className="panel space-y-7 p-5 sm:p-7">
+          <div>
+            <div className="skeleton mb-3 h-4 w-44 rounded-full" />
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+              {Array.from({ length: RUNTIME_BANDS.length }).map((_, index) => (
+                <div key={index} className="skeleton h-[4.25rem] rounded-2xl" />
+              ))}
+            </div>
+          </div>
+          <div className="grid gap-7 sm:grid-cols-2 sm:gap-6">
+            <div>
+              <div className="skeleton mb-3 h-4 w-24 rounded-full" />
+              <div className="skeleton h-12 w-full rounded-full sm:w-64" />
+            </div>
+            <div>
+              <div className="skeleton mb-3 h-4 w-28 rounded-full" />
+              <div className="skeleton h-11 w-72 max-w-full rounded-full" />
+            </div>
+          </div>
+          <div className="border-t border-line pt-5">
+            <div className="skeleton h-4 w-48 rounded-full" />
+          </div>
+        </div>
+
+        <div className="panel overflow-hidden">
+          <div className="skeleton flex min-h-[19rem] flex-col justify-end p-5 sm:min-h-[25rem] sm:p-8 lg:min-h-[28rem]">
+            <div className="h-3 w-48 rounded-full bg-white/[0.06]" />
+            <div className="mt-4 h-12 w-3/4 max-w-lg rounded-xl bg-white/[0.06]" />
+          </div>
+          <div className="space-y-5 p-5 sm:p-8 sm:pt-5">
+            <div className="skeleton h-4 w-64 max-w-full rounded-full" />
+            <div className="space-y-2">
+              <div className="skeleton h-3.5 w-full max-w-2xl rounded-full" />
+              <div className="skeleton h-3.5 w-5/6 max-w-xl rounded-full" />
+            </div>
+            <div className="flex gap-3">
+              <div className="skeleton h-[3.25rem] w-48 rounded-full" />
+              <div className="skeleton h-[3.25rem] w-32 rounded-full" />
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

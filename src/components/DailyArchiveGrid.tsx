@@ -3,7 +3,6 @@
 import { useMemo, useSyncExternalStore } from "react";
 import Link from "@/i18n/Link";
 import { Check, Circle, History, X } from "lucide-react";
-import { LoadingSpinner } from "@/components/LoadingSpinner";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useUtcDay } from "@/hooks/useUtcDay";
 import {
@@ -92,11 +91,11 @@ export function DailyArchiveGrid() {
 
   // The export's build day can differ from the day this page is opened. Keep
   // the prerender and first client render alike until the browser takes over.
-  if (!isHydrated) return <LoadingSpinner className="py-8" />;
+  if (!isHydrated) return <ArchiveSkeleton />;
 
   return (
-    <div className="space-y-6">
-      <p className="text-gray-400">
+    <div className="space-y-10 sm:space-y-12">
+      <p className="max-w-2xl text-fg-muted">
         {locale === "cs" ? (
           <>
             Zatím{" "}
@@ -107,7 +106,7 @@ export function DailyArchiveGrid() {
             {unplayed > 0 && (
               <>
                 {" · "}
-                <span className="text-blue-300">
+                <span className="font-semibold text-accent">
                   {formatNumber(unplayed, locale)} z nich jste nehráli
                 </span>
               </>
@@ -120,7 +119,7 @@ export function DailyArchiveGrid() {
             {unplayed > 0 && (
               <>
                 {" · "}
-                <span className="text-blue-300">{unplayed} you have not played</span>
+                <span className="font-semibold text-accent">{unplayed} you have not played</span>
               </>
             )}
             . Catching one up counts towards your archive badge, but never towards the
@@ -133,11 +132,11 @@ export function DailyArchiveGrid() {
         <section key={month} aria-labelledby={`archive-${month}`}>
           <h2
             id={`archive-${month}`}
-            className="text-lg font-semibold text-white mb-3"
+            className="section-title mb-4 sm:mb-5"
           >
             {monthLabel(month, locale)}
           </h2>
-          <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+          <ul className={ARCHIVE_GRID}>
             {monthDays.map((day) => (
               <li key={day}>
                 <ArchiveCard day={day} today={today} state={state} />
@@ -146,6 +145,33 @@ export function DailyArchiveGrid() {
           </ul>
         </section>
       ))}
+    </div>
+  );
+}
+
+// Fluid columns rather than seven: the days run newest first, so a row of
+// seven would only look like a week without being one.
+const ARCHIVE_GRID =
+  "grid grid-cols-2 gap-2.5 min-[30rem]:grid-cols-3 sm:grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] sm:gap-3";
+
+/** The archive's shape while it waits for the browser to say what day it is. */
+function ArchiveSkeleton() {
+  const t = useT();
+
+  return (
+    <div role="status" aria-live="polite">
+      <span className="sr-only">{t("Loading...", "Načítání…")}</span>
+      <div className="space-y-10 sm:space-y-12" aria-hidden="true">
+        <div className="skeleton h-5 w-full max-w-xl rounded-full" />
+        <div>
+          <div className="skeleton mb-4 h-8 w-48 rounded-lg sm:mb-5" />
+          <div className={ARCHIVE_GRID}>
+            {Array.from({ length: 12 }).map((_, index) => (
+              <div key={index} className="skeleton h-[6.5rem] rounded-2xl" />
+            ))}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -190,51 +216,71 @@ function ArchiveCard({
   const inProgress =
     pastBoard?.status === "playing" && pastBoard.guesses.length > 0;
 
+  // The card's colours, by how its day went. A catch-up wears its outcome at
+  // a lighter step with a dashed edge: "solved or not" reads first, "on the
+  // day or later" second.
+  const tone = inProgress
+    ? "border-warning/30 bg-warning-soft hover:border-warning/50"
+    : outcome === "won"
+      ? "border-success/30 bg-success-soft hover:border-success/50"
+      : outcome === "lost"
+        ? "border-danger/25 bg-danger-soft hover:border-danger/45"
+        : outcome === "archive-won"
+          ? "border-dashed border-success/35 bg-success/[0.06] hover:border-success/55"
+          : outcome === "archive-lost"
+            ? "border-dashed border-danger/30 bg-danger/[0.05] hover:border-danger/50"
+            : outcome === "today"
+              ? "border-accent/40 bg-accent-soft hover:border-accent/60"
+              : "border-line bg-surface hover:border-line-strong hover:bg-surface-2";
+  const badge = inProgress
+    ? "bg-warning/15 text-warning"
+    : outcome === "won"
+      ? "bg-success text-canvas"
+      : outcome === "lost"
+        ? "bg-danger text-canvas"
+        : outcome === "archive-won"
+          ? "bg-success/15 text-success"
+          : outcome === "archive-lost"
+            ? "bg-danger/15 text-danger"
+            : outcome === "today"
+              ? "bg-accent text-accent-ink"
+              : "bg-white/[0.06] text-fg-subtle";
+
   return (
     <Link
       href={dailyHref(isToday ? undefined : day)}
       prefetch={false}
       className={cn(
-        "flex items-center gap-3 rounded-xl border p-3 transition-colors group focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
-        outcome === "won" && "border-green-500/40 bg-green-500/10",
-        outcome === "archive-won" && "border-blue-500/40 bg-blue-500/10",
-        outcome === "archive-lost" && "border-blue-500/25 bg-blue-500/5",
-        outcome === "lost" && "border-red-500/30 bg-red-500/5",
-        (outcome === "missed" || outcome === "today") &&
-          "border-gray-800 bg-gray-900/60 hover:border-gray-700 hover:bg-gray-900",
+        "group flex h-full min-h-[6.5rem] flex-col justify-between gap-3 rounded-2xl border p-3.5 transition-[border-color,background-color,translate] duration-200 hover:-translate-y-0.5 active:translate-y-0",
+        tone,
       )}
     >
-      <span
-        className={cn(
-          "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
-          outcome === "won" && "bg-green-500/20 text-green-300",
-          outcome === "archive-won" && "bg-blue-500/20 text-blue-300",
-          outcome === "archive-lost" && "bg-blue-500/10 text-red-300",
-          outcome === "lost" && "bg-red-500/15 text-red-300",
-          (outcome === "missed" || outcome === "today") &&
-            "bg-gray-800 text-gray-500",
-        )}
-      >
-        {outcome === "won" || outcome === "archive-won" ? (
-          <Check className="w-4 h-4" aria-hidden="true" />
-        ) : outcome === "lost" || outcome === "archive-lost" ? (
-          <X className="w-4 h-4" aria-hidden="true" />
-        ) : outcome === "today" ? (
-          <Circle className="w-4 h-4" aria-hidden="true" />
-        ) : (
-          <History className="w-4 h-4" aria-hidden="true" />
-        )}
-      </span>
-
-      <div className="min-w-0">
-        <p className="text-sm font-semibold text-white truncate">
+      <div className="flex items-start justify-between gap-2">
+        <p className="font-display text-[1.75rem] leading-none text-fg tabular">
           #{puzzleNumberForDay(day)}
         </p>
-        <p className="text-xs text-gray-500 truncate">
-          {formatPuzzleDay(day, locale)} ·{" "}
-          {inProgress ? t("In progress", "Rozehráno") : OUTCOME_TEXT[locale][outcome]}
-        </p>
+        <span
+          className={cn(
+            "grid size-7 shrink-0 place-items-center rounded-full",
+            badge,
+          )}
+        >
+          {outcome === "won" || outcome === "archive-won" ? (
+            <Check className="size-3.5" strokeWidth={2.75} aria-hidden="true" />
+          ) : outcome === "lost" || outcome === "archive-lost" ? (
+            <X className="size-3.5" strokeWidth={2.75} aria-hidden="true" />
+          ) : outcome === "today" ? (
+            <Circle className="size-3 fill-current" aria-hidden="true" />
+          ) : (
+            <History className="size-3.5" aria-hidden="true" />
+          )}
+        </span>
       </div>
+
+      <p className="text-xs leading-snug text-fg-muted">
+        {formatPuzzleDay(day, locale)} ·{" "}
+        {inProgress ? t("In progress", "Rozehráno") : OUTCOME_TEXT[locale][outcome]}
+      </p>
     </Link>
   );
 }

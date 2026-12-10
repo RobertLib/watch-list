@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { X, Loader2 } from "lucide-react";
+import { X, Loader2, VideoOff } from "lucide-react";
 import { Video } from "@/types/tmdb";
 import { useHydrated } from "@/hooks/useHydrated";
 import { isPlayableYouTubeVideo } from "@/lib/trailer";
@@ -154,7 +154,7 @@ export function VideoOverlay({
   return createPortal(
     <div
       ref={dialogRef}
-      className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-canvas/90 p-4 backdrop-blur-xl sm:p-8"
       role="dialog"
       aria-modal="true"
       // Named directly rather than by the iframe's id: the loading and the
@@ -167,10 +167,10 @@ export function VideoOverlay({
       onClick={onClose}
     >
       {/* Fit both viewport dimensions while keeping 16:9. Width alone puts the
-          top of the player and its close button off short landscape screens. */}
+          top of the player and its close button off short landscape screens.
+          The height taken off is the backdrop's own padding, top and bottom. */}
       <div
-        className="relative max-w-5xl aspect-video bg-black rounded-lg overflow-hidden"
-        style={{ width: "min(100%, calc((100dvh - 2rem) * 16 / 9))" }}
+        className="relative aspect-video w-[min(100%,calc((100dvh_-_2rem)*16/9))] max-w-6xl animate-scale-in overflow-hidden rounded-2xl bg-canvas shadow-pop sm:w-[min(100%,calc((100dvh_-_4rem)*16/9))]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Keep the close control inside the clipped player so it stays visible
@@ -179,10 +179,10 @@ export function VideoOverlay({
           ref={closeButtonRef}
           type="button"
           onClick={onClose}
-          className="absolute top-2 right-2 z-10 p-2 bg-black/70 hover:bg-black/90 rounded-full text-white transition-colors focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-black"
+          className="glass absolute right-3 top-3 z-10 grid size-10 place-items-center rounded-full border-white/15 text-fg transition-[background-color,scale] hover:bg-canvas/90 active:scale-95"
           aria-label={t("Close video player", "Zavřít přehrávač videa")}
         >
-          <X className="w-6 h-6" aria-hidden="true" />
+          <X className="size-5" aria-hidden="true" />
         </button>
 
         {isLoading ? (
@@ -192,7 +192,7 @@ export function VideoOverlay({
             aria-live="polite"
           >
             <Loader2
-              className="w-8 h-8 text-white animate-spin"
+              className="size-8 animate-spin text-accent"
               aria-hidden="true"
             />
             <span className="sr-only">
@@ -208,16 +208,21 @@ export function VideoOverlay({
             // in the path, where a `/` or `?` of its own would change the URL.
             src={`https://www.youtube-nocookie.com/embed/${video.key}?autoplay=1&rel=0`}
             title={video.name}
-            className="w-full h-full"
+            className="size-full"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowFullScreen
           />
         ) : (
           <div
-            className="absolute inset-0 flex items-center justify-center text-white"
+            className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-6 text-center"
             role="alert"
           >
-            <p>{t("Video is not available", "Video není k dispozici")}</p>
+            <span className="grid size-14 place-items-center rounded-2xl bg-surface-2 text-fg-subtle">
+              <VideoOff className="size-6" aria-hidden="true" />
+            </span>
+            <p className="text-lg font-semibold text-fg">
+              {t("Video is not available", "Video není k dispozici")}
+            </p>
           </div>
         )}
       </div>

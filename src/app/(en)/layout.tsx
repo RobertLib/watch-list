@@ -1,13 +1,23 @@
 import type { Metadata, Viewport } from "next";
-import { Geist } from "next/font/google";
+import { Instrument_Sans, Instrument_Serif } from "next/font/google";
 import { RootDocument } from "@/components/RootDocument";
 import { SITE_URL } from "@/lib/routes";
 import { SITE_OPEN_GRAPH, SITE_TWITTER } from "@/lib/page-metadata";
 import "../globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const uiFont = Instrument_Sans({
+  variable: "--font-ui",
   subsets: ["latin"],
+  display: "swap",
+});
+
+// The display face: page titles, the hero, section headings.
+const displayFont = Instrument_Serif({
+  variable: "--font-serif",
+  weight: "400",
+  style: ["normal", "italic"],
+  subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -79,7 +89,7 @@ export const metadata: Metadata = {
 // manifest only applies once the app is installed, while this is what colours
 // the browser's own chrome on a plain visit.
 export const viewport: Viewport = {
-  themeColor: "#1a1a2e",
+  themeColor: "#0f0e0c",
 };
 
 /** The English site, at the root. The Czech one is `app/cs/layout.tsx`. */
@@ -89,7 +99,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <RootDocument locale="en" fontVariable={geistSans.variable}>
+    <RootDocument locale="en" fontVariable={`${uiFont.variable} ${displayFont.variable}`}>
       {children}
     </RootDocument>
   );

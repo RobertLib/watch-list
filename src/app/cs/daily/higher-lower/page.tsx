@@ -20,20 +20,20 @@ export const metadata: Metadata = pageMetadata({
 
 export default function HigherLowerPage() {
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="max-w-3xl mx-auto mb-8">
+    <div className="page-container pb-8 pt-8 sm:pt-12">
+      <div className="mx-auto mb-8 max-w-5xl animate-fade-up sm:mb-10">
         <Link
           href="/daily"
           prefetch={false}
-          className="inline-flex items-center gap-1.5 text-sm text-gray-400 hover:text-white transition-colors mb-4"
+          className="btn btn-ghost btn-sm -ml-3 mb-4 h-10"
         >
-          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+          <ArrowLeft className="size-4" aria-hidden="true" />
           Denní hádanka
         </Link>
-        <h1 className="text-3xl font-bold mb-2">
+        <h1 className="heading-display max-w-3xl text-4xl text-fg sm:text-5xl lg:text-6xl">
           Vyšší, nebo nižší: který film má vyšší hodnocení?
         </h1>
-        <p className="text-gray-400">
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-fg-muted">
           Dva filmy, u jednoho vidíte hodnocení. Odhadněte, jestli má ten druhý
           na TMDb vyšší, nebo nižší skóre, a pokračujte v sérii. Remíza se
           počítá ve váš prospěch.

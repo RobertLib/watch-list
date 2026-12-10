@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/page-metadata";
 import Link from "@/i18n/Link";
-import { WifiOff } from "lucide-react";
+import { RefreshCw, WifiOff } from "lucide-react";
 
 /**
  * The Czech counterpart of `app/(en)/offline/page.tsx`. Kept a file of its own, like every
@@ -19,12 +19,20 @@ export const metadata: Metadata = pageMetadata({
 
 export default function OfflinePage() {
   return (
-    <div className="container mx-auto px-4 py-24 text-center">
-      <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-gray-800 flex items-center justify-center">
-        <WifiOff className="w-10 h-10 text-gray-500" aria-hidden="true" />
+    <div className="page-container relative isolate flex min-h-[70svh] flex-col items-center justify-center py-20 text-center sm:py-28">
+      <div
+        className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-72 w-[min(36rem,100%)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/[0.07] blur-3xl"
+        aria-hidden="true"
+      />
+      <div className="relative mb-8 grid size-20 place-items-center rounded-3xl bg-surface-2 text-fg-muted shadow-[var(--shadow-card)] ring-1 ring-inset ring-line">
+        <WifiOff className="size-9" aria-hidden="true" />
+        <span
+          className="absolute -right-1 -top-1 size-3.5 rounded-full bg-warning ring-4 ring-canvas"
+          aria-hidden="true"
+        />
       </div>
-      <h1 className="text-3xl font-bold mb-3">Jste offline</h1>
-      <p className="text-gray-400 max-w-md mx-auto leading-relaxed">
+      <h1 className="heading-display text-4xl text-fg sm:text-5xl">Jste offline</h1>
+      <p className="mx-auto mt-4 max-w-md leading-relaxed text-fg-muted">
         WatchList potřebuje připojení, aby mohl cokoli dohledat na TMDb. Váš
         seznam, odškrtnuté epizody i hodnocení jsou v tomto prohlížeči v bezpečí
         a počkají, až se vrátíte.
@@ -32,8 +40,9 @@ export default function OfflinePage() {
       <Link
         href="/"
         prefetch={false}
-        className="mt-8 inline-flex items-center px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-lg font-semibold transition-colors"
+        className="btn btn-primary btn-lg mt-9"
       >
+        <RefreshCw className="size-[18px]" aria-hidden="true" />
         Zkusit znovu
       </Link>
     </div>

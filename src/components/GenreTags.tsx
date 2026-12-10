@@ -66,16 +66,16 @@ export function GenreTags({
     return null;
   }
 
-  const baseClasses = "flex flex-wrap gap-2";
+  const baseClasses = "flex flex-wrap";
   const variantClasses = {
     card: "gap-1",
     detail: "gap-2",
   };
 
   const tagClasses = {
-    card: "px-2 py-1 bg-gray-700/80 text-gray-200 text-xs rounded-md",
+    card: "tag bg-white/12 text-fg backdrop-blur-sm",
     detail:
-      "px-3 py-1 text-sm font-medium bg-white/20 text-white rounded-full backdrop-blur-sm",
+      "inline-flex h-8 items-center rounded-full bg-white/[0.08] px-3.5 text-sm font-medium text-fg ring-1 ring-inset ring-white/12 backdrop-blur-md",
   };
 
   return (

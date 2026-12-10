@@ -19,18 +19,23 @@ export const metadata: Metadata = pageMetadata({
 
 export default function Page() {
   return (
-    <div className="container mx-auto px-4 py-8 max-w-3xl">
-      <div className="mb-8">
-        <div className="flex items-center gap-3 mb-2">
-          <ListPlus className="h-8 w-8 text-blue-400" aria-hidden="true" />
-          <h1 className="text-3xl font-bold">Vaše seznamy</h1>
-        </div>
-        <p className="text-gray-400">
-          Seznamy podle vás, uložené v tomto prohlížeči a sdílitelné odkazem.
-        </p>
-      </div>
+    <div className="page-container pb-16 pt-10 sm:pb-20 sm:pt-14">
+      <div className="mx-auto max-w-4xl">
+        <header className="mb-10 animate-fade-up sm:mb-12">
+          <p className="eyebrow mb-3 flex items-center gap-2">
+            <ListPlus className="size-4" aria-hidden="true" />
+            Kolekce
+          </p>
+          <h1 className="heading-display text-5xl text-fg sm:text-6xl">
+            Vaše seznamy
+          </h1>
+          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-fg-muted">
+            Seznamy podle vás, uložené v tomto prohlížeči a sdílitelné odkazem.
+          </p>
+        </header>
 
-      <CollectionsManager />
+        <CollectionsManager />
+      </div>
     </div>
   );
 }

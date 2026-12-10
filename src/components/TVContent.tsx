@@ -5,6 +5,8 @@ import { Suspense } from "react";
 import Image from "next/image";
 import Link from "@/i18n/Link";
 import { useSearchParams } from "next/navigation";
+import { CalendarClock } from "lucide-react";
+import { StarIcon } from "@/components/icons";
 import { tmdbApi } from "@/lib/tmdb";
 import { GenreTags } from "@/components/GenreTags";
 import { TVCast } from "@/components/tv/TVCast";
@@ -39,7 +41,7 @@ import { useSettings } from "@/hooks/useSettings";
 import { useLocalDay } from "@/hooks/useLocalDay";
 import { findYouTubeTrailer } from "@/hooks/useVideoOverlay";
 import { getTVWikipediaContent } from "@/lib/wikipedia";
-import { extractIdFromSlug, createSlug } from "@/lib/utils";
+import { cn, extractIdFromSlug, createSlug } from "@/lib/utils";
 import {
   TV_APPENDED_SECTIONS,
   likeResults,
@@ -86,6 +88,48 @@ const EPISODES: PluralForms = {
   en: ["episode", "episodes"],
   cs: ["epizoda", "epizody", "epizod"],
 };
+
+/**
+ * The title's display size, stepped down for long names so a long title still
+ * sits beside its poster on a phone rather than running a dozen lines.
+ */
+function titleSize(title: string): string {
+  if (title.length > 48) return "text-[1.75rem] sm:text-4xl lg:text-5xl";
+  if (title.length > 24) return "text-[2.125rem] sm:text-5xl lg:text-6xl";
+  return "text-[2.5rem] sm:text-6xl lg:text-7xl";
+}
+
+/**
+ * The meta line's facts, a dot before each. The row is pulled left by one
+ * dot's width inside a clipping wrapper, so the dot that starts each line –
+ * the first fact's, and any after a wrap – falls outside and no line starts or
+ * ends with a stray dot, however the facts wrap on a phone.
+ */
+const META_ROW =
+  "-ml-6 flex flex-wrap items-center gap-y-2 text-[0.9375rem] text-fg-muted " +
+  "*:relative *:pl-6 *:before:absolute *:before:top-1/2 *:before:left-2.5 *:before:size-1 " +
+  "*:before:-translate-y-1/2 *:before:rounded-full *:before:bg-fg-subtle *:before:content-['']";
+
+/**
+ * The age rating at a glance, beside the years and runtime.
+ *
+ * Drawn from an attribute rather than written as text, and hidden from
+ * assistive technology: the facts panel names the same rating together with
+ * the country it applies to, and that is the copy the page's text keeps –
+ * this is only its echo in the header.
+ */
+function CertificationBadge({ rating }: { rating: string }) {
+  return (
+    <span
+      className="tag h-6 px-2 text-xs text-fg ring-1 ring-inset ring-line-strong before:content-[attr(data-rating)]"
+      data-rating={rating}
+      aria-hidden="true"
+    />
+  );
+}
+
+const CREW_LABEL = "text-xs font-semibold uppercase tracking-[0.14em] text-fg-subtle";
+const CREW_LINK = "rounded font-medium text-fg transition-colors hover:text-accent";
 
 /**
  * A series. The mirror of the film page, and addressed the same two ways: a
@@ -242,7 +286,7 @@ function TVDetail({
   breadcrumbItems.push({ name: details.name, url: pageUrl });
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white">
+    <div>
       <StructuredData
         type="TVSeries"
         data={{
@@ -278,22 +322,32 @@ function TVDetail({
         locale={locale}
       />
 
-      {/* Hero Section with Backdrop */}
-      <div className="relative">
+      {/* Title header: the backdrop runs up under the see-through fixed
+          header (`-mt-16`), with the poster beside the title block. Only the
+          backdrop clips its overflow – the list and share menus in the action
+          row open downwards, past the header's edge. */}
+      <div className="relative -mt-16">
         {details.backdrop_path && (
-          <div className="absolute inset-0 z-0">
+          // On a phone the picture covers the top of the header only and fades
+          // into the page; from `md` up it fills the whole header.
+          <div className="grain absolute inset-x-0 top-0 h-[34rem] overflow-hidden sm:h-[38rem] md:inset-y-0 md:h-auto">
             <Image
               src={tmdbApi.getImageUrl(details.backdrop_path, "w1280")}
               alt={details.name}
               fill
-              className="object-cover object-top"
+              className="animate-hero-zoom object-cover object-[center_20%]"
               loading="eager"
               fetchPriority="high"
             />
-            <div className="absolute inset-0 bg-black/60" />
+            {/* Left fade for the text, bottom fade into the page, a top wash
+                for the header that floats over it. */}
+            <div className="absolute inset-0 hidden bg-linear-to-r from-canvas via-canvas/70 to-canvas/0 md:block lg:w-3/4" />
+            <div className="absolute inset-x-0 bottom-0 h-[85%] bg-linear-to-t from-canvas via-canvas/80 to-canvas/0 md:h-2/3" />
+            <div className="absolute inset-x-0 top-0 h-56 bg-linear-to-b from-canvas/90 via-canvas/50 to-canvas/0" />
           </div>
         )}
-        <div className="relative z-10 container mx-auto px-4 py-8">
+
+        <div className="page-container relative pb-12 pt-24 sm:pb-16 sm:pt-28">
           {/* Breadcrumbs */}
           <MediaBreadcrumbs
             mediaType="tv"
@@ -302,7 +356,7 @@ function TVDetail({
           />
           {refreshError != null && (
             <SnapshotRefreshNotice
-              className="mt-4 max-w-6xl xl:max-w-7xl"
+              className="mt-5 max-w-3xl"
               message={t(
                 "Showing a saved copy of this series – the latest details could not be loaded.",
                 "Zobrazujeme uloženou kopii seriálu – aktuální údaje se nepodařilo načíst.",
@@ -311,85 +365,100 @@ function TVDetail({
               isRetrying={isRetrying}
             />
           )}
-          <div className="grid md:grid-cols-3 gap-8 max-w-6xl xl:max-w-7xl mt-6">
+
+          {/* Poster beside the title on every screen; on a phone the rest of
+              the block runs full width underneath them, from `md` up it stays
+              in the title's column, at the foot of the poster. */}
+          <div className="mt-8 grid grid-cols-[6.5rem_minmax(0,1fr)] items-end gap-x-5 gap-y-7 sm:mt-10 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-x-7 md:grid-cols-[14rem_minmax(0,1fr)] md:grid-rows-[1fr_auto] md:gap-x-10 md:gap-y-6 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-x-14">
             {/* Poster */}
-            <div className="md:col-span-1">
-              <div className="relative aspect-2/3 w-full max-w-sm mx-auto">
+            <div className="animate-fade-up md:row-span-2 md:self-start">
+              <div className="relative aspect-2/3 w-full overflow-hidden rounded-xl bg-surface-2 shadow-[0_30px_60px_-24px_rgb(0_0_0/0.9)] ring-1 ring-white/10 sm:rounded-2xl">
                 <Image
                   src={tmdbApi.getImageUrl(details.poster_path, "w500")}
                   alt={details.name}
                   fill
-                  className="object-cover rounded-lg shadow-2xl"
+                  className="object-cover"
                   loading="eager"
                 />
               </div>
             </div>
 
-            {/* TV Show Info */}
-            <div className="md:col-span-2 text-white">
-              <h1 className="text-4xl md:text-5xl font-bold mb-2">
+            {/* Title and tagline */}
+            <div className="min-w-0 animate-fade-up">
+              <h1
+                className={cn(
+                  "heading-display text-fg drop-shadow-[0_2px_24px_rgb(0_0_0/0.5)]",
+                  titleSize(details.name),
+                )}
+              >
                 {details.name}
               </h1>
               {details.tagline && (
-                <p className="text-xl text-gray-300 italic mb-4">
+                <p className="mt-3 font-display text-xl italic leading-snug text-fg-muted sm:mt-4 sm:text-2xl">
                   {details.tagline}
                 </p>
               )}
+            </div>
 
-              <div className="flex flex-wrap items-center gap-4 mb-6">
-                <span className="text-lg">
-                  {releaseYear(details.first_air_date) ?? t("N/A", "neuvedeno")}
-                  {details.last_air_date &&
-                    details.last_air_date !== details.first_air_date && (
-                      // A range of years: English has always spaced its
-                      // hyphen; Czech writes an unspaced en dash, 2008–2013.
+            {/* TV Show Info */}
+            <div className="col-span-2 min-w-0 animate-fade-up self-start md:col-span-1 md:col-start-2">
+              <div className="overflow-hidden">
+                <div className={META_ROW}>
+                  <span className="tabular">
+                    {releaseYear(details.first_air_date) ?? t("N/A", "neuvedeno")}
+                    {details.last_air_date &&
+                      details.last_air_date !== details.first_air_date && (
+                        // A range of years: English has always spaced its
+                        // hyphen; Czech writes an unspaced en dash, 2008–2013.
+                        <>
+                          {locale === "cs" ? "–" : <>{" "}-{" "}</>}
+                          {releaseYear(details.last_air_date) ?? t("N/A", "neuvedeno")}
+                        </>
+                      )}
+                  </span>
+                  <span>
+                    {locale === "cs" ? (
+                      formatCount(details.number_of_seasons, locale, SEASONS)
+                    ) : (
                       <>
-                        {locale === "cs" ? "–" : <>{" "}-{" "}</>}
-                        {releaseYear(details.last_air_date) ?? t("N/A", "neuvedeno")}
+                        {details.number_of_seasons}{" "}
+                        {details.number_of_seasons === 1 ? "season" : "seasons"}
                       </>
                     )}
-                </span>
-                <span>•</span>
-                <span>
-                  {locale === "cs" ? (
-                    formatCount(details.number_of_seasons, locale, SEASONS)
-                  ) : (
-                    <>
-                      {details.number_of_seasons}{" "}
-                      {details.number_of_seasons === 1 ? "season" : "seasons"}
-                    </>
-                  )}
-                </span>
-                <span>•</span>
-                <span>
-                  {locale === "cs"
-                    ? formatCount(details.number_of_episodes, locale, EPISODES)
-                    : `${details.number_of_episodes} episodes`}
-                </span>
-                <span>•</span>
-                <span>{formatRuntime(details.episode_run_time, locale)}</span>
-                <span>•</span>
-                <div className="flex items-center gap-2">
-                  <span className="text-yellow-400">★</span>
+                  </span>
                   <span>
-                    {details.vote_average != null &&
-                      formatRating(details.vote_average, locale)}
+                    {locale === "cs"
+                      ? formatCount(details.number_of_episodes, locale, EPISODES)
+                      : `${details.number_of_episodes} episodes`}
                   </span>
-                  <span className="text-gray-300">
-                    ({formatNumber(details.vote_count, locale)}{" "}
-                    {t("ratings", "hodnocení")})
-                  </span>
+                  <span className="tabular">{formatRuntime(details.episode_run_time, locale)}</span>
+                  {certification && (
+                    <span>
+                      <CertificationBadge rating={certification.rating} />
+                    </span>
+                  )}
+                  <div className="flex items-center gap-1.5">
+                    <StarIcon className="size-4 fill-accent text-accent" aria-hidden="true" />
+                    <span className="tabular font-semibold text-fg">
+                      {details.vote_average != null &&
+                        formatRating(details.vote_average, locale)}
+                    </span>
+                    <span className="tabular text-fg-subtle">
+                      ({formatNumber(details.vote_count, locale)}{" "}
+                      {t("ratings", "hodnocení")})
+                    </span>
+                  </div>
                 </div>
               </div>
 
-              <GenreTags genres={details.genres} />
+              <GenreTags genres={details.genres} variant="detail" className="mt-5" />
 
               {details.overview && (
-                <div className="mt-6">
-                  <h2 className="text-xl font-semibold mb-3">
+                <div className="mt-6 max-w-3xl">
+                  <h2 className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-fg-subtle">
                     {t("Overview", "Obsah")}
                   </h2>
-                  <p className="text-gray-200 leading-relaxed">
+                  <p className="text-base leading-relaxed text-fg-muted sm:text-[1.0625rem]">
                     {details.overview}
                   </p>
                 </div>
@@ -400,8 +469,8 @@ function TVDetail({
                   and the in-memory TMDB cache went with it. */}
               {creators.length > 0 && (
                 <div className="mt-6">
-                  <h3 className="font-semibold">{t("Creators", "Tvůrci")}</h3>
-                  <p className="text-gray-300">
+                  <h3 className={CREW_LABEL}>{t("Creators", "Tvůrci")}</h3>
+                  <p className="mt-1 text-fg-subtle">
                     {creators.map(
                       (c: { id: number; name: string }, i: number) => (
                         <span key={c.id}>
@@ -409,7 +478,7 @@ function TVDetail({
                           <Link
                             href={personHref(createSlug(c.name, c.id))}
                             prefetch={false}
-                            className="hover:text-white transition-colors"
+                            className={CREW_LINK}
                           >
                             {c.name}
                           </Link>
@@ -422,35 +491,44 @@ function TVDetail({
 
               {/* Next episode to air */}
               {details.next_episode_to_air && (
-                <div className="mt-4 bg-white/10 rounded-lg px-4 py-3 inline-block">
-                  <p className="text-gray-300 text-sm font-semibold uppercase tracking-wider mb-1">
-                    {t("Next Episode", "Další epizoda")}
-                  </p>
-                  <p className="text-white font-medium">
-                    S
-                    {details.next_episode_to_air.season_number
-                      .toString()
-                      .padStart(2, "0")}
-                    E
-                    {details.next_episode_to_air.episode_number
-                      .toString()
-                      .padStart(2, "0")}
-                    {details.next_episode_to_air.name
-                      ? ` — ${details.next_episode_to_air.name}`
-                      : ""}
-                  </p>
-                  <p className="text-gray-300 text-sm">
-                    {formatTmdbDate(
-                      details.next_episode_to_air.air_date,
-                      undefined,
-                      locale,
-                    )}
-                  </p>
+                <div className="glass mt-6 flex w-fit max-w-full items-center gap-4 rounded-2xl py-3 pl-3 pr-5">
+                  <div
+                    className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/[0.08] text-fg"
+                    aria-hidden="true"
+                  >
+                    <CalendarClock className="size-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="eyebrow mb-1">
+                      {t("Next Episode", "Další epizoda")}
+                    </p>
+                    <p className="tabular font-medium text-fg">
+                      S
+                      {details.next_episode_to_air.season_number
+                        .toString()
+                        .padStart(2, "0")}
+                      E
+                      {details.next_episode_to_air.episode_number
+                        .toString()
+                        .padStart(2, "0")}
+                      {details.next_episode_to_air.name
+                        ? ` — ${details.next_episode_to_air.name}`
+                        : ""}
+                    </p>
+                    <p className="text-sm text-fg-subtle">
+                      {formatTmdbDate(
+                        details.next_episode_to_air.air_date,
+                        undefined,
+                        locale,
+                      )}
+                    </p>
+                  </div>
                 </div>
               )}
 
-              {/* Action Buttons */}
-              <div className="flex flex-wrap items-center gap-3 mt-6">
+              {/* Action Buttons. `*:mt-0` keeps every control on one line
+                  whatever spacing of its own it was drawn with. */}
+              <div className="mt-8 flex flex-wrap items-center gap-3 *:mt-0">
                 <TVTrailerButton trailer={trailer} />
                 <DetailPageWatchlistButton
                   id={details.id}
@@ -469,10 +547,6 @@ function TVDetail({
                   mediaType="tv"
                 />
                 <AddToListButton
-                  // Every other button in this row carries its own `mt-6` on
-                  // top of the row's, so matching it is what puts this on the
-                  // same line rather than 24px above everything else.
-                  className="mt-6"
                   item={{
                     id: details.id,
                     mediaType: "tv",
@@ -487,15 +561,27 @@ function TVDetail({
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-8">
-        <div className="grid lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2">
+      <div className="page-container flex flex-col gap-16 pt-4 sm:gap-20 sm:pt-6">
+        <div className="grid gap-16 sm:gap-20 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-10 xl:grid-cols-[minmax(0,1fr)_21rem] xl:gap-14">
+          {/* Sections stack on the column's gap; `*:my-0` keeps one section's
+              own margins from doubling it. */}
+          <div className="flex min-w-0 flex-col gap-16 sm:gap-20 *:my-0">
             <WhereToWatch
               providers={watchProviders}
               title={details.name}
               regionName={getRegionName(region, locale)}
               checkedOn={details.snapshot_date ?? today}
             />
+            {/* High on the page: for a series, ticking off episodes is the
+                thing people come back to it for. */}
+            {details.seasons && details.seasons.length > 0 && (
+              <TVSeasons
+                seasons={details.seasons}
+                tvId={details.id}
+                showName={details.name}
+                posterPath={details.poster_path}
+              />
+            )}
             <TVCast credits={credits} />
             <MediaFullCrew credits={credits} />
             <MediaKeywords keywords={details.keywords?.results ?? []} />
@@ -507,25 +593,10 @@ function TVDetail({
               posters={details.images?.posters ?? []}
               title={details.name}
             />
-            {details.seasons && details.seasons.length > 0 && (
-              <TVSeasons
-                seasons={details.seasons}
-                tvId={details.id}
-                showName={details.name}
-                posterPath={details.poster_path}
-              />
-            )}
-            <SimilarTVShows
-              similar={similar}
-              title={details.name}
-              // Each language has its own list of "like" pages – Czech's is
-              // its own, smaller one – so the link is looked up in the page's.
-              allHref={likeHref("tv", canonicalSlug, locale)}
-            />
           </div>
 
           {/* Sidebar */}
-          <div className="space-y-8">
+          <div className="flex min-w-0 flex-col gap-5 *:my-0">
             <MediaRatingPanel
               voteAverage={details.vote_average}
               voteCount={details.vote_count}
@@ -533,7 +604,7 @@ function TVDetail({
             />
             {/* Directly under the audience score, so "what everyone thought" and
                 "what I thought" read as one thing. */}
-            <div className="bg-gray-900/50 border border-gray-800 rounded-xl p-5">
+            <div className="panel p-5">
               <UserRating
                 item={{
                   id: details.id,
@@ -549,14 +620,24 @@ function TVDetail({
                 }}
               />
             </div>
-            <LanguageSupport translations={translations} />
             <TVDetails
               details={details}
               certification={certification?.rating}
               certificationRegion={certification?.region}
             />
+            <LanguageSupport translations={translations} />
           </div>
         </div>
+
+        {/* Full width below both columns: a grid of titles reads better at
+            the page's width than squeezed beside the side column. */}
+        <SimilarTVShows
+          similar={similar}
+          title={details.name}
+          // Each language has its own list of "like" pages – Czech's is
+          // its own, smaller one – so the link is looked up in the page's.
+          allHref={likeHref("tv", canonicalSlug, locale)}
+        />
       </div>
     </div>
   );

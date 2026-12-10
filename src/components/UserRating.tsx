@@ -1,7 +1,8 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { Star, X } from "lucide-react";
+import { X } from "lucide-react";
+import { StarIcon } from "@/components/icons";
 import { useRatings } from "@/hooks/useRatings";
 import { useWatched } from "@/contexts/WatchedContext";
 import { useWatchlist } from "@/contexts/WatchlistContext";
@@ -195,28 +196,40 @@ export function UserRating({
   }
 
   return (
-    <div className={cn("space-y-2", className)}>
-      <div className="flex items-center gap-2">
-        <p className="text-sm font-medium text-gray-300">
-          {t("Your rating", "Vaše hodnocení")}
-        </p>
-        {current !== null && (
-          <>
-            <span className="text-sm font-semibold text-yellow-400">
-              {current}/10
-            </span>
-            <button
-              type="button"
-              onClick={handleClear}
-              // Not native `disabled`: that blurs a focused button in browsers.
-              // `handleClear` itself refuses to start a second save.
-              aria-disabled={isSaving}
-              className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-white aria-disabled:cursor-wait aria-disabled:opacity-60 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
+    <div className={cn("space-y-3", className)}>
+      <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <div className="flex items-baseline gap-2.5">
+          <p className="text-sm font-semibold text-fg">
+            {t("Your rating", "Vaše hodnocení")}
+          </p>
+          {/* The saved score – or, while a star is pointed at or focused,
+              the one that pressing it would save, in a quieter colour. */}
+          {(previewed ?? current) !== null && (
+            <span
+              className={cn(
+                "tabular text-sm font-semibold transition-colors",
+                previewed !== null && previewed !== current
+                  ? "text-fg-muted"
+                  : "text-accent",
+              )}
             >
-              <X className="w-3 h-3" aria-hidden="true" />
-              {t("Clear", "Smazat")}
-            </button>
-          </>
+              <span className="text-xl">{previewed ?? current}</span>
+              <span className="text-fg-subtle">/10</span>
+            </span>
+          )}
+        </div>
+        {current !== null && (
+          <button
+            type="button"
+            onClick={handleClear}
+            // Not native `disabled`: that blurs a focused button in browsers.
+            // `handleClear` itself refuses to start a second save.
+            aria-disabled={isSaving}
+            className="btn btn-ghost btn-sm -mr-2 text-fg-subtle hover:text-fg aria-disabled:cursor-wait"
+          >
+            <X className="size-3.5" aria-hidden="true" />
+            {t("Clear", "Smazat")}
+          </button>
         )}
       </div>
 
@@ -227,7 +240,7 @@ export function UserRating({
           `Rate ${item.title} out of ten`,
           `Ohodnotit ${item.title} na stupnici do deseti`,
         )}
-        className="flex items-center gap-0.5"
+        className="@container -mx-1 flex items-center"
         onMouseLeave={() => setPreviewed(null)}
       >
         {VALUES.map((value) => {
@@ -260,15 +273,24 @@ export function UserRating({
               }}
               onClick={() => handleRate(value)}
               onKeyDown={(event) => handleRatingKeyDown(event, value)}
-              className="cursor-pointer aria-disabled:cursor-wait aria-disabled:opacity-60 p-0.5 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              // Each star an equal share of the row and 40px tall, so ten of
+              // them still make fair touch targets on a phone.
+              className="group/star grid h-10 min-w-0 flex-1 cursor-pointer place-items-center rounded-lg -outline-offset-2 aria-disabled:cursor-wait aria-disabled:opacity-60"
             >
-              <Star
+              <StarIcon
                 className={cn(
-                  "w-5 h-5 transition-colors",
+                  // Sized by the row rather than the screen: the same ten
+                  // stars sit in a narrow sidebar and across a whole phone.
+                  "size-5 transition-[color,scale] duration-200 ease-[var(--ease-out-expo)] group-hover/star:scale-115 group-active/star:scale-95 @[18rem]:size-6",
                   isFilled
-                    ? "text-yellow-400 fill-current"
-                    : "text-gray-600 hover:text-gray-400",
+                    ? "fill-current text-accent"
+                    : // The saved score stays marked while a lower one is
+                      // previewed, so the change is visible before it is made.
+                      current === value
+                      ? "text-accent/70"
+                      : "text-fg-subtle/45 group-hover/star:text-fg-subtle",
                 )}
+                strokeWidth={1.75}
                 aria-hidden="true"
               />
             </button>
@@ -277,7 +299,7 @@ export function UserRating({
       </div>
 
       {current === null && (
-        <p id={hintId} className="text-xs text-gray-500">
+        <p id={hintId} className="text-xs leading-relaxed text-fg-subtle">
           {t(
             "Rating a title marks it watched and sharpens your recommendations.",
             "Ohodnocený titul se označí jako zhlédnutý a vaše doporučení budou přesnější.",

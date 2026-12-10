@@ -148,9 +148,9 @@ function QueryRedirect({
  */
 function RedirectPending({ heading }: { heading: string }) {
   return (
-    <div className="min-h-screen bg-black pt-20">
+    <div className="min-h-screen">
       <h1 className="sr-only">{heading}</h1>
-      <div className="container mx-auto px-6 lg:px-8 py-8">
+      <div className="page-container pb-8 pt-10 sm:pt-14">
         <LoadingSection count={18} />
       </div>
     </div>

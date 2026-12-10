@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import Link from "@/i18n/Link";
-import { Download, Upload, AlertTriangle, ShieldCheck } from "lucide-react";
+import { Download, Upload, AlertTriangle, FileJson, ShieldCheck } from "lucide-react";
 import { useWatchlist } from "@/contexts/WatchlistContext";
 import { useWatched } from "@/contexts/WatchedContext";
 import { useEpisodeProgress } from "@/contexts/EpisodeProgressContext";
@@ -400,17 +400,22 @@ export function DataPortability() {
   return (
     <section
       aria-labelledby="portability-heading"
-      className="bg-gray-900/50 border border-gray-800 rounded-xl p-6 space-y-4"
+      className="panel p-5 sm:p-7 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12 lg:p-8"
     >
-      <div>
+      <div className="mb-6 lg:mb-0">
         <h2
           id="portability-heading"
-          className="text-lg font-semibold text-white flex items-center gap-2"
+          className="flex items-center gap-3 text-lg font-semibold text-fg lg:flex-col lg:items-start lg:gap-4"
         >
-          <ShieldCheck className="w-5 h-5 text-blue-400" aria-hidden="true" />
+          <span
+            className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/[0.05] text-accent ring-1 ring-inset ring-line"
+            aria-hidden="true"
+          >
+            <ShieldCheck className="size-5" />
+          </span>
           {t("Backup & transfer", "Záloha a přenos")}
         </h2>
-        <p className="text-sm text-gray-400 mt-1 leading-relaxed">
+        <p className="mt-2 text-sm leading-relaxed text-fg-muted">
           {t(
             "WatchList keeps no account, so everything you save lives in this browser only. Download a backup to keep it safe – or to move it to another device.",
             "WatchList nemá účty, takže vše, co si uložíte, je jen v tomto prohlížeči. Stáhněte si zálohu, ať o nic nepřijdete – nebo ať můžete data přenést do jiného zařízení.",
@@ -418,14 +423,14 @@ export function DataPortability() {
         </p>
         {/* A backup is this app's own file. A list kept somewhere else is a
             different thing, and has its own page. */}
-        <p className="text-sm text-gray-400 mt-2 leading-relaxed">
+        <p className="mt-3 text-sm leading-relaxed text-fg-muted">
           {locale === "cs" ? (
             <>
               Přecházíte z Letterboxd, IMDb, Trakt nebo TV Time? Pak raději{" "}
               <Link
                 href="/import"
                 prefetch={false}
-                className="text-blue-400 hover:text-blue-300 transition-colors"
+                className="link rounded"
               >
                 importujte své seznamy
               </Link>
@@ -437,7 +442,7 @@ export function DataPortability() {
               <Link
                 href="/import"
                 prefetch={false}
-                className="text-blue-400 hover:text-blue-300 transition-colors"
+                className="link rounded"
               >
                 Import your lists
               </Link>{" "}
@@ -447,134 +452,147 @@ export function DataPortability() {
         </p>
       </div>
 
-      {/* Withheld until storage has been read: the counts start at zero, and
-          "0 to watch" next to a backup button reads as "there is nothing to back
-          up" rather than as "still loading". */}
-      <p className="text-sm text-gray-500">
-        {isReadingStorage ? (
-          <span className="inline-block h-4 w-72 max-w-full bg-gray-800 rounded animate-pulse align-middle" />
-        ) : locale === "cs" ? (
-          <>
-            V tomto prohlížeči: ke zhlédnutí {formatNumber(current.watchlist, locale)},
-            zhlédnuto {formatNumber(current.watched, locale)},{" "}
-            {countCs(current.showsInProgress, SHOWS_IN_PROGRESS_CS)} (
-            {countCs(current.episodes, TICKED_EPISODES_CS)}), ohodnoceno{" "}
-            {formatNumber(current.ratings, locale)}
-            {current.collections > 0 && `, ${countCs(current.collections, LISTS_CS)}`}
-            .
-            {otherProfileCount > 0 &&
-              ` Záloha zahrne i ${countCs(otherProfileCount, OTHER_PROFILES_CS)}.`}
-          </>
-        ) : (
-          <>
-            In this browser: {current.watchlist} to watch, {current.watched}{" "}
-            watched, {current.showsInProgress} series in progress (
-            {current.episodes} episode{current.episodes === 1 ? "" : "s"}{" "}
-            ticked), {current.ratings} rated
-            {current.collections > 0 &&
-              `, ${current.collections} list${current.collections === 1 ? "" : "s"}`}
-            .
-            {otherProfileCount > 0 &&
-              ` The backup also carries ${otherProfileCount} other profile${
-                otherProfileCount === 1 ? "" : "s"
-              }.`}
-          </>
-        )}
-      </p>
-
-      <div className="flex flex-wrap gap-3">
-        {/* The button keeps focus while the backup is built: native `disabled`
-            would blur the very control that was just pressed. */}
-        <button
-          onClick={handleExport}
-          disabled={isReadingStorage || isRestoring}
-          aria-disabled={isExporting || undefined}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-60 aria-disabled:opacity-60 aria-disabled:cursor-wait text-sm font-semibold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
-        >
-          <Download className="w-4 h-4" aria-hidden="true" />
-          {isExporting ? t("Preparing…", "Připravuje se…") : t("Download backup", "Stáhnout zálohu")}
-        </button>
-
-        <button
-          ref={restoreButtonRef}
-          onClick={() => {
-            fileProfileId.current = watchlistProfileId;
-            fileInputRef.current?.click();
-          }}
-          disabled={isRestoring}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-sm font-semibold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-        >
-          <Upload className="w-4 h-4" aria-hidden="true" />
-          {t("Restore from file", "Obnovit ze souboru")}
-        </button>
-
-        {/* Reached only through the button above. As a Tab stop of its own it
-            was a second, invisible control for the same picker – focusable,
-            announced, and showing no focus at all. */}
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="application/json,.json"
-          disabled={isRestoring}
-          tabIndex={-1}
-          aria-hidden="true"
-          className="sr-only"
-          aria-label={t("Choose a backup file", "Vybrat soubor se zálohou")}
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (file) handleFile(file);
-          }}
-        />
-      </div>
-
-      {readingFilename !== null && (
-        <p role="status" className="text-sm text-gray-400 break-all">
-          {t("Reading", "Načítá se")} {readingFilename}…
+      <div className="min-w-0 space-y-4 lg:pt-1">
+        {/* Withheld until storage has been read: the counts start at zero, and
+            "0 to watch" next to a backup button reads as "there is nothing to back
+            up" rather than as "still loading". */}
+        <p className="rounded-2xl bg-white/[0.03] px-4 py-3.5 text-sm leading-relaxed text-fg-muted ring-1 ring-inset ring-line">
+          {isReadingStorage ? (
+            <span className="skeleton inline-block h-4 w-72 max-w-full rounded-full align-middle" />
+          ) : locale === "cs" ? (
+            <>
+              V tomto prohlížeči: ke zhlédnutí {formatNumber(current.watchlist, locale)},
+              zhlédnuto {formatNumber(current.watched, locale)},{" "}
+              {countCs(current.showsInProgress, SHOWS_IN_PROGRESS_CS)} (
+              {countCs(current.episodes, TICKED_EPISODES_CS)}), ohodnoceno{" "}
+              {formatNumber(current.ratings, locale)}
+              {current.collections > 0 && `, ${countCs(current.collections, LISTS_CS)}`}
+              .
+              {otherProfileCount > 0 &&
+                ` Záloha zahrne i ${countCs(otherProfileCount, OTHER_PROFILES_CS)}.`}
+            </>
+          ) : (
+            <>
+              In this browser: {current.watchlist} to watch, {current.watched}{" "}
+              watched, {current.showsInProgress} series in progress (
+              {current.episodes} episode{current.episodes === 1 ? "" : "s"}{" "}
+              ticked), {current.ratings} rated
+              {current.collections > 0 &&
+                `, ${current.collections} list${current.collections === 1 ? "" : "s"}`}
+              .
+              {otherProfileCount > 0 &&
+                ` The backup also carries ${otherProfileCount} other profile${
+                  otherProfileCount === 1 ? "" : "s"
+                }.`}
+            </>
+          )}
         </p>
-      )}
 
-      {exportGaps.length > 0 && (
-        <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-4 space-y-2">
-          <h3 className="font-semibold text-red-200 flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4" aria-hidden="true" />
-            {t("Not in your last backup", "Chybí ve vaší poslední záloze")}
-          </h3>
-          <p className="text-sm text-red-100/80 leading-relaxed">
-            {t(
-              "This browser could not read the following, so restoring that file will not bring them back:",
-              "Následující data se v tomto prohlížeči nepodařilo přečíst, takže je obnovení z tohoto souboru nevrátí:",
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+          {/* The button keeps focus while the backup is built: native `disabled`
+              would blur the very control that was just pressed. */}
+          <button
+            onClick={handleExport}
+            disabled={isReadingStorage || isRestoring}
+            aria-disabled={isExporting || undefined}
+            className="btn btn-primary aria-disabled:cursor-wait"
+          >
+            {isExporting ? (
+              <span
+                className="size-4 animate-spin rounded-full border-2 border-accent-ink/25 border-t-accent-ink"
+                aria-hidden="true"
+              />
+            ) : (
+              <Download className="size-[18px]" aria-hidden="true" />
             )}
-          </p>
-          <ul className="list-disc pl-5 text-sm text-red-100/80 space-y-1">
-            {exportGaps.map((gap, index) => (
-              <li key={index}>
-                {describeUnreadable(gap, locale)}
-                {gap.raw === null
-                  ? t(" – the browser refused to read it", " – prohlížeč odmítl data přečíst")
-                  : t(
-                      " – the stored text is kept in the file as it was found",
-                      " – uložený text je v souboru zachovaný tak, jak byl nalezen",
-                    )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+            {isExporting ? t("Preparing…", "Připravuje se…") : t("Download backup", "Stáhnout zálohu")}
+          </button>
 
-      {pending && (
-        <RestoreConfirmation
-          filename={pending.filename}
-          summary={summarizeBackup(pending.data)}
-          replacesProfiles={pending.data.activeProfile !== null}
-          exportedAt={pending.data.exportedAt}
-          isRestoring={isRestoring}
-          returnFocusTo={restoreButtonRef}
-          onConfirm={confirmRestore}
-          onCancel={() => {
-            if (!restoring.current) setPending(null);
-          }}
-        />
-      )}
+          <button
+            ref={restoreButtonRef}
+            onClick={() => {
+              fileProfileId.current = watchlistProfileId;
+              fileInputRef.current?.click();
+            }}
+            disabled={isRestoring}
+            className="btn btn-secondary"
+          >
+            <Upload className="size-[18px]" aria-hidden="true" />
+            {t("Restore from file", "Obnovit ze souboru")}
+          </button>
+
+          {/* Reached only through the button above. As a Tab stop of its own it
+              was a second, invisible control for the same picker – focusable,
+              announced, and showing no focus at all. */}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/json,.json"
+            disabled={isRestoring}
+            tabIndex={-1}
+            aria-hidden="true"
+            className="sr-only"
+            aria-label={t("Choose a backup file", "Vybrat soubor se zálohou")}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) handleFile(file);
+            }}
+          />
+        </div>
+
+        {readingFilename !== null && (
+          <p role="status" className="flex items-center gap-2.5 break-all text-sm text-fg-muted">
+            <span
+              className="size-3.5 shrink-0 animate-spin rounded-full border-2 border-fg/15 border-t-accent"
+              aria-hidden="true"
+            />
+            {t("Reading", "Načítá se")} {readingFilename}…
+          </p>
+        )}
+
+        {exportGaps.length > 0 && (
+          <div className="space-y-2 rounded-2xl bg-danger-soft p-4 ring-1 ring-inset ring-danger/25 sm:p-5">
+            <h3 className="flex items-center gap-2 font-semibold text-danger">
+              <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
+              {t("Not in your last backup", "Chybí ve vaší poslední záloze")}
+            </h3>
+            <p className="text-sm leading-relaxed text-fg-muted">
+              {t(
+                "This browser could not read the following, so restoring that file will not bring them back:",
+                "Následující data se v tomto prohlížeči nepodařilo přečíst, takže je obnovení z tohoto souboru nevrátí:",
+              )}
+            </p>
+            <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed text-fg-muted marker:text-danger">
+              {exportGaps.map((gap, index) => (
+                <li key={index}>
+                  {describeUnreadable(gap, locale)}
+                  {gap.raw === null
+                    ? t(" – the browser refused to read it", " – prohlížeč odmítl data přečíst")
+                    : t(
+                        " – the stored text is kept in the file as it was found",
+                        " – uložený text je v souboru zachovaný tak, jak byl nalezen",
+                      )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {pending && (
+          <RestoreConfirmation
+            filename={pending.filename}
+            summary={summarizeBackup(pending.data)}
+            replacesProfiles={pending.data.activeProfile !== null}
+            exportedAt={pending.data.exportedAt}
+            isRestoring={isRestoring}
+            returnFocusTo={restoreButtonRef}
+            onConfirm={confirmRestore}
+            onCancel={() => {
+              if (!restoring.current) setPending(null);
+            }}
+          />
+        )}
+      </div>
     </section>
   );
 }
@@ -625,21 +643,24 @@ function RestoreConfirmation({
       aria-describedby={replacesProfiles
         ? "restore-contents restore-replaces restore-warning"
         : "restore-contents restore-warning"}
-      className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 space-y-3"
+      className="animate-scale-in space-y-3 rounded-2xl bg-warning-soft p-4 ring-1 ring-inset ring-warning/30 sm:p-5 [&_strong]:font-semibold [&_strong]:text-fg"
     >
       <h3
         id="restore-heading"
-        className="font-semibold text-amber-200 flex items-center gap-2"
+        className="flex items-center gap-2 font-semibold text-warning"
       >
-        <AlertTriangle className="w-4 h-4" aria-hidden="true" />
+        <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
         {t("Replace what is in this browser?", "Nahradit obsah tohoto prohlížeče?")}
       </h3>
 
-      <p className="text-sm text-amber-100/80 break-all">
-        {t("File:", "Soubor:")} <strong>{filename}</strong>
+      <p className="flex items-start gap-2 break-all text-sm text-fg-muted">
+        <FileJson className="mt-0.5 size-4 shrink-0 text-fg-subtle" aria-hidden="true" />
+        <span>
+          {t("File:", "Soubor:")} <strong>{filename}</strong>
+        </span>
       </p>
 
-      <p id="restore-contents" className="text-sm text-amber-100/80 leading-relaxed">
+      <p id="restore-contents" className="text-sm leading-relaxed text-fg-muted">
         {locale === "cs" ? (
           <>
             V této záloze je: ke zhlédnutí{" "}
@@ -669,7 +690,7 @@ function RestoreConfirmation({
       </p>
 
       {replacesProfiles && (
-        <p id="restore-replaces" className="text-sm text-amber-100/80 leading-relaxed">
+        <p id="restore-replaces" className="text-sm leading-relaxed text-fg-muted">
           {locale === "cs" ? (
             <>
               Tím se nahradí všechny profily v tomto prohlížeči. Profily, které
@@ -697,7 +718,7 @@ function RestoreConfirmation({
         </p>
       )}
 
-      <p id="restore-warning" className="text-sm text-amber-100/80">
+      <p id="restore-warning" className="text-sm leading-relaxed text-fg-muted">
         {t(
           "Restoring replaces the lists in this browser. It cannot be undone – if you have anything here worth keeping, download a backup first.",
           "Obnovení nahradí seznamy v tomto prohlížeči a nejde vrátit zpět – pokud tu máte něco, o co nechcete přijít, nejdřív si stáhněte zálohu.",
@@ -707,11 +728,11 @@ function RestoreConfirmation({
       {/* aria-disabled rather than disabled while restoring: native disabled
           blurs the pressed button, and a refused restore keeps this dialog up
           for a retry with focus nowhere. The handlers refuse a second press. */}
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap gap-2.5 pt-1">
         <button
           onClick={onConfirm}
           aria-disabled={isRestoring || undefined}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 aria-disabled:opacity-60 aria-disabled:cursor-wait text-sm font-semibold text-black transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+          className="btn btn-danger aria-disabled:cursor-wait"
         >
           {isRestoring ? t("Restoring…", "Obnovuje se…") : t("Replace and restore", "Nahradit a obnovit")}
         </button>
@@ -719,7 +740,7 @@ function RestoreConfirmation({
           ref={cancelRef}
           onClick={onCancel}
           aria-disabled={isRestoring || undefined}
-          className="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 aria-disabled:opacity-60 aria-disabled:cursor-wait text-sm font-semibold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          className="btn btn-ghost aria-disabled:cursor-wait"
         >
           {t("Cancel", "Zrušit")}
         </button>

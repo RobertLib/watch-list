@@ -69,7 +69,7 @@ function MoodSkeleton({
   platform?: StreamingPlatform;
 }) {
   return (
-    <div className="container mx-auto px-6 lg:px-8 py-8">
+    <div className="page-container pb-8 pt-10 sm:pt-14">
       <MoodHeading mood={mood} platform={platform} page={1} />
       <LoadingSection count={12} />
     </div>
@@ -125,7 +125,7 @@ function MoodPicks({ mood, platform, snapshot }: MoodContentProps) {
           // The build's picks stay up; the visitor's own (their region, their
           // services) are what did not arrive.
           <SnapshotRefreshNotice
-            className="mb-8"
+            className="mb-10"
             message={t(
               "Showing saved picks – the ones for your region and services could not be loaded.",
               "Zobrazujeme uložený výběr – tipy pro váš region a vaše služby se nepodařilo načíst.",
@@ -160,33 +160,36 @@ function MoodHeading({
   const t = useT();
   const locale = useLocale();
   return (
-    <div className="mb-8">
+    <div className="mb-10 sm:mb-12">
       <Link
         href={platform ? moodHref(mood.slug) : "/moods"}
         prefetch={false}
-        className="inline-flex items-center gap-1.5 text-sm text-gray-400 hover:text-white transition-colors mb-4"
+        className="btn btn-ghost btn-sm -ml-3 mb-6 h-auto min-h-9 whitespace-normal py-2 text-left leading-snug sm:mb-8"
       >
-        <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+        <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
         {platform
           ? t(`${mood.label}, on every service`, `${mood.label} – na všech službách`)
           : t("All moods", "Všechny nálady")}
       </Link>
-      <p className="text-sm font-semibold uppercase tracking-wide text-gray-400 mb-2">
-        <span aria-hidden="true" className="mr-1.5">
+      <p className="eyebrow mb-3 flex items-center gap-2">
+        <span
+          aria-hidden="true"
+          className="text-base leading-none tracking-normal"
+        >
           {mood.emoji}
         </span>
         {mood.label}
       </p>
-      <h1 className="text-4xl font-bold text-white mb-3">
+      <h1 className="heading-display max-w-4xl text-[2.75rem] text-fg sm:text-6xl">
         {mood.title}
         {platform && ` ${onPlatform(platform, locale)}`}
       </h1>
-      <p className="text-gray-400 text-lg max-w-2xl">
+      <p className="mt-4 max-w-2xl text-lg leading-relaxed text-fg-muted">
         {mood.description}
         {page > 1 && t(` – page ${page}`, ` – strana ${page}`)}
       </p>
       {platform && (
-        <p className="text-gray-500 text-sm mt-2 max-w-2xl">
+        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-fg-subtle">
           {locale === "cs" ? (
             <>
               Jen to, co je na službě {platform.name} ve vašem regionu právě
@@ -242,7 +245,7 @@ function MoodPicksView({
   ).map((other) => localizeMood(other, locale));
 
   return (
-    <div className="container mx-auto px-6 lg:px-8 py-8">
+    <div className="page-container pb-8 pt-10 sm:pt-14">
       <MoodHeading mood={mood} platform={platform} page={page} />
       {notice}
 
@@ -276,7 +279,7 @@ function MoodPicksView({
         />
       ) : mood.movie ? (
         shows.length > 0 && (
-          <div className="mt-12">
+          <div className="mt-14 sm:mt-16">
             <MediaSection
               title={t("Series", "Seriály")}
               items={shows}
@@ -300,25 +303,25 @@ function MoodPicksView({
       {totalPages > 1 && (
         <nav
           aria-label={t("Pagination", "Stránkování")}
-          className="flex items-center justify-center gap-4 mt-12"
+          className="mt-12 flex flex-wrap items-center justify-center gap-3 sm:mt-14"
         >
           {page > 1 && (
             <Link
               href={moodHref(mood.slug, page - 1, platform?.slug)}
               prefetch={false}
-              className="px-5 py-2 rounded-lg bg-gray-800 text-white hover:bg-gray-700 transition-colors"
+              className="btn btn-secondary"
             >
               {t("← Previous", "← Předchozí")}
             </Link>
           )}
-          <span className="text-gray-400 text-sm">
+          <span className="tabular px-2 text-sm text-fg-subtle">
             {t(`Page ${page} of ${totalPages}`, `Strana ${page} z ${totalPages}`)}
           </span>
           {page < totalPages && (
             <Link
               href={moodHref(mood.slug, page + 1, platform?.slug)}
               prefetch={false}
-              className="px-5 py-2 rounded-lg bg-gray-800 text-white hover:bg-gray-700 transition-colors"
+              className="btn btn-secondary"
             >
               {t("Next →", "Další →")}
             </Link>
@@ -328,8 +331,8 @@ function MoodPicksView({
 
       {/* Sideways links between the mood and its per-platform views. */}
       {mood.platforms && (
-        <section className="mt-16 border-t border-gray-800 pt-8">
-          <h2 className="text-xl font-semibold text-white mb-4">
+        <section className="mt-16 border-t border-line pt-12 sm:mt-20 sm:pt-14">
+          <h2 className="section-title mb-5 sm:mb-6">
             {platform
               ? t(`${mood.title} on other platforms`, `${mood.title} na jiných službách`)
               : t(
@@ -345,7 +348,7 @@ function MoodPicksView({
                 <Link
                   href={moodHref(mood.slug, 1, other.slug)}
                   prefetch={false}
-                  className="inline-flex items-center px-4 py-2 rounded-full bg-white/5 hover:bg-white/10 text-sm text-gray-300 hover:text-white transition-colors"
+                  className="chip h-10 px-4"
                 >
                   {other.name}
                 </Link>
@@ -357,10 +360,12 @@ function MoodPicksView({
 
       <section
         className={
-          mood.platforms ? "mt-10" : "mt-16 border-t border-gray-800 pt-8"
+          mood.platforms
+            ? "mt-12 sm:mt-14"
+            : "mt-16 border-t border-line pt-12 sm:mt-20 sm:pt-14"
         }
       >
-        <h2 className="text-xl font-semibold text-white mb-4">
+        <h2 className="section-title mb-5 sm:mb-6">
           {t("Another kind of evening", "Jiný typ večera")}
         </h2>
         <ul className="flex flex-wrap gap-2">
@@ -369,9 +374,11 @@ function MoodPicksView({
               <Link
                 href={moodHref(other.slug)}
                 prefetch={false}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 hover:bg-white/10 text-sm text-gray-300 hover:text-white transition-colors"
+                className="chip h-10 gap-2 pl-3.5 pr-4"
               >
-                <span aria-hidden="true">{other.emoji}</span>
+                <span aria-hidden="true" className="text-base leading-none">
+                  {other.emoji}
+                </span>
                 {other.label}
               </Link>
             </li>
@@ -380,7 +387,7 @@ function MoodPicksView({
             <Link
               href="/moods"
               prefetch={false}
-              className="inline-flex items-center px-4 py-2 rounded-full border border-white/10 hover:bg-white/10 text-sm text-gray-300 hover:text-white transition-colors"
+              className="chip h-10 px-4 font-semibold text-accent hover:text-accent-strong"
             >
               {t("All moods →", "Všechny nálady →")}
             </Link>

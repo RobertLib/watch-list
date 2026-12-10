@@ -4,14 +4,18 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "@/i18n/Link";
 import {
+  AlertTriangle,
   ArrowDown,
+  ArrowRight,
   ArrowUp,
   Check,
+  Flame,
   RotateCcw,
   Share2,
-  Star,
   Trophy,
+  X,
 } from "lucide-react";
+import { StarIcon } from "@/components/icons";
 import { getRatingDuel, resolveRatingDuel } from "@/lib/api";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 import { toast } from "@/components/Toast";
@@ -53,6 +57,10 @@ function formatScore(score: number, locale: Locale): string {
         maximumFractionDigits: 1,
       });
 }
+
+// One shape for a card and its placeholder: a wide still when the pair is
+// stacked on a phone, squarer once they stand side by side.
+const CARD_SHAPE = "aspect-video sm:aspect-[4/3] lg:aspect-[16/11]";
 
 type Phase =
   | "loading"
@@ -348,8 +356,11 @@ export function HigherLowerGame() {
 
   if (phase === "error" || phase === "next-error") {
     return (
-      <div className="max-w-3xl mx-auto text-center py-16 space-y-4">
-        <p className="text-gray-400">
+      <div className="mx-auto max-w-md py-16 text-center sm:py-20">
+        <div className="mx-auto mb-5 grid size-12 place-items-center rounded-xl bg-danger-soft text-danger ring-1 ring-inset ring-danger/20">
+          <AlertTriangle className="size-5" aria-hidden="true" />
+        </div>
+        <p className="text-lg font-medium leading-snug text-fg">
           {phase === "next-error"
             ? t(
                 "Could not load the next film just now. Your streak is still intact.",
@@ -362,9 +373,9 @@ export function HigherLowerGame() {
         </p>
         <button
           onClick={phase === "next-error" ? loadNextChallenger : restart}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 font-semibold text-white transition-colors"
+          className="btn btn-primary mt-6"
         >
-          <RotateCcw className="w-4 h-4" aria-hidden="true" />
+          <RotateCcw className="size-4" aria-hidden="true" />
           {t("Try again", "Zkusit znovu")}
         </button>
       </div>
@@ -372,36 +383,63 @@ export function HigherLowerGame() {
   }
 
   if (!champion) {
-    return (
-      <div className="py-16">
-        <LoadingSpinner />
-      </div>
-    );
+    return <DuelSkeleton />;
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
-      <div className="flex items-center justify-between text-sm">
-        <span className="text-gray-400">
+    <div className="mx-auto max-w-5xl space-y-6 sm:space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span
+          className={cn(
+            "tag h-8 gap-1.5 px-3 text-sm font-medium",
+            streak > 0 && "bg-accent-soft text-accent",
+          )}
+        >
+          <Flame className="size-4" aria-hidden="true" />
           {t("Streak", "Série")}{" "}
-          <span className="text-white font-semibold">{streak}</span>
+          <span
+            className={cn(
+              "font-semibold tabular",
+              streak > 0 ? "text-accent" : "text-fg",
+            )}
+          >
+            {streak}
+          </span>
         </span>
         {record.best > 0 && (
-          <span className="flex items-center gap-1.5 text-gray-400">
-            <Trophy className="w-4 h-4" aria-hidden="true" />
+          <span className="tag h-8 gap-1.5 px-3 text-sm font-medium tabular">
+            <Trophy className="size-4 text-fg-subtle" aria-hidden="true" />
             {t("best", "rekord")} {formatNumber(record.best, locale)}
           </span>
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+      {/* The face-off: the film to beat, and the one being guessed. Side by
+          side from a small tablet up, stacked on a phone. */}
+      <div className="relative grid gap-3 sm:grid-cols-2 sm:gap-5">
         <FilmCard film={champion} rating={champion.rating} />
-        {challenger && (
+        {challenger ? (
           <FilmCard
             film={challenger}
             rating={revealed}
             highlight={phase === "over"}
+            confirmed={phase === "revealed"}
           />
+        ) : (
+          phase === "loading" && (
+            <div
+              className={cn("skeleton rounded-2xl", CARD_SHAPE)}
+              aria-hidden="true"
+            />
+          )
+        )}
+        {(challenger || phase === "loading") && (
+          <div
+            className="glass pointer-events-none absolute left-1/2 top-1/2 z-10 grid size-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full font-display text-xl italic text-fg shadow-pop sm:size-14 sm:text-2xl"
+            aria-hidden="true"
+          >
+            {t("vs", "vs")}
+          </div>
         )}
       </div>
 
@@ -427,19 +465,19 @@ export function HigherLowerGame() {
       </p>
 
       {(phase === "playing" || phase === "judging") && challenger && (
-        <div className="space-y-3">
-          <p className="text-center text-gray-400 text-sm">
+        <div className="space-y-5 text-center">
+          <p className="mx-auto max-w-xl text-base leading-relaxed text-fg-muted sm:text-lg">
             {locale === "cs" ? (
               <>
-                Má <span className="text-white">{challenger.title}</span> vyšší,
+                Má <span className="font-semibold text-fg">{challenger.title}</span> vyšší,
                 nebo nižší hodnocení než{" "}
-                <span className="text-white">{champion.title}</span>?
+                <span className="font-semibold text-fg">{champion.title}</span>?
               </>
             ) : (
               <>
-                Did <span className="text-white">{challenger.title}</span> score
+                Did <span className="font-semibold text-fg">{challenger.title}</span> score
                 higher or lower than{" "}
-                <span className="text-white">{champion.title}</span>?
+                <span className="font-semibold text-fg">{champion.title}</span>?
               </>
             )}
           </p>
@@ -447,22 +485,29 @@ export function HigherLowerGame() {
               than disabled: native disabled blurs the button just pressed,
               and unmounting it – as the spinner used to – loses focus too.
               `guess` refuses a second answer while one is pending. */}
-          <div className="flex gap-3 justify-center" aria-busy={phase === "judging"}>
+          <div
+            className="mx-auto grid max-w-md grid-cols-2 gap-3"
+            aria-busy={phase === "judging"}
+          >
             <button
               ref={choicesRef}
               onClick={() => guess("higher")}
               aria-disabled={phase === "judging"}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-green-600 hover:bg-green-700 font-semibold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-green-400 aria-disabled:opacity-60 aria-disabled:cursor-wait"
+              className="btn btn-secondary btn-lg h-14 text-base aria-disabled:cursor-wait aria-disabled:opacity-60"
             >
-              <ArrowUp className="w-4 h-4" aria-hidden="true" />
+              <span className="grid size-7 place-items-center rounded-full bg-success-soft text-success">
+                <ArrowUp className="size-4" strokeWidth={2.5} aria-hidden="true" />
+              </span>
               {t("Higher", "Vyšší")}
             </button>
             <button
               onClick={() => guess("lower")}
               aria-disabled={phase === "judging"}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-red-600 hover:bg-red-700 font-semibold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400 aria-disabled:opacity-60 aria-disabled:cursor-wait"
+              className="btn btn-secondary btn-lg h-14 text-base aria-disabled:cursor-wait aria-disabled:opacity-60"
             >
-              <ArrowDown className="w-4 h-4" aria-hidden="true" />
+              <span className="grid size-7 place-items-center rounded-full bg-danger-soft text-danger">
+                <ArrowDown className="size-4" strokeWidth={2.5} aria-hidden="true" />
+              </span>
               {t("Lower", "Nižší")}
             </button>
           </div>
@@ -470,45 +515,52 @@ export function HigherLowerGame() {
       )}
 
       {phase === "loading" && (
-        <div className="py-4">
+        <div className="flex min-h-14 items-center justify-center">
           <LoadingSpinner />
         </div>
       )}
 
       {phase === "revealed" && (
-        <div className="text-center space-y-3">
-          <p className="text-green-300 font-semibold">
+        <div className="flex animate-fade-up flex-col items-center gap-5 text-center">
+          <p className="flex items-center gap-2.5 text-lg font-semibold text-success">
+            <span className="grid size-7 place-items-center rounded-full bg-success text-canvas">
+              <Check className="size-4" strokeWidth={3} aria-hidden="true" />
+            </span>
             {t("Correct.", "Správně!")}
           </p>
           <button
             ref={nextRoundRef}
             onClick={next}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-blue-600 hover:bg-blue-700 font-semibold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+            className="btn btn-primary btn-lg min-w-48"
           >
             {t("Next round", "Další kolo")}
+            <ArrowRight className="size-[18px]" aria-hidden="true" />
           </button>
         </div>
       )}
 
       {phase === "complete" && (
-        <div className="rounded-xl border border-green-500/40 bg-green-500/10 p-5 text-center space-y-3">
-          <p className="text-green-300 font-semibold">
+        <div className="panel mx-auto max-w-xl animate-fade-up p-6 text-center shadow-card sm:p-8">
+          <div className="mx-auto mb-5 grid size-14 place-items-center rounded-2xl bg-success-soft text-success ring-1 ring-inset ring-success/25">
+            <Trophy className="size-6" aria-hidden="true" />
+          </div>
+          <p className="heading-display text-3xl text-fg sm:text-4xl">
             {t(
               "That was every film in the game.",
               "To byly všechny filmy ve hře.",
             )}
           </p>
-          <p className="text-gray-400 text-sm">
+          <p className="mt-3 text-fg-muted tabular">
             {t("Final score", "Konečné skóre")} {streak}
             {beatBest && t(" – a new best.", " – nový rekord!")}
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
             <button
               ref={playAgainRef}
               onClick={restart}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-blue-600 hover:bg-blue-700 font-semibold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+              className="btn btn-primary btn-lg"
             >
-              <RotateCcw className="w-4 h-4" aria-hidden="true" />
+              <RotateCcw className="size-[18px]" aria-hidden="true" />
               {t("Play again", "Hrát znovu")}
             </button>
             <ShareRunButton streak={streak} beatBest={beatBest} />
@@ -517,11 +569,25 @@ export function HigherLowerGame() {
       )}
 
       {phase === "over" && (
-        <div className="rounded-xl border border-gray-700 bg-gray-900/60 p-5 text-center space-y-3">
-          <p className="text-red-300 font-semibold">
+        <div className="panel mx-auto max-w-xl animate-fade-up p-6 text-center shadow-card sm:p-8">
+          <div
+            className={cn(
+              "mx-auto mb-5 grid size-14 place-items-center rounded-2xl ring-1 ring-inset",
+              beatBest
+                ? "bg-accent-soft text-accent ring-accent/25"
+                : "bg-danger-soft text-danger ring-danger/20",
+            )}
+          >
+            {beatBest ? (
+              <Trophy className="size-6" aria-hidden="true" />
+            ) : (
+              <X className="size-6" strokeWidth={2.5} aria-hidden="true" />
+            )}
+          </div>
+          <p className="heading-display text-3xl text-fg sm:text-4xl">
             {t("That one went the other way.", "Tentokrát vedle.")}
           </p>
-          <p className="text-gray-400 text-sm">
+          <p className="mt-3 text-sm text-fg-muted tabular sm:text-base">
             {locale === "cs"
               ? streak === 0
                 ? "Tentokrát bez jediné trefy"
@@ -529,19 +595,44 @@ export function HigherLowerGame() {
               : <>You got {streak} right</>}
             {beatBest && t(" – a new best.", " – nový rekord!")}
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
             <button
               ref={playAgainRef}
               onClick={restart}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-blue-600 hover:bg-blue-700 font-semibold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+              className="btn btn-primary btn-lg"
             >
-              <RotateCcw className="w-4 h-4" aria-hidden="true" />
+              <RotateCcw className="size-[18px]" aria-hidden="true" />
               {t("Play again", "Hrát znovu")}
             </button>
             <ShareRunButton streak={streak} beatBest={beatBest} />
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** The face-off's shape while the opening pair is fetched. */
+function DuelSkeleton() {
+  const t = useT();
+
+  return (
+    <div role="status" aria-live="polite" className="mx-auto max-w-5xl">
+      <span className="sr-only">{t("Loading...", "Načítání…")}</span>
+      <div className="space-y-6 sm:space-y-8" aria-hidden="true">
+        <div className="skeleton h-8 w-28 rounded-full" />
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-5">
+          <div className={cn("skeleton rounded-2xl", CARD_SHAPE)} />
+          <div className={cn("skeleton rounded-2xl", CARD_SHAPE)} />
+        </div>
+        <div className="space-y-5">
+          <div className="skeleton mx-auto h-5 w-full max-w-sm rounded-full" />
+          <div className="mx-auto grid max-w-md grid-cols-2 gap-3">
+            <div className="skeleton h-14 rounded-full" />
+            <div className="skeleton h-14 rounded-full" />
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -582,14 +673,11 @@ function ShareRunButton({
   }
 
   return (
-    <button
-      onClick={share}
-      className="inline-flex items-center gap-2 px-6 py-3 rounded-lg border border-gray-600 hover:border-gray-400 font-semibold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
-    >
+    <button onClick={share} className="btn btn-secondary btn-lg">
       {copied ? (
-        <Check className="w-4 h-4" aria-hidden="true" />
+        <Check className="size-[18px]" aria-hidden="true" />
       ) : (
-        <Share2 className="w-4 h-4" aria-hidden="true" />
+        <Share2 className="size-[18px]" aria-hidden="true" />
       )}
       {copied
         ? t("Copied", "Zkopírováno")
@@ -602,11 +690,14 @@ function FilmCard({
   film,
   rating,
   highlight = false,
+  confirmed = false,
 }: {
   film: DuelFilm;
   /** Null while it is still the thing being guessed. */
   rating: number | null;
   highlight?: boolean;
+  /** The guess on this film was right. */
+  confirmed?: boolean;
 }) {
   const locale = useLocale();
   const artwork = film.backdropPath ?? film.posterPath;
@@ -614,54 +705,82 @@ function FilmCard({
   return (
     <div
       className={cn(
-        "rounded-xl overflow-hidden border bg-gray-900",
-        highlight ? "border-red-500/50" : "border-gray-800",
+        "relative overflow-hidden rounded-2xl bg-surface-2 shadow-card",
+        CARD_SHAPE,
       )}
     >
-      <div className="relative aspect-video bg-gray-800">
-        {artwork && (
-          <Image
-            src={getImageUrl(artwork, "w500")}
-            alt={film.title}
-            fill
-            className="object-cover"
-          />
-        )}
-      </div>
-      <div className="p-3 space-y-1">
-        <p className="font-semibold text-white text-sm line-clamp-2">
-          {/* Only linked once its score is out: a link is an invitation to open
-              the page the answer is printed on. */}
-          {rating === null ? (
-            film.title
-          ) : (
-            <Link
-              href={movieHref(film.slug)}
-              prefetch={false}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-blue-300 transition-colors"
-            >
-              {film.title}
-            </Link>
-          )}
-        </p>
-        <p className="text-xs text-gray-500">{film.year ?? "—"}</p>
-        <p className="flex items-center gap-1.5 text-sm">
-          <Star
-            className="w-4 h-4 text-yellow-400"
-            fill="currentColor"
+      {artwork && (
+        <Image
+          // w780: the widest size TMDB serves for posters and backdrops alike,
+          // and close to twice the width a card is drawn at.
+          src={getImageUrl(artwork, "w780")}
+          alt={film.title}
+          fill
+          className="object-cover"
+        />
+      )}
+      <div
+        className="absolute inset-0 bg-linear-to-t from-canvas via-canvas/60 to-canvas/0"
+        aria-hidden="true"
+      />
+
+      <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-4 sm:p-5">
+        <div className="min-w-0">
+          <p className="line-clamp-2 text-lg font-semibold leading-snug text-fg sm:text-xl">
+            {/* Only linked once its score is out: a link is an invitation to open
+                the page the answer is printed on. */}
+            {rating === null ? (
+              film.title
+            ) : (
+              <Link
+                href={movieHref(film.slug)}
+                prefetch={false}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="transition-colors hover:text-accent"
+              >
+                {film.title}
+              </Link>
+            )}
+          </p>
+          <p className="mt-0.5 text-sm text-fg-muted tabular">{film.year ?? "—"}</p>
+        </div>
+        <p className="flex shrink-0 items-center gap-1.5">
+          <StarIcon
+            className="size-6 fill-accent text-accent lg:size-7"
             aria-hidden="true"
           />
+          {/* Keyed apart, so the score mounts fresh – and pops – when revealed. */}
           {rating === null ? (
-            <span className="text-gray-500">?</span>
+            <span
+              key="hidden"
+              className="heading-display text-5xl text-fg-subtle lg:text-6xl"
+            >
+              ?
+            </span>
           ) : (
-            <span className="text-white font-semibold tabular-nums">
+            <span
+              key="score"
+              className="heading-display inline-block animate-pop text-5xl text-fg tabular lg:text-6xl"
+            >
               {formatScore(rating, locale)}
             </span>
           )}
         </p>
       </div>
+
+      {/* Over the picture rather than on the frame, which the picture covers. */}
+      <div
+        className={cn(
+          "pointer-events-none absolute inset-0 rounded-2xl ring-inset transition-shadow duration-300",
+          highlight
+            ? "ring-2 ring-danger/80"
+            : confirmed
+              ? "ring-2 ring-success/80"
+              : "ring-1 ring-white/10",
+        )}
+        aria-hidden="true"
+      />
     </div>
   );
 }

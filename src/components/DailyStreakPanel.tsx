@@ -23,13 +23,15 @@ import type { Locale } from "@/i18n/locale";
 // every square still means something to the person looking at it.
 const CALENDAR_DAYS = 56;
 
+// A catch-up wears its outcome's colour at a lighter step: solved or not is
+// the first thing read, "on the day or later" the second.
 const OUTCOME_STYLE: Record<DayOutcome, string> = {
-  won: "bg-green-500",
-  lost: "bg-red-500/70",
-  "archive-won": "bg-blue-500/60",
-  "archive-lost": "bg-blue-500/25",
-  today: "bg-gray-700 ring-1 ring-blue-400",
-  missed: "bg-gray-800",
+  won: "bg-success",
+  lost: "bg-danger",
+  "archive-won": "bg-success/40",
+  "archive-lost": "bg-danger/35",
+  today: "bg-white/[0.07] ring-2 ring-inset ring-accent",
+  missed: "bg-white/[0.07]",
 };
 
 const OUTCOME_LABEL: Record<Locale, Record<DayOutcome, string>> = {
@@ -151,29 +153,26 @@ export function DailyStreakPanel() {
   return (
     <section
       aria-labelledby="daily-record-heading"
-      className="max-w-2xl mx-auto rounded-xl border border-gray-800 bg-gray-900/60 p-5 space-y-5"
+      className="panel p-5 sm:p-6 lg:p-8"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2
-          id="daily-record-heading"
-          className="text-lg font-semibold text-white"
-        >
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <h2 id="daily-record-heading" className="section-title">
           {t("Your record", "Vaše statistiky")}
         </h2>
-        <div className="flex items-center gap-4 text-sm">
+        <div className="flex flex-wrap items-center gap-2">
           {streak > 0 && (
-            <span className="flex items-center gap-1.5 text-orange-300">
-              <Flame className="w-4 h-4" aria-hidden="true" />
+            <span className="tag h-7 gap-1.5 bg-accent-soft px-2.5 text-xs text-accent tabular">
+              <Flame className="size-3.5" aria-hidden="true" />
               {streak}
             </span>
           )}
           {state.bestStreak > 0 && (
-            <span className="flex items-center gap-1.5 text-gray-400">
-              <Trophy className="w-4 h-4" aria-hidden="true" />
+            <span className="tag h-7 gap-1.5 px-2.5 text-xs tabular">
+              <Trophy className="size-3.5 text-fg-subtle" aria-hidden="true" />
               {t("best", "rekord")} {formatNumber(state.bestStreak, locale)}
             </span>
           )}
-          <span className="text-gray-400">
+          <span className="px-1 text-sm text-fg-subtle tabular">
             {locale === "cs" ? (
               <>
                 odehráno {formatNumber(state.played, locale)} · vyřešeno{" "}
@@ -188,90 +187,113 @@ export function DailyStreakPanel() {
         </div>
       </div>
 
-      <div>
-        <div
-          className="grid grid-flow-col grid-rows-7 gap-1 justify-start"
-          role="img"
-          aria-label={describeCalendar(outcomes, locale)}
-        >
-          {days.map((day, index) => {
-            const outcome = outcomes[index];
-            return (
-              <span
-                key={day}
-                title={`${formatPuzzleDay(day, locale)} – ${OUTCOME_LABEL[locale][outcome]}`}
-                className={cn("h-3 w-3 rounded-sm", OUTCOME_STYLE[outcome])}
-              />
-            );
-          })}
-        </div>
-
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500">
-          {LEGEND_OUTCOMES.map((outcome) => (
-            <Legend
-              key={outcome}
-              className={OUTCOME_STYLE[outcome]}
-              label={capitalize(OUTCOME_LABEL[locale][outcome])}
-            />
-          ))}
-        </div>
-      </div>
-
-      <div>
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-medium text-gray-300">
-            {t("Badges", "Odznaky")}{" "}
-            <span className="text-gray-500">
-              {earned.length}/{TOTAL_BADGES}
-            </span>
-          </h3>
-          <Link
-            href="/daily/archive"
-            prefetch={false}
-            className="inline-flex items-center gap-1.5 text-sm text-blue-400 hover:text-blue-300 transition-colors"
+      <div className="mt-6 grid gap-8 sm:mt-8 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-12">
+        <div>
+          <div
+            className="grid w-max grid-flow-col grid-rows-7 gap-1.5"
+            role="img"
+            aria-label={describeCalendar(outcomes, locale)}
           >
-            <History className="w-4 h-4" aria-hidden="true" />
-            {t("Archive", "Archiv")}
-          </Link>
+            {days.map((day, index) => {
+              const outcome = outcomes[index];
+              return (
+                <span
+                  key={day}
+                  title={`${formatPuzzleDay(day, locale)} – ${OUTCOME_LABEL[locale][outcome]}`}
+                  className={cn(
+                    "size-4 rounded-[4px] sm:size-[1.125rem]",
+                    OUTCOME_STYLE[outcome],
+                  )}
+                />
+              );
+            })}
+          </div>
+
+          <div className="mt-4 flex max-w-sm flex-wrap items-center gap-x-4 gap-y-2 text-xs text-fg-subtle">
+            {LEGEND_OUTCOMES.map((outcome) => (
+              <Legend
+                key={outcome}
+                className={OUTCOME_STYLE[outcome]}
+                label={capitalize(OUTCOME_LABEL[locale][outcome])}
+              />
+            ))}
+          </div>
         </div>
 
-        <ul className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-          {badges.map((badge) => (
-            <li
-              key={badge.id}
-              className={cn(
-                "flex items-center gap-2.5 rounded-lg border px-3 py-2",
-                badge.earned
-                  ? "border-yellow-500/30 bg-yellow-500/10"
-                  : "border-gray-800 bg-black/30",
-              )}
-            >
-              <span
-                aria-hidden="true"
-                className={cn("text-lg", !badge.earned && "grayscale opacity-40")}
-              >
-                {badge.emoji}
+        <div className="min-w-0">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h3 className="text-sm font-semibold text-fg">
+              {t("Badges", "Odznaky")}{" "}
+              <span className="font-normal text-fg-subtle tabular">
+                {earned.length}/{TOTAL_BADGES}
               </span>
-              <div className="min-w-0">
-                <p
+            </h3>
+            <Link
+              href="/daily/archive"
+              prefetch={false}
+              className="btn btn-ghost btn-sm -mr-2 h-10"
+            >
+              <History className="size-4" aria-hidden="true" />
+              {t("Archive", "Archiv")}
+            </Link>
+          </div>
+
+          <ul className="grid gap-2 min-[30rem]:grid-cols-2 xl:grid-cols-3">
+            {badges.map((badge) => (
+              <li
+                key={badge.id}
+                className={cn(
+                  "flex items-start gap-3 rounded-xl p-3 ring-1 ring-inset",
+                  badge.earned
+                    ? "bg-accent-soft ring-accent/25"
+                    : "bg-white/[0.03] ring-line",
+                )}
+              >
+                <span
+                  aria-hidden="true"
                   className={cn(
-                    "text-xs font-medium truncate",
-                    badge.earned ? "text-yellow-200" : "text-gray-400",
+                    "grid size-9 shrink-0 place-items-center rounded-lg text-lg",
+                    badge.earned ? "bg-accent/15" : "bg-white/[0.05]",
                   )}
                 >
-                  {badge.label}
-                </p>
-                <p className="text-[11px] text-gray-500 truncate">
-                  {badge.earned
-                    ? badge.description
-                    : badge.progress
-                      ? `${badge.progress.current}/${badge.progress.target}`
-                      : badge.description}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
+                  <span className={cn(!badge.earned && "opacity-40 grayscale")}>
+                    {badge.emoji}
+                  </span>
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p
+                    className={cn(
+                      "truncate text-[0.8125rem] font-semibold",
+                      badge.earned ? "text-fg" : "text-fg-muted",
+                    )}
+                  >
+                    {badge.label}
+                  </p>
+                  <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-fg-subtle tabular">
+                    {badge.earned
+                      ? badge.description
+                      : badge.progress
+                        ? `${badge.progress.current}/${badge.progress.target}`
+                        : badge.description}
+                  </p>
+                  {!badge.earned && badge.progress && (
+                    <div
+                      className="mt-2 h-1 overflow-hidden rounded-full bg-white/10"
+                      aria-hidden="true"
+                    >
+                      <div
+                        className="h-full rounded-full bg-accent"
+                        style={{
+                          width: `${Math.min(100, (badge.progress.current / badge.progress.target) * 100)}%`,
+                        }}
+                      />
+                    </div>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   );
@@ -280,7 +302,7 @@ export function DailyStreakPanel() {
 function Legend({ className, label }: { className: string; label: string }) {
   return (
     <span className="flex items-center gap-1.5">
-      <span className={cn("h-2.5 w-2.5 rounded-sm", className)} aria-hidden="true" />
+      <span className={cn("size-2.5 rounded-[3px]", className)} aria-hidden="true" />
       {label}
     </span>
   );

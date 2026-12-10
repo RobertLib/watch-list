@@ -49,11 +49,11 @@ export function LanguageSwitch({
           switchLocaleHref(`${pathname}${search}${window.location.hash}`, target),
         );
       }}
-      className={`inline-flex items-center gap-1.5 text-sm text-gray-400 hover:text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded ${className}`}
+      className={`inline-flex items-center gap-2 rounded-full text-sm font-medium text-fg-muted transition-colors hover:text-fg ${className}`}
       title={LABEL[target].name}
       aria-label={compact ? LABEL[target].name : undefined}
     >
-      <Languages className="w-4 h-4" aria-hidden="true" />
+      <Languages className="size-4" aria-hidden="true" />
       <span>{compact ? LABEL[target].short : LABEL[target].name}</span>
     </a>
   );

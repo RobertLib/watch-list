@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "@/i18n/Link";
+import { ArrowUpRight, MapPin } from "lucide-react";
 import { tmdbApi } from "@/lib/tmdb";
 import { formatTmdbDate } from "@/lib/dates";
 import { getProviderSearchUrl } from "@/lib/provider-urls";
@@ -29,20 +30,23 @@ function ProviderLinks({
   title: string;
 }) {
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:flex sm:flex-wrap">
       {providers.map((provider) => {
         const searchUrl = getProviderSearchUrl(provider.provider_id, title);
         const content = (
           <>
-            {/* A 24px logo: w92, the narrowest size there is, is plenty at 2x. */}
+            {/* A 40px logo: w92, the narrowest size there is, still covers it
+                at 2x. */}
             <Image
               src={tmdbApi.getImageUrl(provider.logo_path, "w92")}
               alt={provider.provider_name}
-              width={24}
-              height={24}
-              className="rounded"
+              width={40}
+              height={40}
+              className="size-10 shrink-0 rounded-xl bg-surface-2 ring-1 ring-white/10"
             />
-            <span className="text-sm text-white">{provider.provider_name}</span>
+            <span className="min-w-0 flex-1 truncate text-sm font-medium text-fg">
+              {provider.provider_name}
+            </span>
           </>
         );
 
@@ -53,14 +57,18 @@ function ProviderLinks({
             prefetch={false}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-2 bg-gray-700 hover:bg-gray-600 rounded-lg p-2 transition-colors"
+            className="group flex min-w-0 items-center gap-3 rounded-2xl bg-white/[0.04] p-1.5 pr-3 ring-1 ring-inset ring-line transition-colors hover:bg-white/[0.08] hover:ring-line-strong sm:min-w-44"
           >
             {content}
+            <ArrowUpRight
+              className="size-4 shrink-0 text-fg-subtle transition-[color,translate] group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent"
+              aria-hidden="true"
+            />
           </Link>
         ) : (
           <div
             key={provider.provider_id}
-            className="flex items-center gap-2 bg-gray-700 rounded-lg p-2"
+            className="flex min-w-0 items-center gap-3 rounded-2xl bg-white/[0.04] p-1.5 pr-4 ring-1 ring-inset ring-line sm:min-w-44"
           >
             {content}
           </div>
@@ -109,11 +117,11 @@ export function WhereToWatch({
   const checked = providers ? formatTmdbDate(checkedOn, undefined, locale) : null;
 
   return (
-    <section className="bg-gray-800 rounded-lg p-6 shadow mb-8">
-      <h2 className="text-2xl font-bold mb-3 text-white">
+    <section>
+      <h2 className="section-title">
         {t(`Where to watch ${title}`, `Kde sledovat ${title}`)}
       </h2>
-      <p className="text-gray-200 leading-relaxed">
+      <p className="mt-3 max-w-3xl leading-relaxed text-fg-muted sm:text-lg">
         {providers
           ? whereToWatchSummary(title, providers, locale)
           : t(
@@ -121,7 +129,11 @@ export function WhereToWatch({
               "Zjišťujeme, kde je k dispozici ve vašem regionu…",
             )}
       </p>
-      <p className="text-sm text-gray-400 mt-1">
+      <p className="mt-2 text-sm text-fg-subtle">
+        <MapPin
+          className="mr-1.5 inline-block size-3.5 -translate-y-px align-middle"
+          aria-hidden="true"
+        />
         {t("Region:", "Region:")} {regionName}
         {checked && (
           <>
@@ -130,16 +142,35 @@ export function WhereToWatch({
           </>
         )}
       </p>
+      {/* Not known yet: the shape of the answer, while it loads. */}
+      {!providers && (
+        <div className="panel mt-5 p-4 sm:mt-6 sm:p-5" aria-hidden="true">
+          <div className="skeleton mb-3 h-2.5 w-20 rounded-full" />
+          <div className="flex flex-wrap gap-2">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="skeleton h-[3.25rem] w-44 rounded-2xl" />
+            ))}
+          </div>
+        </div>
+      )}
       {sections.length > 0 && (
-        <div className="space-y-4 mt-5">
-          {sections.map((section) => (
-            <div key={section.label}>
-              <h3 className="font-semibold text-gray-300 mb-2">
-                {section.label}
-              </h3>
-              <ProviderLinks providers={section.items} title={title} />
-            </div>
-          ))}
+        <div className="panel mt-5 p-4 sm:mt-6 sm:p-5">
+          <div className="space-y-5">
+            {sections.map((section) => (
+              <div key={section.label}>
+                <h3 className="mb-2.5 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-fg-subtle">
+                  {section.label}
+                </h3>
+                <ProviderLinks providers={section.items} title={title} />
+              </div>
+            ))}
+          </div>
+          <p className="mt-5 border-t border-line pt-3.5 text-xs text-fg-subtle">
+            {t(
+              "Availability data from JustWatch, via TMDB",
+              "Údaje o dostupnosti: JustWatch, přes TMDB",
+            )}
+          </p>
         </div>
       )}
     </section>

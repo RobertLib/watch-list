@@ -29,11 +29,13 @@ export function MediaSection({
   emptyMessage,
   showViewToggle = false,
 }: MediaSectionProps) {
+  // No outer margin: the page stacks its sections (`space-y-*`), and a section
+  // followed by its own "Load More" sits closer to it than to the next section.
   return (
-    <section className={cn("mb-12", className)}>
+    <section className={cn(className)}>
       {(title || showViewToggle) && (
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-          {title && <h2 className="text-2xl font-bold text-white">{title}</h2>}
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-4 sm:mb-6">
+          {title && <h2 className="section-title">{title}</h2>}
           {showViewToggle && <ViewModeToggle className="ml-auto" />}
         </div>
       )}

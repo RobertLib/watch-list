@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "@/i18n/Link";
-import { CalendarDays, CalendarClock, Clapperboard, Tv } from "lucide-react";
+import { CalendarDays, ChevronRight, Clapperboard, Info, Ticket, Tv } from "lucide-react";
 import { getReleaseCalendar } from "@/lib/api";
 import { AddToCalendarButton } from "@/components/AddToCalendarButton";
 import { LoadFailureNotice } from "@/components/LoadFailureNotice";
@@ -26,6 +26,7 @@ import { useLocalDay } from "@/hooks/useLocalDay";
 import { todayLocal } from "@/lib/dates";
 import { useLocale, useT } from "@/i18n/LocaleProvider";
 import { INTL_LOCALE, type Locale } from "@/i18n/locale";
+import { cn } from "@/lib/utils";
 import { formatCount, formatNumber, pluralForm } from "@/i18n/format";
 
 const EMPTY: ReleaseCalendar = {
@@ -162,11 +163,7 @@ export function CalendarContent() {
   }, [failed, failedCount, isRefreshing, loadedSeeds, seeds, loadedRegion, region, loadedDay, today, retryCalendar]);
 
   if (isLoading || ((!hasLoaded || loadedRegion !== region || loadedSeeds !== seeds || loadedDay !== today) && seeds.length > 0)) {
-    return (
-      <div className="py-16">
-        <LoadingSpinner />
-      </div>
-    );
+    return <CalendarSkeleton />;
   }
 
   if (seeds.length === 0) return <NothingFollowed />;
@@ -202,7 +199,11 @@ export function CalendarContent() {
     />
   ) : null;
   const refreshNotice = isRefreshing ? (
-    <p className="text-sm text-gray-400 text-center" role="status">
+    <p className="flex items-center justify-center gap-2.5 text-sm text-fg-muted" role="status">
+      <span
+        className="size-3.5 shrink-0 animate-spin rounded-full border-2 border-fg/15 border-t-accent"
+        aria-hidden="true"
+      />
       {t("Updating release dates…", "Aktualizujeme termíny premiér…")}
     </p>
   ) : null;
@@ -211,48 +212,53 @@ export function CalendarContent() {
     // "Nothing on the horizon" is a claim about the whole list, and it is only
     // true of the part that was checked – so the shortfall is said here too.
     return (
-      <>
+      <div className="space-y-6">
         {failedCount === 0 && <NothingScheduled />}
         {refreshNotice}
         {loadNotice}
         <CoverageNotice calendar={calendar} />
-      </>
+      </div>
     );
   }
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-12 sm:space-y-16">
       {refreshNotice}
       {loadNotice}
       {calendar.events.length > 0 && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <p className="text-gray-400">
-              {locale === "cs" ? (
-                <>
-                  {pluralForm(calendar.events.length, locale, {
-                    en: ["", ""],
-                    cs: ["Chystá se", "Chystají se", "Chystá se"],
-                  })}{" "}
-                  {formatCount(calendar.events.length, locale, {
-                    en: ["release", "releases"],
-                    cs: ["premiéra", "premiéry", "premiér"],
-                  })}{" "}
-                  u{" "}
-                  {formatCount(seeds.length, locale, {
-                    en: ["title", "titles"],
-                    cs: ["sledovaného titulu", "sledovaných titulů", "sledovaných titulů"],
-                  })}
-                  .
-                </>
-              ) : (
-                <>
-                  {calendar.events.length} release
-                  {calendar.events.length === 1 ? "" : "s"} coming up across{" "}
-                  {seeds.length} title{seeds.length === 1 ? "" : "s"} you follow.
-                </>
-              )}
-            </p>
+          <div className="flex flex-col gap-4 rounded-2xl bg-white/[0.03] p-4 ring-1 ring-inset ring-line sm:flex-row sm:items-center sm:justify-between sm:p-5 sm:pl-6">
+            <div className="flex items-center gap-4">
+              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
+                <CalendarDays className="size-5" aria-hidden="true" />
+              </span>
+              <p className="leading-snug text-fg-muted">
+                {locale === "cs" ? (
+                  <>
+                    {pluralForm(calendar.events.length, locale, {
+                      en: ["", ""],
+                      cs: ["Chystá se", "Chystají se", "Chystá se"],
+                    })}{" "}
+                    {formatCount(calendar.events.length, locale, {
+                      en: ["release", "releases"],
+                      cs: ["premiéra", "premiéry", "premiér"],
+                    })}{" "}
+                    u{" "}
+                    {formatCount(seeds.length, locale, {
+                      en: ["title", "titles"],
+                      cs: ["sledovaného titulu", "sledovaných titulů", "sledovaných titulů"],
+                    })}
+                    .
+                  </>
+                ) : (
+                  <>
+                    {calendar.events.length} release
+                    {calendar.events.length === 1 ? "" : "s"} coming up across{" "}
+                    {seeds.length} title{seeds.length === 1 ? "" : "s"} you follow.
+                  </>
+                )}
+              </p>
+            </div>
             <AddToCalendarButton events={calendar.events} />
           </div>
 
@@ -268,18 +274,30 @@ export function CalendarContent() {
         <section key={bucket.id} aria-labelledby={`bucket-${bucket.id}`}>
           <h2
             id={`bucket-${bucket.id}`}
-            className="text-xl font-semibold text-white mb-4 flex items-center gap-2"
+            className="section-title mb-5 flex items-center gap-3 sm:mb-6"
           >
-            <CalendarDays className="w-5 h-5 text-blue-400" aria-hidden="true" />
             {bucket.label}
-            <span className="text-gray-500 font-normal text-base">
-              ({bucket.events.length})
+            {/* A count badge to the eye; "(3)" to a screen reader, as before. */}
+            <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-white/[0.07] px-2 font-sans text-[0.8125rem] font-semibold tracking-normal text-fg-muted ring-1 ring-inset ring-line tabular">
+              <span className="sr-only">(</span>
+              {bucket.events.length}
+              <span className="sr-only">)</span>
             </span>
           </h2>
-          <ul className="space-y-3">
-            {bucket.events.map((event) => (
-              <li key={event.key}>
-                <EventRow event={event} today={calendar.today} />
+          <ul className="panel divide-y divide-line overflow-hidden">
+            {groupByDay(bucket.events).map((day) => (
+              <li
+                key={day.events[0].key}
+                className="grid grid-cols-[4.25rem_minmax(0,1fr)] gap-x-2 px-2.5 py-3 sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:gap-x-4 sm:px-4 sm:py-4"
+              >
+                <DayColumn date={day.date} today={calendar.today} />
+                <ul className="space-y-1">
+                  {day.events.map((event) => (
+                    <li key={event.key}>
+                      <EventRow event={event} />
+                    </li>
+                  ))}
+                </ul>
               </li>
             ))}
           </ul>
@@ -288,23 +306,18 @@ export function CalendarContent() {
 
       {calendar.awaiting.length > 0 && (
         <section aria-labelledby="awaiting-heading">
-          <h2
-            id="awaiting-heading"
-            className="text-xl font-semibold text-white mb-2 flex items-center gap-2"
-          >
-            <CalendarClock
-              className="w-5 h-5 text-gray-400"
-              aria-hidden="true"
-            />
-            {t("No date announced", "Bez ohlášeného termínu")}
-          </h2>
-          <p className="text-gray-400 text-sm mb-4">
-            {t(
-              "These films and series have no release or next-episode date announced yet.",
-              "Tyto filmy a seriály zatím nemají ohlášenou premiéru ani datum další epizody.",
-            )}
-          </p>
-          <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+          <div className="mb-5 sm:mb-6">
+            <h2 id="awaiting-heading" className="section-title">
+              {t("No date announced", "Bez ohlášeného termínu")}
+            </h2>
+            <p className="mt-1.5 text-sm text-fg-subtle">
+              {t(
+                "These films and series have no release or next-episode date announced yet.",
+                "Tyto filmy a seriály zatím nemají ohlášenou premiéru ani datum další epizody.",
+              )}
+            </p>
+          </div>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {calendar.awaiting.map((title) => (
               <li key={`${title.mediaType ?? "tv"}-${title.id}`}>
                 <AwaitingRow title={title} />
@@ -317,6 +330,17 @@ export function CalendarContent() {
   );
 }
 
+/** A bucket's events in runs of the same day, in the order they came. */
+function groupByDay(events: CalendarEvent[]): Array<{ date: string; events: CalendarEvent[] }> {
+  const days: Array<{ date: string; events: CalendarEvent[] }> = [];
+  for (const event of events) {
+    const last = days[days.length - 1];
+    if (last && last.date === event.date) last.events.push(event);
+    else days.push({ date: event.date, events: [event] });
+  }
+  return days;
+}
+
 /**
  * Said when the list was longer than what was checked.
  *
@@ -325,6 +349,9 @@ export function CalendarContent() {
  * with the titles past the cap simply absent. Nothing here for a list that fit,
  * which is most of them: the notice is for the gap, not for the mechanism.
  */
+const NOTE_CLASS =
+  "flex items-start gap-3 rounded-2xl bg-info-soft/60 px-4 py-3.5 text-sm leading-relaxed text-fg-muted ring-1 ring-inset ring-info/20";
+
 function CoverageNotice({ calendar }: { calendar: ReleaseCalendar }) {
   const locale = useLocale();
   const requested = calendar.checked + (calendar.failedKeys?.length ?? 0);
@@ -349,17 +376,23 @@ function CoverageNotice({ calendar }: { calendar: ReleaseCalendar }) {
     });
 
     return (
-      <p className="text-sm text-gray-500 text-center" role="note">
-        Kalendář zahrnuje {formatNumber(requested, locale)} z {eligible}. {rest}
+      <p className={NOTE_CLASS} role="note">
+        <Info className="mt-0.5 size-4 shrink-0 text-info" aria-hidden="true" />
+        <span>
+          Kalendář zahrnuje {formatNumber(requested, locale)} z {eligible}. {rest}
+        </span>
       </p>
     );
   }
 
   return (
-    <p className="text-sm text-gray-500 text-center" role="note">
-      This calendar covers {requested} of the {calendar.eligible} followed
-      titles. The remaining {omitted} {omitted === 1 ? "title was" : "titles were"}{" "}
-      outside this check and may also have upcoming releases.
+    <p className={NOTE_CLASS} role="note">
+      <Info className="mt-0.5 size-4 shrink-0 text-info" aria-hidden="true" />
+      <span>
+        This calendar covers {requested} of the {calendar.eligible} followed
+        titles. The remaining {omitted} {omitted === 1 ? "title was" : "titles were"}{" "}
+        outside this check and may also have upcoming releases.
+      </span>
     </p>
   );
 }
@@ -401,81 +434,156 @@ function formatDate(date: string, locale: Locale): string {
   });
 }
 
-function EventRow({
-  event,
-  today,
-}: {
-  event: CalendarEvent;
-  today: string;
-}) {
+/**
+ * The pieces of a date for the day column – weekday, day, month and year –
+ * cut from the same format as `formatDate`, so both read the same in Czech.
+ */
+function dateParts(date: string, locale: Locale) {
+  const parts = new Intl.DateTimeFormat(INTL_LOCALE[locale], {
+    weekday: "short",
+    day: "numeric",
+    month: locale === "cs" ? "long" : "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).formatToParts(new Date(`${date}T00:00:00.000Z`));
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((entry) => entry.type === type)?.value ?? "";
+
+  return {
+    weekday: part("weekday"),
+    day: part("day"),
+    month: part("month"),
+    year: part("year"),
+  };
+}
+
+/** One day's date, calendar-leaf style, beside that day's releases. */
+function DayColumn({ date, today }: { date: string; today: string }) {
   const locale = useLocale();
+  const relative = relativeLabel(date, today, locale);
+  const { weekday, day, month, year } = dateParts(date, locale);
+  const isToday = today !== "" && date <= today;
+  // The year only where it is not this one.
+  const showYear = !today || year !== today.slice(0, 4);
+
+  return (
+    <div className="flex flex-col items-center pt-1 text-center sm:pt-1.5">
+      <span className="sr-only">{formatDate(date, locale)}</span>
+      <span
+        aria-hidden="true"
+        className={cn(
+          "eyebrow text-[0.6875rem] tracking-[0.12em]",
+          !isToday && "text-fg-subtle",
+        )}
+      >
+        {weekday}
+      </span>
+      <span
+        aria-hidden="true"
+        className={cn(
+          "mt-1 font-display text-[2.375rem] leading-none sm:text-[2.75rem]",
+          isToday ? "text-accent" : "text-fg",
+        )}
+      >
+        {day}
+      </span>
+      <span aria-hidden="true" className="mt-1 text-xs leading-tight text-fg-subtle">
+        {month}
+        {showYear && ` ${year}`}
+      </span>
+      {relative && (
+        <span className="mt-2 rounded-full bg-accent-soft px-1.5 py-0.5 text-[0.625rem] font-semibold leading-tight text-accent sm:px-2 sm:text-[0.6875rem]">
+          {relative}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function EventRow({ event }: { event: CalendarEvent }) {
   const t = useT();
   const isEpisode = event.mediaType === "tv";
-  const relative = relativeLabel(event.date, today, locale);
   const artwork = event.stillPath ?? event.posterPath;
   const code =
     event.seasonNumber !== null && event.episodeNumber !== null
       ? episodeCode(event.seasonNumber, event.episodeNumber)
       : null;
+  const inCinemas = event.movieReleaseSource === "regional-theatrical";
 
   return (
     <Link
       href={mediaHref(event.mediaType, event.slug)}
       prefetch={false}
-      className="flex gap-4 p-3 rounded-xl bg-gray-900/60 border border-gray-800 hover:border-gray-700 hover:bg-gray-900 transition-colors group focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+      className="group flex items-center gap-3 rounded-xl p-1.5 transition-colors hover:bg-white/[0.04] sm:gap-4 sm:p-2"
     >
-      <div
-        className={`relative shrink-0 overflow-hidden rounded-lg bg-gray-800 ${
-          event.stillPath ? "w-32 aspect-video" : "w-14 aspect-2/3"
-        }`}
-      >
+      {/* Every thumbnail is 16:9, so the titles line up: an episode still
+          fills it, a poster sits in it over a blurred copy of itself. */}
+      <div className="relative aspect-video w-20 shrink-0 overflow-hidden rounded-lg bg-surface-2 ring-1 ring-inset ring-white/[0.06] sm:w-32">
         {artwork ? (
-          <Image
-            src={getImageUrl(artwork, "w500")}
-            alt={event.title}
-            fill
-            className="object-cover"
-          />
+          event.stillPath ? (
+            <Image
+              src={getImageUrl(artwork, "w500")}
+              alt={event.title}
+              fill
+              className="object-cover transition-transform duration-700 ease-[var(--ease-out-expo)] group-hover:scale-[1.05]"
+            />
+          ) : (
+            <>
+              <Image
+                src={getImageUrl(artwork, "w500")}
+                alt=""
+                fill
+                className="scale-125 object-cover opacity-40 blur-md"
+              />
+              <Image
+                src={getImageUrl(artwork, "w500")}
+                alt={event.title}
+                fill
+                className="object-contain drop-shadow-[0_4px_10px_rgb(0_0_0/0.6)]"
+              />
+            </>
+          )
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-gray-600 text-xs">
+          <div className="grid h-full w-full place-items-center text-fg-subtle">
             {isEpisode ? (
-              <Tv className="w-5 h-5" aria-hidden="true" />
+              <Tv className="size-5" aria-hidden="true" />
             ) : (
-              <Clapperboard className="w-5 h-5" aria-hidden="true" />
+              <Clapperboard className="size-5" aria-hidden="true" />
             )}
           </div>
         )}
       </div>
 
-      <div className="flex-1 min-w-0 self-center">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs font-medium text-blue-300">
-            {formatDate(event.date, locale)}
-          </span>
-          {relative && (
-            <span className="text-xs rounded-full bg-blue-500/15 text-blue-300 px-2 py-0.5">
-              {relative}
-            </span>
-          )}
-        </div>
-
-        <p className="font-semibold text-white group-hover:text-blue-300 transition-colors line-clamp-1 mt-0.5">
+      <div className="min-w-0 flex-1">
+        <p className="line-clamp-1 font-medium leading-snug text-fg transition-colors group-hover:text-accent">
           {event.title}
         </p>
 
-        <p className="text-sm text-gray-400 line-clamp-1">
-          {isEpisode ? (
-            <>
-              {code}
-              {event.episodeName && ` · ${event.episodeName}`}
-            </>
-          ) : (
-            event.movieReleaseSource === "regional-theatrical"
-              ? t("In cinemas", "V kinech")
-              : t("Release date", "Premiéra")
-          )}
-        </p>
+        {isEpisode ? (
+          <p className="mt-1 truncate text-sm text-fg-subtle">
+            <span className="font-semibold text-fg-muted tabular">{code}</span>
+            {event.episodeName && ` · ${event.episodeName}`}
+          </p>
+        ) : (
+          <p className="mt-1 flex items-center gap-1.5 text-sm text-fg-subtle">
+            {inCinemas ? (
+              <Ticket className="size-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <Clapperboard className="size-4 shrink-0" aria-hidden="true" />
+            )}
+            <span>
+              {inCinemas
+                ? t("In cinemas", "V kinech")
+                : t("Release date", "Premiéra")}
+            </span>
+          </p>
+        )}
       </div>
+
+      <ChevronRight
+        className="mr-1 hidden size-4 shrink-0 text-fg-subtle opacity-0 transition-[opacity,transform] duration-300 group-hover:translate-x-0.5 group-hover:opacity-100 sm:block"
+        aria-hidden="true"
+      />
     </Link>
   );
 }
@@ -487,9 +595,9 @@ function AwaitingRow({ title }: { title: AwaitedTitle }) {
     <Link
       href={mediaHref(title.mediaType ?? "tv", title.slug)}
       prefetch={false}
-      className="flex gap-3 p-2 rounded-lg bg-gray-900/40 border border-gray-800 hover:border-gray-700 transition-colors group focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+      className="panel group flex h-full items-center gap-3.5 p-2.5 pr-4 transition-colors hover:border-line-strong hover:bg-surface-2"
     >
-      <div className="relative w-10 aspect-2/3 shrink-0 overflow-hidden rounded bg-gray-800">
+      <div className="relative aspect-2/3 w-12 shrink-0 overflow-hidden rounded-lg bg-surface-2 ring-1 ring-inset ring-white/[0.06]">
         {title.posterPath ? (
           <Image
             src={getImageUrl(title.posterPath, "w185")}
@@ -498,20 +606,20 @@ function AwaitingRow({ title }: { title: AwaitedTitle }) {
             className="object-cover"
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center">
+          <div className="grid h-full w-full place-items-center text-fg-subtle">
             {title.mediaType === "movie" ? (
-              <Clapperboard className="w-4 h-4 text-gray-600" aria-hidden="true" />
+              <Clapperboard className="size-4" aria-hidden="true" />
             ) : (
-              <Tv className="w-4 h-4 text-gray-600" aria-hidden="true" />
+              <Tv className="size-4" aria-hidden="true" />
             )}
           </div>
         )}
       </div>
-      <div className="min-w-0 self-center">
-        <p className="text-sm font-medium text-white group-hover:text-blue-300 transition-colors line-clamp-2">
+      <div className="min-w-0">
+        <p className="line-clamp-2 text-sm font-medium leading-snug text-fg transition-colors group-hover:text-accent">
           {title.title}
         </p>
-        <p className="text-xs text-gray-500">
+        <p className="mt-1 text-xs text-fg-subtle">
           {title.mediaType === "movie"
             ? t("No release date announced", "Premiéra zatím nebyla ohlášena")
             : formatTitleStatus(title.status, locale)}
@@ -530,16 +638,16 @@ function EmptyState({
 }) {
   const t = useT();
   return (
-    <div className="text-center py-16">
-      <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-gray-800 flex items-center justify-center">
-        <CalendarDays className="w-10 h-10 text-gray-600" aria-hidden="true" />
+    <div className="panel px-6 py-14 text-center sm:py-20">
+      <div className="mx-auto mb-6 grid size-16 place-items-center rounded-2xl bg-surface-2 text-fg-subtle">
+        <CalendarDays className="size-7" aria-hidden="true" />
       </div>
-      <h2 className="text-2xl font-bold mb-3">{title}</h2>
-      <p className="text-gray-400 max-w-md mx-auto">{children}</p>
+      <h2 className="text-2xl font-semibold text-fg">{title}</h2>
+      <p className="mx-auto mt-3 max-w-md leading-relaxed text-fg-muted">{children}</p>
       <Link
         href="/"
         prefetch={false}
-        className="mt-6 inline-flex items-center px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-lg font-semibold transition-colors"
+        className="btn btn-primary mt-8"
       >
         {t("Discover Content", "Procházet filmy a seriály")}
       </Link>
@@ -568,5 +676,52 @@ function NothingScheduled() {
         "U ověřených titulů zatím nejsou ohlášené žádné termíny filmů ani epizod. Zkuste se podívat později.",
       )}
     </EmptyState>
+  );
+}
+
+/**
+ * The calendar in outline: the summary row and two horizons of days. Shared
+ * with the route's `loading.tsx`, so the page keeps one shape from the first
+ * paint until the dates arrive. The spinner's live region announces the wait,
+ * out of sight; the shapes are decoration.
+ */
+export function CalendarSkeleton() {
+  return (
+    <div>
+      <LoadingSpinner className="sr-only" />
+      <div className="space-y-12 sm:space-y-16" aria-hidden="true">
+        <div className="flex items-center gap-4 rounded-2xl bg-white/[0.03] p-4 ring-1 ring-inset ring-line sm:p-5 sm:pl-6">
+          <div className="skeleton size-11 shrink-0 rounded-xl" />
+          <div className="skeleton h-4 w-80 max-w-[60%] rounded-full" />
+          <div className="skeleton ml-auto hidden h-11 w-44 rounded-full sm:block" />
+        </div>
+        {[2, 4].map((days, section) => (
+          <div key={section}>
+            <div className="skeleton mb-5 h-8 w-52 rounded-xl sm:mb-6" />
+            <div className="panel divide-y divide-line overflow-hidden">
+              {Array.from({ length: days }).map((_, index) => (
+                <div
+                  key={index}
+                  className="grid grid-cols-[4.25rem_minmax(0,1fr)] gap-x-2 px-2.5 py-3 sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:gap-x-4 sm:px-4 sm:py-4"
+                >
+                  <div className="flex flex-col items-center gap-2 pt-1 sm:pt-1.5">
+                    <div className="skeleton h-2.5 w-8 rounded-full" />
+                    <div className="skeleton size-10 rounded-lg" />
+                    <div className="skeleton h-2.5 w-10 rounded-full" />
+                  </div>
+                  <div className="flex items-center gap-3 p-1.5 sm:gap-4 sm:p-2">
+                    <div className="skeleton aspect-video w-20 shrink-0 rounded-lg sm:w-32" />
+                    <div className="min-w-0 flex-1 space-y-2.5">
+                      <div className="skeleton h-4 w-3/5 rounded-full" />
+                      <div className="skeleton h-3 w-2/5 rounded-full" />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }

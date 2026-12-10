@@ -35,7 +35,7 @@ export function TVShowsContent({
   const topRatedTitle = t("Top Rated TV Shows", "Nejlépe hodnocené seriály");
 
   return (
-    <>
+    <div className="space-y-16 sm:space-y-20">
       <Suspense
         fallback={
           <LoadingSection
@@ -95,7 +95,7 @@ export function TVShowsContent({
           />
         )}
       </AsyncDiscoverySection>
-    </>
+    </div>
   );
 }
 

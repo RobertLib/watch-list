@@ -1,76 +1,91 @@
 /**
  * The person page while it is still loading. `heading` is its `<h1>` until the
  * name replaces it – see `MediaDetailSkeleton` for why there is one at all.
+ *
+ * Laid out on the page's own grid (`PersonContent`): portrait and personal
+ * info on the left from `lg` up, beside the name on a phone.
  */
 export function PersonDetailSkeleton({ heading }: { heading: string }) {
   return (
-    <div className="min-h-screen bg-gray-900 text-white">
-      <div className="container mx-auto px-4 py-8 max-w-6xl">
+    <div className="pb-8">
+      <div className="page-container pt-8 sm:pt-10">
         {/* Breadcrumb skeleton */}
-        <div className="h-5 bg-gray-700 rounded w-48 mb-6 animate-pulse" />
+        <div className="skeleton h-4 w-48 rounded-full" />
 
-        <div className="grid md:grid-cols-3 gap-8 mt-6">
+        <div className="mt-8 grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-5 gap-y-10 sm:mt-10 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-x-8 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-x-12 xl:grid-cols-[18rem_minmax(0,1fr)] xl:gap-x-16">
           {/* Sidebar */}
-          <div className="md:col-span-1">
-            <div className="relative aspect-2/3 w-full max-w-sm mx-auto mb-6 bg-gray-700 rounded-lg animate-pulse" />
-            <div className="bg-gray-800 rounded-lg p-4 space-y-3">
-              <div className="h-5 bg-gray-700 rounded w-1/2 animate-pulse" />
-              {Array.from({ length: 5 }).map((_, i) => (
-                <div key={i}>
-                  <div className="h-3 bg-gray-700 rounded w-1/3 mb-1 animate-pulse" />
-                  <div className="h-4 bg-gray-600 rounded w-2/3 animate-pulse" />
-                </div>
-              ))}
+          <div className="contents lg:block">
+            <div className="skeleton order-1 aspect-[2/3] w-full rounded-2xl lg:order-none" />
+            <div className="panel order-4 col-span-2 p-5 sm:p-6 lg:order-none lg:mt-8">
+              <div className="skeleton mb-5 h-5 w-1/2 rounded-full" />
+              <div className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-1 lg:gap-y-4">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <div key={i}>
+                    <div className="skeleton mb-2 h-3 w-1/3 rounded-full" />
+                    <div className="skeleton h-4 w-2/3 rounded-full" />
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
 
           {/* Main content */}
-          <div className="md:col-span-2">
-            <h1 className="h-12 bg-gray-700 rounded w-3/4 mb-4 animate-pulse">
-              <span className="sr-only">{heading}</span>
-            </h1>
-            <div className="space-y-2 mb-8">
-              {[90, 100, 95, 88, 100, 92].map((w, i) => (
-                <div
-                  key={i}
-                  className="h-4 bg-gray-700 rounded animate-pulse"
-                  style={{ width: `${w}%` }}
-                />
-              ))}
+          <div className="contents lg:block lg:min-w-0">
+            <div className="order-2 min-w-0 self-end lg:order-none lg:self-auto">
+              <div className="skeleton mb-3 h-3 w-24 rounded-full sm:mb-4" />
+              <h1 className="skeleton h-10 w-4/5 rounded-xl sm:h-14 xl:h-16">
+                <span className="sr-only">{heading}</span>
+              </h1>
             </div>
-            <div className="h-8 bg-gray-700 rounded w-32 mb-4 animate-pulse" />
-            <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i}>
-                  <div className="aspect-2/3 bg-gray-700 rounded-lg mb-2 animate-pulse" />
-                  <div className="h-3 bg-gray-700 rounded mb-1 animate-pulse" />
-                  <div className="h-3 bg-gray-700 rounded w-2/3 animate-pulse" />
-                </div>
-              ))}
+
+            <div className="order-3 col-span-2 lg:order-none lg:mt-10">
+              <div className="skeleton mb-5 h-7 w-36 rounded-lg" />
+              <div className="max-w-prose space-y-3">
+                {[96, 100, 92, 98, 88, 64].map((w, i) => (
+                  <div
+                    key={i}
+                    className="skeleton h-4 rounded-full"
+                    style={{ width: `${w}%` }}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="order-5 col-span-2 lg:order-none lg:mt-14">
+              <div className="skeleton mb-6 h-7 w-32 rounded-lg" />
+              <div className="grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-6 sm:gap-x-4">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div key={i}>
+                    <div className="skeleton aspect-[2/3] rounded-xl" />
+                    <div className="skeleton mt-3 h-3 w-4/5 rounded-full" />
+                    <div className="skeleton mt-2 h-3 w-1/3 rounded-full" />
+                  </div>
+                ))}
+              </div>
             </div>
 
             {/* Filmography */}
-            <div className="mt-8">
-              <div className="flex items-center justify-between gap-3 mb-5">
-                <div className="h-7 bg-gray-700 rounded w-36 animate-pulse" />
+            <div className="order-6 col-span-2 lg:order-none lg:mt-14">
+              <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+                <div className="skeleton h-8 w-40 rounded-lg" />
                 <div className="flex gap-2">
-                  <div className="h-8 bg-gray-700 rounded w-20 animate-pulse" />
-                  <div className="h-8 bg-gray-700 rounded w-24 animate-pulse" />
-                  <div className="h-8 bg-gray-700 rounded w-20 animate-pulse" />
+                  <div className="skeleton h-11 w-56 rounded-full" />
+                  <div className="skeleton h-11 w-32 rounded-full" />
                 </div>
               </div>
-              <div className="space-y-3">
-                {Array.from({ length: 10 }).map((_, i) => (
+              <div className="panel divide-y divide-line overflow-hidden">
+                {Array.from({ length: 8 }).map((_, i) => (
                   <div
                     key={i}
-                    className="flex items-center gap-4 animate-pulse"
+                    className="flex items-center gap-3 px-3 py-2.5 sm:gap-4 sm:px-4"
                   >
-                    <div className="w-10 h-14 bg-gray-700 rounded shrink-0" />
-                    <div className="flex-1 space-y-2">
-                      <div className="h-4 bg-gray-700 rounded w-3/4" />
-                      <div className="h-3 bg-gray-700 rounded w-1/3" />
+                    <div className="skeleton h-4 w-10 shrink-0 rounded-full" />
+                    <div className="skeleton h-15 w-10 shrink-0 rounded-md" />
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <div className="skeleton h-4 w-3/5 rounded-full" />
+                      <div className="skeleton h-3 w-1/3 rounded-full" />
                     </div>
-                    <div className="h-4 bg-gray-700 rounded w-8 shrink-0" />
+                    <div className="skeleton h-4 w-10 shrink-0 rounded-full" />
                   </div>
                 ))}
               </div>

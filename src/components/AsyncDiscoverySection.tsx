@@ -61,23 +61,25 @@ export function AsyncDiscoverySection<T>({
 
   if (error || !data) {
     return (
-      <section className="mb-12">
-        <h2 className="text-2xl font-bold text-white mb-6">{title}</h2>
-        <LoadFailureNotice
-          // Czech cannot lower-case a title into a sentence the way English
-          // can – "Nejlépe hodnocené filmy" would need its own case – so the
-          // section is named as it is headed.
-          title={t(
-            `Could not load ${title.toLowerCase()}`,
-            `Sekci „${title}“ se nepodařilo načíst`,
-          )}
-          description={t(
-            "TMDB did not answer. Check your connection and try again. The other listings are still available.",
-            "TMDB neodpovídá. Zkontrolujte připojení a zkuste to znovu. Ostatní přehledy fungují dál.",
-          )}
-          onRetry={reload}
-          compact
-        />
+      <section>
+        <h2 className="section-title mb-5 sm:mb-6">{title}</h2>
+        <div className="panel">
+          <LoadFailureNotice
+            // Czech cannot lower-case a title into a sentence the way English
+            // can – "Nejlépe hodnocené filmy" would need its own case – so the
+            // section is named as it is headed.
+            title={t(
+              `Could not load ${title.toLowerCase()}`,
+              `Sekci „${title}“ se nepodařilo načíst`,
+            )}
+            description={t(
+              "TMDB did not answer. Check your connection and try again. The other listings are still available.",
+              "TMDB neodpovídá. Zkontrolujte připojení a zkuste to znovu. Ostatní přehledy fungují dál.",
+            )}
+            onRetry={reload}
+            compact
+          />
+        </div>
       </section>
     );
   }
@@ -120,7 +122,7 @@ export function SnapshotAwareLoadMore({
   if (snapshot?.refreshFailed) {
     return (
       <SnapshotRefreshNotice
-        className="mt-8 mb-12 mx-auto w-fit"
+        className="mx-auto mb-12 mt-10 w-fit"
         message={t(
           "Showing a saved list – the one for your region could not be loaded.",
           "Zobrazujeme uložený výběr – ten pro váš region se nepodařilo načíst.",

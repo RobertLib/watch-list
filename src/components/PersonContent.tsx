@@ -3,6 +3,7 @@
 import { Suspense } from "react";
 import Image from "next/image";
 import Link from "@/i18n/Link";
+import { StarIcon } from "@/components/icons";
 import { useSearchParams } from "next/navigation";
 import { tmdbApi } from "@/lib/tmdb";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
@@ -27,7 +28,7 @@ import {
 } from "@/lib/title-details";
 import { formatTmdbDate, releaseYear, yearsBetween } from "@/lib/dates";
 import { personMovieWorks, personTVWorks } from "@/lib/person-credits";
-import { departmentName } from "@/components/PersonGrid";
+import { departmentName, PersonPlaceholder } from "@/components/PersonGrid";
 import {
   absoluteLocalizedUrl,
   absoluteMediaUrl,
@@ -38,6 +39,10 @@ import {
 import { useLocale, useT } from "@/i18n/LocaleProvider";
 import { formatCount, pluralForm, formatRating } from "@/i18n/format";
 import { t as translate, type Locale } from "@/i18n/locale";
+
+// The personal-info facts: a quiet label over its value.
+const TERM_CLASS = "text-[0.8125rem] text-fg-subtle";
+const VALUE_CLASS = "mt-1 text-[0.9375rem] leading-snug text-fg";
 
 function formatGender(gender: number, locale: Locale): string {
   switch (gender) {
@@ -275,7 +280,7 @@ function PersonDetail({
     .slice(0, 6);
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white">
+    <div className="relative isolate pb-8">
       <StructuredData
         type="Person"
         data={{
@@ -332,7 +337,26 @@ function PersonDetail({
         }}
         locale={locale}
       />
-      <div className="container mx-auto px-4 py-8 max-w-6xl">
+      {/* A wash of the portrait's own colours behind the top of the page,
+          running up under the see-through header. Decoration: the portrait
+          itself is below, and this is the same file, so it costs nothing. */}
+      {details.profile_path && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 -top-16 -z-10 h-[36rem] overflow-hidden"
+        >
+          <Image
+            src={tmdbApi.getImageUrl(details.profile_path, "w500")}
+            alt=""
+            fill
+            className="scale-125 object-cover object-[center_20%] opacity-25 blur-3xl saturate-150"
+            loading="eager"
+          />
+          <div className="absolute inset-0 bg-linear-to-b from-canvas/60 via-canvas/70 to-canvas" />
+        </div>
+      )}
+
+      <div className="page-container pt-8 sm:pt-10">
         <Breadcrumbs
           items={[
             { label: t("People", "Osobnosti"), href: "/people" },
@@ -351,57 +375,66 @@ function PersonDetail({
           />
         )}
 
-        <div className="grid md:grid-cols-3 gap-8 mt-6">
+        {/* Two columns from `lg` up: the portrait and the personal info on the
+            left, everything else on the right. Below that the two wrappers
+            step aside (`contents`) and their children share one grid, so a
+            phone gets the portrait beside the name, then the biography, the
+            facts and the credits – without a second copy of anything. */}
+        <div className="mt-8 grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-5 gap-y-10 sm:mt-10 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-x-8 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-x-12 xl:grid-cols-[18rem_minmax(0,1fr)] xl:gap-x-16">
           {/* Sidebar */}
-          <div className="md:col-span-1">
-            <div className="relative aspect-2/3 w-full max-w-sm mx-auto mb-6">
-              <Image
-                src={tmdbApi.getImageUrl(details.profile_path, "w500")}
-                alt={details.name}
-                fill
-                className="object-cover rounded-lg shadow-2xl"
-                loading="eager"
-                fetchPriority="high"
-              />
+          <div className="contents lg:block">
+            <div className="relative order-1 aspect-[2/3] w-full overflow-hidden rounded-2xl bg-surface-2 shadow-[0_30px_60px_-24px_rgb(0_0_0/0.85)] ring-1 ring-inset ring-white/[0.08] lg:order-none">
+              {details.profile_path ? (
+                <Image
+                  src={tmdbApi.getImageUrl(details.profile_path, "w500")}
+                  alt={details.name}
+                  fill
+                  className="object-cover"
+                  loading="eager"
+                  fetchPriority="high"
+                />
+              ) : (
+                <PersonPlaceholder name={details.name} />
+              )}
             </div>
 
             {/* Personal Info */}
-            <div className="bg-gray-800 rounded-lg p-4 space-y-3">
-              <h2 className="text-lg font-bold border-b border-gray-700 pb-2">
+            <div className="panel order-4 col-span-2 p-5 sm:p-6 lg:order-none lg:mt-8">
+              <h2 className="mb-4 text-lg font-semibold text-fg">
                 {t("Personal Info", "Osobní údaje")}
               </h2>
 
               {/* A <dl>, which every <dt>/<dd> pair below needs: outside one
                   they are invalid markup, and a screen reader loses the
                   term–value pairing that makes "Born" go with the date. */}
-              <dl className="space-y-3">
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-1 lg:gap-y-4">
                 {knownFor && (
                   <div>
-                    <dt className="text-gray-400 text-sm">
+                    <dt className={TERM_CLASS}>
                       {t("Known For", "Obor")}
                     </dt>
-                    <dd className="text-white">{knownFor}</dd>
+                    <dd className={VALUE_CLASS}>{knownFor}</dd>
                   </div>
                 )}
 
                 <div>
-                  <dt className="text-gray-400 text-sm">{t("Gender", "Pohlaví")}</dt>
-                  <dd className="text-white">
+                  <dt className={TERM_CLASS}>{t("Gender", "Pohlaví")}</dt>
+                  <dd className={VALUE_CLASS}>
                     {formatGender(details.gender, locale)}
                   </dd>
                 </div>
 
                 {details.birthday && (
                   <div>
-                    <dt className="text-gray-400 text-sm">
+                    <dt className={TERM_CLASS}>
                       {details.deathday
                         ? t("Born", "Narození")
                         : t("Birthday", "Datum narození")}
                     </dt>
-                    <dd className="text-white">
+                    <dd className={VALUE_CLASS}>
                       {formatDate(details.birthday, locale)}
                       {age && !details.deathday && (
-                        <span className="text-gray-400 ml-1">
+                        <span className="ml-1 text-fg-subtle">
                           {ageNote(age, locale)}
                         </span>
                       )}
@@ -411,13 +444,13 @@ function PersonDetail({
 
                 {details.deathday && (
                   <div>
-                    <dt className="text-gray-400 text-sm">
+                    <dt className={TERM_CLASS}>
                       {t("Day of Death", "Úmrtí")}
                     </dt>
-                    <dd className="text-white">
+                    <dd className={VALUE_CLASS}>
                       {formatDate(details.deathday, locale)}
                       {age && (
-                        <span className="text-gray-400 ml-1">
+                        <span className="ml-1 text-fg-subtle">
                           {agedNote(age, locale)}
                         </span>
                       )}
@@ -426,20 +459,20 @@ function PersonDetail({
                 )}
 
                 {details.place_of_birth && (
-                  <div>
-                    <dt className="text-gray-400 text-sm">
+                  <div className="col-span-2 sm:col-span-1">
+                    <dt className={TERM_CLASS}>
                       {t("Place of Birth", "Místo narození")}
                     </dt>
-                    <dd className="text-white">{details.place_of_birth}</dd>
+                    <dd className={VALUE_CLASS}>{details.place_of_birth}</dd>
                   </div>
                 )}
 
                 {careerStart && (
                   <div>
-                    <dt className="text-gray-400 text-sm">
+                    <dt className={TERM_CLASS}>
                       {t("Career", "Kariéra")}
                     </dt>
-                    <dd className="text-white">
+                    <dd className={`${VALUE_CLASS} tabular`}>
                       {careerStart}
                       {careerEnd && careerEnd !== careerStart
                         ? ` – ${careerEnd}`
@@ -450,10 +483,10 @@ function PersonDetail({
 
                 {(movies.length > 0 || tvShows.length > 0) && (
                   <div>
-                    <dt className="text-gray-400 text-sm">
+                    <dt className={TERM_CLASS}>
                       {t("Credits", "Filmografie")}
                     </dt>
-                    <dd className="text-white">
+                    <dd className={VALUE_CLASS}>
                       {movies.length > 0 && (
                         <span>
                           {locale === "cs"
@@ -466,7 +499,7 @@ function PersonDetail({
                       )}
                       {movies.length > 0 &&
                         tvShows.length > 0 && (
-                          <span className="text-gray-500 mx-1">·</span>
+                          <span className="mx-1.5 text-fg-subtle">·</span>
                         )}
                       {tvShows.length > 0 && (
                         <span>
@@ -483,13 +516,16 @@ function PersonDetail({
                 )}
 
                 {aliases.length > 0 && (
-                  <div>
-                    <dt className="text-gray-400 text-sm mb-1">
+                  <div className="col-span-2 sm:col-span-3 lg:col-span-1">
+                    <dt className={`${TERM_CLASS} mb-2`}>
                       {t("Also Known As", "Další jména")}
                     </dt>
-                    <dd className="space-y-1">
+                    <dd className="flex flex-wrap gap-1.5">
                       {aliases.map((alias) => (
-                        <div key={alias} className="text-white text-sm">
+                        <div
+                          key={alias}
+                          className="inline-flex min-h-7 max-w-full items-center rounded-full bg-white/[0.06] px-3 py-1 text-[0.8125rem] leading-snug text-fg-muted ring-1 ring-inset ring-line"
+                        >
                           {alias}
                         </div>
                       ))}
@@ -501,25 +537,29 @@ function PersonDetail({
           </div>
 
           {/* Main Content */}
-          <div className="md:col-span-2">
-            <h1 className="text-4xl md:text-5xl font-bold mb-1">
-              {details.name}
-            </h1>
-            {knownFor && (
-              <p className="text-blue-400 font-medium mb-4">{knownFor}</p>
-            )}
+          <div className="contents lg:block lg:min-w-0">
+            <div className="order-2 min-w-0 self-end lg:order-none lg:self-auto">
+              {knownFor && (
+                <p className="eyebrow mb-3 sm:mb-4">{knownFor}</p>
+              )}
+              <h1 className="heading-display wrap-break-word text-4xl text-fg sm:text-6xl xl:text-7xl">
+                {details.name}
+              </h1>
+            </div>
 
             {details.biography && (
-              <PersonBiography biography={details.biography} />
+              <div className="order-3 col-span-2 lg:order-none lg:mt-10">
+                <PersonBiography biography={details.biography} />
+              </div>
             )}
 
             {/* Known For */}
             {knownForCombined.length > 0 && (
-              <section className="mb-8">
-                <h2 className="text-xl font-bold mb-4">
+              <section className="order-5 col-span-2 lg:order-none lg:mt-14">
+                <h2 className="section-title mb-5 sm:mb-6">
                   {t("Known For", "Nejznámější tituly")}
                 </h2>
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
+                <div className="grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-6 sm:gap-x-4">
                   {knownForCombined.map(({ type, item }) => {
                     const title =
                       type === "movie"
@@ -540,27 +580,28 @@ function PersonDetail({
                         key={`${type}-${item.id}`}
                         href={href}
                         prefetch={false}
-                        className="group block"
+                        className="group block min-w-0 rounded-xl focus-visible:outline-none"
                       >
-                        <div className="relative aspect-2/3 mb-2 overflow-hidden rounded-lg bg-gray-800">
+                        <div className="relative aspect-[2/3] overflow-hidden rounded-xl bg-surface-2 shadow-[var(--shadow-card)] ring-1 ring-inset ring-white/[0.06] transition-[transform,box-shadow] duration-500 ease-[var(--ease-out-expo)] group-hover:-translate-y-1 group-hover:shadow-[0_24px_48px_-20px_rgb(0_0_0/0.9)] group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-accent">
                           {/* Six to a row on a wide screen, three on a phone:
                               ~100–190px wide, so w300 at 2x. */}
                           <Image
                             src={tmdbApi.getImageUrl(item.poster_path, "w300")}
                             alt={title}
                             fill
-                            className="object-cover group-hover:scale-105 transition-transform duration-200"
+                            className="poster-zoom"
                             loading="eager"
                           />
-                          <div className="absolute top-1 right-1 bg-black/70 rounded px-1 py-0.5 text-xs text-yellow-400 flex items-center gap-0.5">
-                            ★ {formatRating(item.vote_average, locale)}
+                          <div className="glass absolute right-1.5 top-1.5 flex h-6 items-center gap-1 rounded-lg border-white/10 px-1.5 text-[0.6875rem] font-semibold text-fg">
+                            <StarIcon className="size-3 fill-accent text-accent" aria-hidden="true" />
+                            <span className="tabular">{formatRating(item.vote_average, locale)}</span>
                           </div>
                         </div>
-                        <p className="text-xs font-semibold text-white group-hover:text-blue-400 transition-colors leading-tight line-clamp-2">
+                        <p className="mt-2.5 line-clamp-2 px-0.5 text-[0.8125rem] font-medium leading-snug text-fg transition-colors group-hover:text-accent">
                           {title}
                         </p>
                         {year && (
-                          <p className="text-xs text-gray-500">{year}</p>
+                          <p className="tabular mt-0.5 px-0.5 text-xs text-fg-subtle">{year}</p>
                         )}
                       </Link>
                     );
@@ -570,11 +611,17 @@ function PersonDetail({
             )}
 
             {/* Full Filmography */}
-            <PersonFilmography
-              movieCredits={movies}
-              tvCredits={tvShows}
-            />
-            {wikiContent && <WikipediaInsights content={wikiContent} />}
+            <div className="order-6 col-span-2 lg:order-none lg:mt-14">
+              <PersonFilmography
+                movieCredits={movies}
+                tvCredits={tvShows}
+              />
+            </div>
+            {wikiContent && (
+              <div className="order-7 col-span-2 lg:order-none lg:mt-6">
+                <WikipediaInsights content={wikiContent} />
+              </div>
+            )}
           </div>
         </div>
       </div>

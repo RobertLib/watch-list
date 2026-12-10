@@ -23,28 +23,28 @@ export default async function MoviesPage() {
   const snapshot = await getMovieSectionsSnapshot("cs");
 
   return (
-    <div className="min-h-screen bg-black">
+    <div>
       <PageHero
         title="Filmy"
         description="Novinky, trháky a filmy, které stojí za to vidět"
         mediaType="movie"
       />
 
-      <div className="container mx-auto px-6 lg:px-8 py-8">
+      <div className="page-container pb-8 pt-4 sm:pt-6">
         <MoviesContent snapshot={snapshot} />
 
         <section
           aria-labelledby="movies-guide-heading"
-          className="border-t border-gray-800 mt-16 pt-12 space-y-10"
+          className="mt-20 grid gap-10 border-t border-line pt-16 sm:mt-24 sm:pt-20 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16"
         >
-          <div>
+          <div className="lg:sticky lg:top-24 lg:self-start">
             <h2
               id="movies-guide-heading"
-              className="text-2xl font-bold text-white mb-4"
+              className="heading-display text-4xl text-fg sm:text-5xl"
             >
               Najděte svůj další oblíbený film
             </h2>
-            <p className="text-gray-400 leading-relaxed max-w-3xl">
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-fg-muted">
               Od oscarových dramat po letní trháky – WatchList vám pomůže
               zorientovat se v obrovském světě filmu. Přehledy se každý den
               aktualizují o nejnovější premiéry, kasovní hity i skryté klenoty
@@ -53,12 +53,12 @@ export default async function MoviesPage() {
             </p>
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-8">
-            <div>
-              <h3 className="text-lg font-semibold text-white mb-3">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="panel p-6">
+              <h3 className="mb-2 text-lg font-semibold text-fg">
                 Filmy podle streamovací služby
               </h3>
-              <p className="text-gray-400 leading-relaxed text-sm">
+              <p className="text-sm leading-relaxed text-fg-subtle">
                 Zobrazte si filmy, které najdete na Netflixu, HBO Max, Disney+,
                 Prime Video, Apple TV, SkyShowtime, Oneplay a dalších
                 streamovacích službách. Uvidíte přesně, co máte v rámci svých
@@ -66,11 +66,11 @@ export default async function MoviesPage() {
                 aplikacemi.
               </p>
             </div>
-            <div>
-              <h3 className="text-lg font-semibold text-white mb-3">
+            <div className="panel p-6">
+              <h3 className="mb-2 text-lg font-semibold text-fg">
                 Filtr podle žánru, hodnocení a roku
               </h3>
-              <p className="text-gray-400 leading-relaxed text-sm">
+              <p className="text-sm leading-relaxed text-fg-subtle">
                 Ať máte chuť na akční jízdu, oddechovou romantickou komedii,
                 dokument, který vás přiměje k zamyšlení, nebo horor, při kterém
                 vám běhá mráz po zádech, žánrové filtry vám nabídku okamžitě
@@ -78,11 +78,11 @@ export default async function MoviesPage() {
                 přesně to, na co máte dnes večer náladu.
               </p>
             </div>
-            <div>
-              <h3 className="text-lg font-semibold text-white mb-3">
+            <div className="panel p-6">
+              <h3 className="mb-2 text-lg font-semibold text-fg">
                 V kinech, připravované a nejlépe hodnocené
               </h3>
-              <p className="text-gray-400 leading-relaxed text-sm">
+              <p className="text-sm leading-relaxed text-fg-subtle">
                 Sledujte, co právě běží v kinech, podívejte se na připravované
                 premiéry dřív, než dorazí, nebo projděte nejlépe hodnocené filmy
                 všech dob podle hodnocení diváků. WatchList načítá aktuální
@@ -90,11 +90,11 @@ export default async function MoviesPage() {
                 a co diváci opravdu oceňují.
               </p>
             </div>
-            <div>
-              <h3 className="text-lg font-semibold text-white mb-3">
+            <div className="panel p-6">
+              <h3 className="mb-2 text-lg font-semibold text-fg">
                 Uložte si filmy na svůj seznam
               </h3>
-              <p className="text-gray-400 leading-relaxed text-sm">
+              <p className="text-sm leading-relaxed text-fg-subtle">
                 Zaujal vás tip z recenze, trailer nebo doporučení od přátel?
                 Přidejte si film na seznam jedním kliknutím. Účet nepotřebujete
                 – seznam zůstává soukromě uložený ve vašem prohlížeči a čeká na

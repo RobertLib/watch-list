@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import Link from "@/i18n/Link";
-import { Flame, Puzzle } from "lucide-react";
+import { ArrowRight, Flame, Puzzle } from "lucide-react";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useUtcDay } from "@/hooks/useUtcDay";
 import {
@@ -14,6 +14,7 @@ import {
 import { MAX_GUESSES, puzzleNumberForDay } from "@/lib/daily-puzzle";
 import { useLocale, useT } from "@/i18n/LocaleProvider";
 import { formatCount, pluralForm } from "@/i18n/format";
+import { cn } from "@/lib/utils";
 
 /**
  * Home-page card for the daily puzzle.
@@ -44,23 +45,31 @@ export function DailyGameTeaser() {
     <Link
       href="/daily"
       prefetch={false}
-      className="group flex flex-wrap items-center gap-4 rounded-xl border border-gray-800 bg-linear-to-r from-blue-950/40 to-purple-950/30 p-5 hover:border-gray-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+      className="panel group relative isolate grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 overflow-hidden p-4 transition-[border-color,background-color] duration-300 hover:border-line-strong hover:bg-surface-2 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-5 sm:p-5 sm:pr-6"
     >
-      <div className="w-12 h-12 shrink-0 rounded-xl bg-blue-500/15 flex items-center justify-center">
-        <Puzzle className="w-6 h-6 text-blue-300" aria-hidden="true" />
+      {/* A warm glow behind the tile that brightens on hover. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-16 top-1/2 -z-10 size-56 -translate-y-1/2 rounded-full bg-accent/[0.12] opacity-60 blur-3xl transition-opacity duration-500 group-hover:opacity-100"
+      />
+
+      <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent ring-1 ring-inset ring-accent/25 transition-transform duration-500 ease-[var(--ease-spring)] group-hover:-rotate-6 group-hover:scale-105 sm:size-14">
+        <Puzzle className="size-6" aria-hidden="true" />
       </div>
 
-      <div className="min-w-0 flex-1">
-        <p className="font-semibold text-white group-hover:text-blue-300 transition-colors">
-          {t("Daily Film Puzzle", "Denní filmová hádanka")}
+      <div className="min-w-0">
+        <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-semibold text-fg">
+          <span className="transition-colors group-hover:text-accent">
+            {t("Daily Film Puzzle", "Denní filmová hádanka")}
+          </span>
           {isHydrated && (
-            <span className="text-gray-500 font-normal">
+            <span className="tag tabular font-semibold">
               {" "}
               #{puzzleNumberForDay(day)}
             </span>
           )}
         </p>
-        <p className="text-sm text-gray-400">
+        <p className="mt-1 text-sm leading-snug text-fg-muted">
           {playedToday
             ? board?.status === "won"
               ? t(
@@ -89,20 +98,48 @@ export function DailyGameTeaser() {
         </p>
       </div>
 
-      {streak > 0 && (
-        <span className="flex items-center gap-1.5 rounded-full bg-orange-500/15 px-3 py-1.5 text-sm font-semibold text-orange-300 shrink-0">
-          <Flame className="w-4 h-4" aria-hidden="true" />
-          {streak}
-        </span>
-      )}
+      <div className="col-start-2 flex items-center gap-3 sm:col-start-auto">
+        {/* Today's board at a glance: one pip per guess, the winning one green. */}
+        <div className="mr-2 hidden items-center gap-1 lg:flex" aria-hidden="true">
+          {Array.from({ length: MAX_GUESSES }).map((_, index) => {
+            const used = board !== null && index < board.guesses.length;
+            const winning =
+              used && board?.status === "won" && index === board.guesses.length - 1;
+            return (
+              <span
+                key={index}
+                className={cn(
+                  "size-2.5 rounded-[3px] transition-colors",
+                  winning
+                    ? "bg-success"
+                    : used
+                      ? "bg-fg-subtle"
+                      : "bg-white/[0.09] ring-1 ring-inset ring-line",
+                )}
+              />
+            );
+          })}
+        </div>
 
-      <span className="rounded-lg bg-white/10 px-4 py-2 text-sm font-semibold text-white shrink-0 group-hover:bg-white/20 transition-colors">
-        {playedToday
-          ? t("See result", "Zobrazit výsledek")
-          : board
-            ? t("Continue", "Pokračovat")
-            : t("Play", "Hrát")}
-      </span>
+        {streak > 0 && (
+          <span className="tag h-8 shrink-0 gap-1.5 rounded-full bg-accent-soft px-3 text-[0.8125rem] text-accent tabular">
+            <Flame className="size-4" aria-hidden="true" />
+            {streak}
+          </span>
+        )}
+
+        <span className="btn btn-secondary btn-sm h-10 shrink-0 px-4 transition-[background-color] group-hover:bg-white/[0.14]">
+          {playedToday
+            ? t("See result", "Zobrazit výsledek")
+            : board
+              ? t("Continue", "Pokračovat")
+              : t("Play", "Hrát")}
+          <ArrowRight
+            className="size-4 transition-transform duration-300 ease-[var(--ease-out-expo)] group-hover:translate-x-0.5"
+            aria-hidden="true"
+          />
+        </span>
+      </div>
     </Link>
   );
 }

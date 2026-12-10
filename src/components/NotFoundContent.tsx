@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "@/i18n/Link";
-import { Compass } from "lucide-react";
+import { Compass, House } from "lucide-react";
 import { LegacyPathRedirect } from "@/components/LegacyPathRedirect";
 import { useLocale, useT } from "@/i18n/LocaleProvider";
 import { useEffect } from "react";
@@ -45,51 +45,66 @@ export function NotFoundContent() {
   }, [locale]);
 
   return (
-    <div className="container mx-auto px-6 py-24 text-center">
+    <div className="page-container relative isolate flex min-h-[70svh] flex-col items-center justify-center overflow-hidden py-16 text-center sm:py-24">
       <LegacyPathRedirect />
-      <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-gray-800 flex items-center justify-center">
-        <Compass className="w-10 h-10 text-gray-500" aria-hidden="true" />
+      <div
+        className="pointer-events-none absolute left-1/2 top-[38%] -z-10 h-80 w-[min(44rem,120%)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/[0.09] blur-3xl"
+        aria-hidden="true"
+      />
+
+      {/* The numeral is decoration – the heading below says it in words. */}
+      <div
+        className="flex animate-fade-up select-none items-center justify-center gap-2 font-display text-[7.5rem] leading-none sm:gap-4 sm:text-[11rem]"
+        aria-hidden="true"
+      >
+        <span className="bg-linear-to-b from-fg to-fg/20 bg-clip-text text-transparent">4</span>
+        <span className="grid size-[5.75rem] place-items-center rounded-full bg-accent-soft shadow-[var(--shadow-glow)] ring-1 ring-inset ring-accent/40 sm:size-[8.5rem]">
+          <Compass className="size-11 text-accent sm:size-16" strokeWidth={1.5} />
+        </span>
+        <span className="bg-linear-to-b from-fg to-fg/20 bg-clip-text text-transparent">4</span>
       </div>
-      <h1 className="text-3xl font-bold mb-3">
+
+      <h1 className="heading-display mt-8 text-4xl text-fg sm:mt-10 sm:text-5xl">
         {t("This page does not exist", "Tato stránka neexistuje")}
       </h1>
-      <p className="text-gray-400 max-w-md mx-auto leading-relaxed">
+      <p className="mx-auto mt-4 max-w-md leading-relaxed text-fg-muted">
         {t(
           "The link may be old, or the title may have been renamed on TMDb. Nothing in your watchlist is affected.",
           "Odkaz může být starý, nebo byl titul na TMDb přejmenován. Na vašem seznamu se nic nezměnilo.",
         )}
       </p>
 
-      <div className="mt-8 flex flex-wrap justify-center gap-3">
+      <div className="mt-9 flex w-full flex-col justify-center gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap">
         <Link
           href="/"
           prefetch={false}
-          className="inline-flex items-center px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-lg font-semibold transition-colors"
+          className="btn btn-primary btn-lg"
         >
+          <House className="size-[18px]" aria-hidden="true" />
           {t("Go to the home page", "Přejít na úvodní stránku")}
         </Link>
         <Link
           href="/movies"
           prefetch={false}
-          className="inline-flex items-center px-6 py-3 bg-gray-800 hover:bg-gray-700 rounded-lg font-semibold transition-colors"
+          className="btn btn-secondary btn-lg"
         >
           {t("Browse movies", "Procházet filmy")}
         </Link>
         <Link
           href="/tv-shows"
           prefetch={false}
-          className="inline-flex items-center px-6 py-3 bg-gray-800 hover:bg-gray-700 rounded-lg font-semibold transition-colors"
+          className="btn btn-secondary btn-lg"
         >
           {t("Browse TV shows", "Procházet seriály")}
         </Link>
       </div>
 
-      <p className="mt-10 text-sm text-gray-500">
+      <p className="mt-10 text-sm text-fg-subtle">
         {t("Looking for something specific?", "Hledáte něco konkrétního?")}{" "}
         <Link
           href="/search"
           prefetch={false}
-          className="text-blue-400 hover:text-blue-300 transition-colors"
+          className="link rounded font-medium"
         >
           {t("Search WatchList", "Prohledejte WatchList")}
         </Link>
@@ -97,7 +112,7 @@ export function NotFoundContent() {
         <Link
           href="/genres"
           prefetch={false}
-          className="text-blue-400 hover:text-blue-300 transition-colors"
+          className="link rounded font-medium"
         >
           {t("genre", "žánr")}
         </Link>

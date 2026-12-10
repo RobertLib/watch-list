@@ -16,6 +16,7 @@ export const metadata: Metadata = pageMetadata({
 const SOURCES = [
   {
     name: "Letterboxd",
+    file: "ZIP",
     how: (
       <>
         On Letterboxd, open <strong>Settings → Data → Export Your Data</strong>.
@@ -28,6 +29,7 @@ const SOURCES = [
   },
   {
     name: "IMDb",
+    file: "CSV",
     how: (
       <>
         On IMDb, open <strong>Your Watchlist</strong>, <strong>Your Ratings</strong>{" "}
@@ -41,6 +43,7 @@ const SOURCES = [
   },
   {
     name: "Trakt",
+    file: "ZIP",
     how: (
       <>
         In Trakt&apos;s web app, open <strong>Settings → Data → Export</strong>.
@@ -53,6 +56,7 @@ const SOURCES = [
   },
   {
     name: "TV Time",
+    file: "ZIP",
     how: (
       <>
         TV Time closed on 15 July 2026 and a new export can no longer be
@@ -76,7 +80,7 @@ const SOURCES = [
  */
 export default function ImportPage() {
   return (
-    <div className="container mx-auto px-6 lg:px-8 py-12 max-w-3xl">
+    <div className="page-container max-w-3xl pb-8 pt-10 sm:pt-14 [&_code]:rounded-md [&_code]:bg-white/[0.07] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[0.875em] [&_code]:text-fg">
       <StructuredData
         type="BreadcrumbList"
         data={{
@@ -87,34 +91,42 @@ export default function ImportPage() {
         }}
       />
 
-      <h1 className="text-4xl font-extrabold text-white mb-4 tracking-tight">
-        Import your watchlist and history
-      </h1>
-      <p className="text-gray-400 text-lg mb-8 leading-relaxed">
-        Bring what you have already tracked on Letterboxd, IMDb, Trakt or TV
-        Time: what you mean to watch, what you have watched, the scores you
-        gave and the episodes you are up to. There is no account to create –
-        the export is read in your browser and your lists stay in it.
-      </p>
+      <div className="mb-10 sm:mb-12">
+        <p className="eyebrow mb-3">Import</p>
+        <h1 className="heading-display text-5xl text-fg sm:text-6xl">
+          Import your watchlist and history
+        </h1>
+        <p className="mt-5 text-lg leading-relaxed text-fg-muted">
+          Bring what you have already tracked on Letterboxd, IMDb, Trakt or TV
+          Time: what you mean to watch, what you have watched, the scores you
+          gave and the episodes you are up to. There is no account to create –
+          the export is read in your browser and your lists stay in it.
+        </p>
+      </div>
 
       <ImportData />
 
-      <section className="mt-14">
-        <h2 className="text-2xl font-bold text-white mb-6">
+      <section className="mt-16 sm:mt-20">
+        <h2 className="section-title mb-6">
           Where to get your export
         </h2>
-        <div className="space-y-8">
+        <div className="space-y-3">
           {SOURCES.map((source) => (
-            <div key={source.name}>
-              <h3 className="text-lg font-semibold text-white mb-2">
-                {source.name}
-              </h3>
-              <p className="text-gray-300 leading-relaxed">{source.how}</p>
-              <p className="text-gray-400 leading-relaxed mt-2">
-                <span className="text-gray-300">What comes across:</span>{" "}
+            <div key={source.name} className="panel p-5 sm:p-7">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h3 className="text-lg font-semibold text-fg">
+                  {source.name}
+                </h3>
+                <span className="tag">{source.file}</span>
+              </div>
+              <p className="leading-relaxed text-fg-muted [&_strong]:font-semibold [&_strong]:text-fg">
+                {source.how}
+              </p>
+              <p className="mt-3 leading-relaxed text-fg-muted">
+                <span className="font-semibold text-fg">What comes across:</span>{" "}
                 {source.brings}
               </p>
-              <p className="text-gray-500 text-sm leading-relaxed mt-2">
+              <p className="mt-4 border-t border-line pt-4 text-sm leading-relaxed text-fg-subtle">
                 {source.note}
               </p>
             </div>
@@ -122,11 +134,11 @@ export default function ImportPage() {
         </div>
       </section>
 
-      <section className="mt-14">
-        <h2 className="text-2xl font-bold text-white mb-3">
+      <section className="mt-16 sm:mt-20">
+        <h2 className="section-title mb-5">
           What an import does, and does not
         </h2>
-        <ul className="list-disc pl-5 text-gray-400 leading-relaxed space-y-2">
+        <ul className="list-disc space-y-3 pl-5 leading-relaxed text-fg-muted marker:text-accent">
           <li>
             It only adds. Nothing already on your lists is removed or changed,
             and a score you gave here is never replaced by an imported one.
@@ -151,11 +163,11 @@ export default function ImportPage() {
         </ul>
       </section>
 
-      <section className="mt-14">
-        <h2 className="text-2xl font-bold text-white mb-3">
+      <section className="mt-16 sm:mt-20">
+        <h2 className="section-title mb-5">
           Where your data goes
         </h2>
-        <p className="text-gray-400 leading-relaxed">
+        <p className="leading-relaxed text-fg-muted">
           Nowhere. The file is opened by this page, in your browser, and is not
           uploaded. To find each title, its name or id is looked up at TMDB –
           the public film database every page here already uses. What is
@@ -164,7 +176,7 @@ export default function ImportPage() {
           <Link
             href="/profile"
             prefetch={false}
-            className="text-blue-400 hover:text-blue-300 transition-colors"
+            className="link rounded"
           >
             download a backup
           </Link>{" "}
@@ -172,16 +184,20 @@ export default function ImportPage() {
         </p>
       </section>
 
-      <section className="mt-14 rounded-xl border border-gray-800 bg-gray-900/60 p-6">
-        <h2 className="font-semibold text-white">Coming from TV Time?</h2>
-        <p className="text-sm text-gray-400 mt-1 leading-relaxed">
+      <section className="panel relative isolate mt-16 overflow-hidden p-6 sm:mt-20 sm:p-8">
+        <div
+          className="pointer-events-none absolute -right-24 -top-24 -z-10 size-72 rounded-full bg-accent/10 blur-3xl"
+          aria-hidden="true"
+        />
+        <h2 className="text-xl font-semibold text-fg">Coming from TV Time?</h2>
+        <p className="mt-2 max-w-xl leading-relaxed text-fg-muted">
           What this app does that TV Time did, what it does not, and what to do
           if you never saved an export.
         </p>
         <Link
           href="/tv-time-alternative"
           prefetch={false}
-          className="inline-block mt-3 text-blue-400 hover:text-blue-300 transition-colors"
+          className="btn btn-secondary mt-5 h-auto min-h-11 whitespace-normal py-3 text-left"
         >
           WatchList as a TV Time alternative →
         </Link>

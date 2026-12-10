@@ -1,5 +1,6 @@
 "use client";
 
+import { Play } from "lucide-react";
 import { VideoOverlay } from "@/components/VideoOverlay";
 import { useVideoOverlay } from "@/hooks/useVideoOverlay";
 import { useT } from "@/i18n/LocaleProvider";
@@ -20,24 +21,15 @@ export function TVTrailerButton({ trailer }: TVTrailerButtonProps) {
 
   return (
     <>
-      <div className="mt-6">
-        <button
-          type="button"
-          onClick={() => showVideo(trailer)}
-          className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-6 py-3 rounded-lg font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-black"
-          aria-label={t("Play TV show trailer", "Přehrát trailer seriálu")}
-        >
-          <svg
-            className="w-5 h-5"
-            fill="currentColor"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path d="M8 5v14l11-7z" />
-          </svg>
-          {t("Play Trailer", "Přehrát trailer")}
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={() => showVideo(trailer)}
+        className="btn btn-light btn-lg pl-5"
+        aria-label={t("Play TV show trailer", "Přehrát trailer seriálu")}
+      >
+        <Play className="size-5 fill-current" aria-hidden="true" />
+        {t("Play Trailer", "Přehrát trailer")}
+      </button>
 
       <VideoOverlay
         isOpen={isOpen}

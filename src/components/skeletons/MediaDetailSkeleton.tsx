@@ -12,81 +12,85 @@
  */
 export function MediaDetailSkeleton({ heading }: { heading: string }) {
   return (
-    <div className="min-h-screen bg-gray-900 text-white">
-      {/* Hero Section Skeleton */}
-      <div className="relative">
+    <div>
+      {/* Title header: the backdrop under the see-through fixed header, the
+          poster beside the title – the same grid as the page it stands in for. */}
+      <div className="relative -mt-16">
         {/* Backdrop placeholder */}
-        <div className="absolute inset-0 z-0">
-          <div className="w-full h-full bg-gray-800 animate-pulse"></div>
-          <div className="absolute inset-0 bg-black/60" />
+        <div className="absolute inset-x-0 top-0 h-[34rem] overflow-hidden sm:h-[38rem] md:inset-y-0 md:h-auto">
+          <div className="skeleton absolute inset-0 opacity-60" />
+          <div className="absolute inset-0 hidden bg-linear-to-r from-canvas via-canvas/70 to-canvas/0 md:block lg:w-3/4" />
+          <div className="absolute inset-x-0 bottom-0 h-[85%] bg-linear-to-t from-canvas via-canvas/80 to-canvas/0 md:h-2/3" />
+          <div className="absolute inset-x-0 top-0 h-40 bg-linear-to-b from-canvas/70 to-canvas/0" />
         </div>
 
-        <div className="relative z-10 container mx-auto px-4 py-8">
-          <div className="grid md:grid-cols-3 gap-8 max-w-6xl">
+        <div className="page-container relative pb-12 pt-24 sm:pb-16 sm:pt-28">
+          {/* Breadcrumbs */}
+          <div className="skeleton h-4 w-56 max-w-full rounded-full" />
+
+          <div className="mt-8 grid grid-cols-[6.5rem_minmax(0,1fr)] items-end gap-x-5 gap-y-7 sm:mt-10 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-x-7 md:grid-cols-[14rem_minmax(0,1fr)] md:grid-rows-[1fr_auto] md:gap-x-10 md:gap-y-6 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-x-14">
             {/* Poster Skeleton */}
-            <div className="md:col-span-1">
-              <div className="relative aspect-2/3 w-full max-w-sm mx-auto bg-gray-700 rounded-lg animate-pulse"></div>
-            </div>
+            <div className="skeleton aspect-2/3 w-full rounded-xl sm:rounded-2xl md:row-span-2 md:self-start" />
 
             {/* Title block */}
-            <div className="md:col-span-2 text-white">
+            <div className="min-w-0">
               {/* Title */}
-              <h1 className="h-12 md:h-14 bg-gray-700 rounded w-3/4 mb-2 animate-pulse">
+              <h1 className="skeleton h-10 w-11/12 max-w-xl rounded-xl sm:h-14 lg:h-[4.5rem]">
                 <span className="sr-only">{heading}</span>
               </h1>
 
               {/* Tagline */}
-              <div className="h-6 bg-gray-700 rounded w-1/2 mb-4 animate-pulse"></div>
+              <div className="skeleton mt-4 h-6 w-2/3 max-w-sm rounded-full" />
+            </div>
 
-              {/* Metadata: year(s), runtime, rating – a series carries more */}
-              <div className="flex flex-wrap items-center gap-4 mb-6">
-                <div className="h-5 bg-gray-700 rounded w-16 animate-pulse"></div>
-                <div className="h-5 bg-gray-700 rounded w-2 animate-pulse"></div>
-                <div className="h-5 bg-gray-700 rounded w-20 animate-pulse"></div>
-                <div className="h-5 bg-gray-700 rounded w-2 animate-pulse"></div>
-                <div className="flex items-center gap-2">
-                  <div className="h-5 bg-gray-700 rounded w-6 animate-pulse"></div>
-                  <div className="h-5 bg-gray-700 rounded w-8 animate-pulse"></div>
-                  <div className="h-5 bg-gray-700 rounded w-24 animate-pulse"></div>
-                </div>
+            <div className="col-span-2 min-w-0 self-start md:col-span-1 md:col-start-2">
+              {/* Metadata: year(s), runtime, age rating, rating – a series
+                  carries more */}
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <div className="skeleton h-4 w-12 rounded-full" />
+                <div className="size-1 rounded-full bg-surface-3" />
+                <div className="skeleton h-4 w-16 rounded-full" />
+                <div className="size-1 rounded-full bg-surface-3" />
+                <div className="skeleton h-6 w-9 rounded-[0.4375rem]" />
+                <div className="size-1 rounded-full bg-surface-3" />
+                <div className="skeleton h-4 w-28 rounded-full" />
               </div>
 
               {/* Genre tags */}
-              <div className="flex gap-2 mb-6">
+              <div className="mt-5 flex gap-2">
                 {Array.from({ length: 3 }).map((_, i) => (
-                  <div
-                    key={i}
-                    className="h-6 bg-gray-700 rounded-full w-16 animate-pulse"
-                  ></div>
+                  <div key={i} className="skeleton h-8 w-20 rounded-full" />
                 ))}
               </div>
 
               {/* Overview section */}
-              <div className="mt-6">
-                <div className="h-6 bg-gray-700 rounded w-24 mb-3 animate-pulse"></div>
-                <div className="space-y-2">
-                  <div className="h-4 bg-gray-700 rounded w-full animate-pulse"></div>
-                  <div className="h-4 bg-gray-700 rounded w-5/6 animate-pulse"></div>
-                  <div className="h-4 bg-gray-700 rounded w-4/5 animate-pulse"></div>
+              <div className="mt-6 max-w-3xl">
+                <div className="skeleton mb-3 h-3 w-20 rounded-full" />
+                <div className="space-y-2.5">
+                  <div className="skeleton h-4 w-full rounded-full" />
+                  <div className="skeleton h-4 w-11/12 rounded-full" />
+                  <div className="skeleton h-4 w-3/4 rounded-full" />
                 </div>
               </div>
 
               {/* Key crew */}
-              <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="mt-6 flex flex-wrap gap-x-10 gap-y-4">
                 <div>
-                  <div className="h-5 bg-gray-700 rounded w-16 mb-1 animate-pulse"></div>
-                  <div className="h-4 bg-gray-700 rounded w-24 animate-pulse"></div>
+                  <div className="skeleton h-3 w-16 rounded-full" />
+                  <div className="skeleton mt-2 h-4 w-28 rounded-full" />
                 </div>
                 <div>
-                  <div className="h-5 bg-gray-700 rounded w-16 mb-1 animate-pulse"></div>
-                  <div className="h-4 bg-gray-700 rounded w-32 animate-pulse"></div>
+                  <div className="skeleton h-3 w-14 rounded-full" />
+                  <div className="skeleton mt-2 h-4 w-36 rounded-full" />
                 </div>
               </div>
 
               {/* Action Buttons */}
-              <div className="flex gap-5 mt-6">
-                <div className="h-12 bg-gray-700 rounded w-32 animate-pulse"></div>
-                <div className="h-12 bg-gray-700 rounded w-40 animate-pulse"></div>
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <div className="skeleton h-[3.25rem] w-44 rounded-full" />
+                <div className="skeleton h-11 w-40 rounded-full" />
+                <div className="skeleton h-11 w-32 rounded-full" />
+                <div className="skeleton size-11 rounded-full" />
               </div>
             </div>
           </div>
@@ -94,33 +98,32 @@ export function MediaDetailSkeleton({ heading }: { heading: string }) {
       </div>
 
       {/* Content Section Skeleton */}
-      <div className="container mx-auto px-4 py-8">
-        <div className="grid lg:grid-cols-3 gap-8">
+      <div className="page-container flex flex-col gap-16 pt-4 sm:gap-20 sm:pt-6">
+        <div className="grid gap-16 sm:gap-20 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-10 xl:grid-cols-[minmax(0,1fr)_21rem] xl:gap-14">
           {/* Main Content */}
-          <div className="lg:col-span-2 space-y-12">
-            {/* Main Cast Section */}
+          <div className="flex min-w-0 flex-col gap-16 sm:gap-20">
+            {/* Where to watch */}
             <section>
-              <div className="h-8 bg-gray-700 rounded w-32 mb-6 animate-pulse"></div>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                {Array.from({ length: 6 }).map((_, i) => (
-                  <div key={i} className="text-center animate-pulse">
-                    <div className="relative aspect-2/3 mb-3 bg-gray-700 rounded-lg"></div>
-                    <div className="h-4 bg-gray-700 rounded w-full mb-1"></div>
-                    <div className="h-3 bg-gray-700 rounded w-3/4 mx-auto"></div>
-                  </div>
-                ))}
+              <div className="skeleton mb-5 h-8 w-60 max-w-full rounded-lg sm:mb-6" />
+              <div className="panel p-5 sm:p-6">
+                <div className="skeleton h-4 w-24 rounded-full" />
+                <div className="mt-4 flex gap-3">
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <div key={i} className="skeleton size-12 rounded-xl" />
+                  ))}
+                </div>
               </div>
             </section>
 
-            {/* Similar titles */}
+            {/* Main Cast Section */}
             <section>
-              <div className="h-8 bg-gray-700 rounded w-40 mb-6 animate-pulse"></div>
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                {Array.from({ length: 8 }).map((_, i) => (
-                  <div key={i} className="animate-pulse">
-                    <div className="bg-gray-700 rounded-lg aspect-2/3 mb-3"></div>
-                    <div className="h-4 bg-gray-700 rounded mb-2"></div>
-                    <div className="h-3 bg-gray-700 rounded w-1/2"></div>
+              <div className="skeleton mb-5 h-8 w-40 rounded-lg sm:mb-6" />
+              <div className="flex gap-3 overflow-hidden sm:gap-4 lg:grid lg:grid-cols-4 lg:gap-x-4 lg:gap-y-7 xl:grid-cols-6">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div key={i} className="w-[7.25rem] shrink-0 sm:w-36 lg:w-auto">
+                    <div className="skeleton aspect-2/3 rounded-xl" />
+                    <div className="skeleton mt-3 h-3.5 w-4/5 rounded-full" />
+                    <div className="skeleton mt-2 h-3 w-3/5 rounded-full" />
                   </div>
                 ))}
               </div>
@@ -128,73 +131,72 @@ export function MediaDetailSkeleton({ heading }: { heading: string }) {
           </div>
 
           {/* Sidebar */}
-          <div className="space-y-8">
+          <div className="flex min-w-0 flex-col gap-5">
             {/* Rating Panel */}
-            <div className="bg-gray-800 rounded-lg p-5 animate-pulse">
-              <div className="h-6 bg-gray-700 rounded w-16 mb-4"></div>
-              <div className="flex items-center gap-4 mb-4">
-                <div className="w-24 h-24 bg-gray-700 rounded-full"></div>
-                <div className="space-y-2">
-                  <div className="h-8 bg-gray-700 rounded w-16"></div>
-                  <div className="h-4 bg-gray-700 rounded w-20"></div>
-                  <div className="h-3 bg-gray-700 rounded w-24"></div>
+            <div className="panel p-5">
+              <div className="skeleton h-5 w-24 rounded-full" />
+              <div className="mt-5 flex items-center gap-5">
+                <div className="skeleton size-20 shrink-0 rounded-full" />
+                <div className="flex-1 space-y-2.5">
+                  <div className="skeleton h-8 w-16 rounded-lg" />
+                  <div className="skeleton h-3.5 w-24 rounded-full" />
+                  <div className="skeleton h-3 w-20 rounded-full" />
                 </div>
               </div>
             </div>
 
-            {/* Watch Providers */}
-            <div className="bg-gray-800 rounded-lg p-6 animate-pulse">
-              <div className="h-6 bg-gray-700 rounded w-32 mb-4"></div>
-              <div className="space-y-4">
-                <div>
-                  <div className="h-4 bg-gray-700 rounded w-16 mb-2"></div>
-                  <div className="flex gap-2">
-                    {Array.from({ length: 3 }).map((_, i) => (
-                      <div
-                        key={i}
-                        className="w-12 h-12 bg-gray-700 rounded"
-                      ></div>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <div className="h-4 bg-gray-700 rounded w-16 mb-2"></div>
-                  <div className="flex gap-2">
-                    {Array.from({ length: 2 }).map((_, i) => (
-                      <div
-                        key={i}
-                        className="w-12 h-12 bg-gray-700 rounded"
-                      ></div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Language Support */}
-            <div className="bg-gray-800 rounded-lg p-6 animate-pulse">
-              <div className="h-6 bg-gray-700 rounded w-36 mb-4"></div>
-              <div className="space-y-2">
-                {Array.from({ length: 3 }).map((_, i) => (
-                  <div key={i} className="h-4 bg-gray-700 rounded w-full"></div>
+            {/* Your rating */}
+            <div className="panel p-5">
+              <div className="skeleton h-4 w-28 rounded-full" />
+              <div className="mt-3 flex gap-1.5">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <div key={i} className="skeleton size-7 rounded-md" />
                 ))}
               </div>
             </div>
 
             {/* Facts panel */}
-            <div className="bg-gray-800 rounded-lg p-6 animate-pulse">
-              <div className="h-6 bg-gray-700 rounded w-40 mb-4"></div>
-              <div className="space-y-3">
+            <div className="panel p-5 sm:p-6">
+              <div className="skeleton h-5 w-40 rounded-full" />
+              <div className="mt-3 divide-y divide-line">
                 {Array.from({ length: 6 }).map((_, i) => (
-                  <div key={i}>
-                    <div className="h-4 bg-gray-700 rounded w-1/3 mb-1"></div>
-                    <div className="h-4 bg-gray-700 rounded w-2/3"></div>
+                  <div key={i} className="py-3 first:pt-0 last:pb-0">
+                    <div className="skeleton h-3 w-1/3 rounded-full" />
+                    <div className="skeleton mt-2 h-4 w-2/3 rounded-full" />
                   </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Language Support */}
+            <div className="panel p-5 sm:p-6">
+              <div className="skeleton h-5 w-36 rounded-full" />
+              <div className="mt-4 space-y-2.5">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="skeleton h-4 w-full rounded-full" />
                 ))}
               </div>
             </div>
           </div>
         </div>
+
+        {/* Similar titles */}
+        <section>
+          <div className="skeleton mb-5 h-8 w-64 max-w-full rounded-lg sm:mb-6" />
+          <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="panel flex gap-4 p-3">
+                <div className="skeleton aspect-2/3 w-16 shrink-0 rounded-lg" />
+                <div className="min-w-0 flex-1 py-0.5">
+                  <div className="skeleton h-4 w-3/4 rounded-full" />
+                  <div className="skeleton mt-2 h-3 w-12 rounded-full" />
+                  <div className="skeleton mt-3 h-3 w-full rounded-full" />
+                  <div className="skeleton mt-1.5 h-3 w-5/6 rounded-full" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
       </div>
     </div>
   );

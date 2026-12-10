@@ -1,4 +1,6 @@
 import Link from "@/i18n/Link";
+import { Clapperboard, Tv } from "lucide-react";
+import { GenreIcon } from "@/components/GenresContent";
 import { genreHref } from "@/lib/routes";
 import { findGenreById, genreName, genreSlug } from "@/lib/genre-catalog";
 import type { Genre, MediaType } from "@/types/tmdb";
@@ -28,8 +30,12 @@ function GenreChip({ genre, type, locale }: GenreChipProps) {
     <Link
       href={href}
       prefetch={false}
-      className="group px-4 py-2.5 rounded-lg bg-gray-800 border border-gray-700 hover:border-gray-500 hover:bg-gray-700 transition-all duration-200 text-sm font-medium text-gray-300 hover:text-white"
+      className="group chip h-10 gap-2 pl-3 pr-4"
     >
+      <GenreIcon
+        genreId={genre.id}
+        className="size-4 text-fg-subtle transition-colors group-hover:text-accent"
+      />
       {genreName(genre, locale)}
     </Link>
   );
@@ -50,23 +56,24 @@ export function GenreQuickNav({ locale = "en" }: { locale?: Locale }) {
 
   return (
     <section aria-labelledby="genres-nav-heading">
-      <div className="flex items-center justify-between mb-4">
-        <h2 id="genres-nav-heading" className="text-xl font-bold text-white">
+      <div className="mb-5 flex items-end justify-between gap-4 sm:mb-6">
+        <h2 id="genres-nav-heading" className="section-title">
           {t(locale, "Browse by Genre", "Procházet podle žánru")}
         </h2>
         <Link
           href="/genres"
           prefetch={false}
-          className="text-sm text-blue-400 hover:text-blue-300 transition-colors"
+          className="btn btn-ghost btn-sm -mr-2 shrink-0"
         >
           {t(locale, "All genres →", "Všechny žánry →")}
         </Link>
       </div>
 
-      <div className="space-y-4">
+      <div className="grid gap-4 lg:grid-cols-2">
         {featuredMovieGenres.length > 0 && (
-          <div>
-            <p className="text-xs uppercase tracking-wider text-gray-500 mb-2 font-medium">
+          <div className="panel p-5 sm:p-6">
+            <p className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-fg-subtle">
+              <Clapperboard className="size-4" aria-hidden="true" />
               {t(locale, "Movies", "Filmy")}
             </p>
             <div className="flex flex-wrap gap-2">
@@ -83,8 +90,9 @@ export function GenreQuickNav({ locale = "en" }: { locale?: Locale }) {
         )}
 
         {featuredTVGenres.length > 0 && (
-          <div>
-            <p className="text-xs uppercase tracking-wider text-gray-500 mb-2 font-medium">
+          <div className="panel p-5 sm:p-6">
+            <p className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-fg-subtle">
+              <Tv className="size-4" aria-hidden="true" />
               {t(locale, "TV Shows", "Seriály")}
             </p>
             <div className="flex flex-wrap gap-2">

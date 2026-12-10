@@ -187,10 +187,10 @@ export function FilteredTVSection({
   const initialLoadFailed = !hasFilters && initialLoadError;
 
   return (
-    <section className="mb-12">
+    <section>
       <div className="mb-8">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-          <h2 className="text-2xl font-bold text-white">{title}</h2>
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-4 sm:mb-6">
+          <h2 className="section-title">{title}</h2>
           <ViewModeToggle className="ml-auto" />
         </div>
         <FilterPresets type="tv" presets={presets} />
@@ -203,12 +203,12 @@ export function FilteredTVSection({
           compact
         />
       ) : loading && displayTVShows.length === 0 ? (
-        <div className="flex justify-center py-12">
+        <div className="flex justify-center py-20">
           <LoadingSpinner />
         </div>
       ) : (
         <>
-          <p className="text-sm text-gray-400 mb-4 min-h-5" aria-live="polite">
+          <p className="tabular mb-5 min-h-5 text-sm text-fg-subtle" aria-live="polite">
             {loading
               ? t("Updating results…", "Aktualizujeme výsledky…")
               : totalResults !== undefined &&
@@ -217,7 +217,9 @@ export function FilteredTVSection({
 
           <div
             className={
-              loading ? "opacity-60 transition-opacity" : "transition-opacity"
+              loading
+                ? "opacity-50 transition-opacity duration-300"
+                : "transition-opacity duration-300"
             }
           >
             <MediaGrid items={displayItems} />

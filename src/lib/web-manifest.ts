@@ -25,8 +25,8 @@ export function webManifest(locale: Locale): MetadataRoute.Manifest {
     ),
     start_url: locale === "cs" ? "/cs" : "/",
     display: "standalone",
-    background_color: "#000000",
-    theme_color: "#1a1a2e",
+    background_color: "#0f0e0c",
+    theme_color: "#0f0e0c",
     // `any` rather than `portrait`. The manifest's orientation is a lock, not
     // a hint: on Android an installed app declaring `portrait` is held there
     // even when the visitor turns the phone – and this app plays trailers in
