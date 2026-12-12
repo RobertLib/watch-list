@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  absoluteImagePaths,
+  snapshotImagePaths,
   getImageUrl,
   getImageUrlOrNull,
   type ImageSize,
@@ -88,13 +88,14 @@ describe("getImageUrl", () => {
 });
 
 /**
- * Snapshots carry absolute image URLs, because a bare `/abc.jpg` serialised
- * into a page reads as a path on this site – and Googlebot fetched hundreds of
- * those, every one a 404. The helpers above have to size either form the same.
+ * Snapshots carry their image paths as `tmdb:<file>`, because a bare
+ * `/abc.jpg` serialised into a page reads as a path on this site – and
+ * Googlebot fetched hundreds of those, every one a 404. The helpers above have
+ * to size either form the same.
  */
-describe("absoluteImagePaths", () => {
-  it("makes every TMDB image path absolute, under any key and at any depth", () => {
-    const snapshot = absoluteImagePaths({
+describe("snapshotImagePaths", () => {
+  it("rewrites every TMDB image path, under any key and at any depth", () => {
+    const snapshot = snapshotImagePaths({
       poster_path: "/kqjL17yufvn9OVLyXYpvtyrFfak.jpg",
       posterPath: "/a-b_c.png",
       images: { backdrops: [{ file_path: "/still.webp" }] },
@@ -102,11 +103,19 @@ describe("absoluteImagePaths", () => {
     });
 
     expect(snapshot).toEqual({
-      poster_path: "https://image.tmdb.org/t/p/original/kqjL17yufvn9OVLyXYpvtyrFfak.jpg",
-      posterPath: "https://image.tmdb.org/t/p/original/a-b_c.png",
-      images: { backdrops: [{ file_path: "https://image.tmdb.org/t/p/original/still.webp" }] },
-      production_companies: [{ logo_path: "https://image.tmdb.org/t/p/original/logo.svg" }],
+      poster_path: "tmdb:kqjL17yufvn9OVLyXYpvtyrFfak.jpg",
+      posterPath: "tmdb:a-b_c.png",
+      images: { backdrops: [{ file_path: "tmdb:still.webp" }] },
+      production_companies: [{ logo_path: "tmdb:logo.svg" }],
     });
+  });
+
+  // Nothing in it may resolve to a URL on this site, which is the whole point.
+  it("leaves no path a crawler could resolve against the page", () => {
+    const rewritten = snapshotImagePaths("/kqjL17yufvn9OVLyXYpvtyrFfak.jpg");
+    const resolved = new URL(rewritten, "https://www.watch-list.me/movie/x-1");
+
+    expect(resolved.origin).not.toBe("https://www.watch-list.me");
   });
 
   it("leaves every other value alone", () => {
@@ -121,23 +130,20 @@ describe("absoluteImagePaths", () => {
       note: "/not an image.jpg",
     };
 
-    expect(absoluteImagePaths(data)).toEqual(data);
-    expect(absoluteImagePaths(null)).toBeNull();
-    expect(absoluteImagePaths(["/a.jpg", 1])).toEqual([
-      "https://image.tmdb.org/t/p/original/a.jpg",
-      1,
-    ]);
+    expect(snapshotImagePaths(data)).toEqual(data);
+    expect(snapshotImagePaths(null)).toBeNull();
+    expect(snapshotImagePaths(["/a.jpg", 1])).toEqual(["tmdb:a.jpg", 1]);
   });
 
-  it("sizes an absolute snapshot URL exactly as the bare path", () => {
-    const absolute = absoluteImagePaths("/poster.jpg");
+  it("sizes a snapshot path exactly as TMDB's own", () => {
+    const rewritten = snapshotImagePaths("/poster.jpg");
 
     for (const size of ["w92", "w342", "w1280", "original"] as const) {
-      expect(getImageUrlOrNull(absolute, size)).toBe(
+      expect(getImageUrlOrNull(rewritten, size)).toBe(
         getImageUrlOrNull("/poster.jpg", size),
       );
     }
-    expect(getImageUrl(absolute, "w185")).toBe(
+    expect(getImageUrl(rewritten, "w185")).toBe(
       "https://image.tmdb.org/t/p/w185/poster.jpg",
     );
   });

@@ -42,7 +42,7 @@ import {
   type TVSectionsSnapshot,
 } from "./listing-sections";
 import { tmdbApi } from "./tmdb";
-import { absoluteImagePaths } from "./tmdb-image";
+import { snapshotImagePaths } from "./tmdb-image";
 import { movieLikePage, tvLikePage, type LikePageData } from "./like-titles";
 import {
   MOVIE_APPENDED_SECTIONS,
@@ -162,8 +162,8 @@ async function runLoad<T>(
     }
     try {
       // Serialised into the page for the browser: no bare image paths there
-      // (see `absoluteImagePaths`).
-      return absoluteImagePaths(await withSlot(load));
+      // (see `snapshotImagePaths`).
+      return snapshotImagePaths(await withSlot(load));
     } catch (error) {
       lastError = error;
       // A 404 is an answer, and asking again will not change it.

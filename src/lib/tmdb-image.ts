@@ -41,11 +41,11 @@ export type ImageSize =
 const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/";
 
 /**
- * The size a snapshot's absolute image URLs name (`absoluteImagePaths`). Any
- * size would do – `getImageUrlOrNull` swaps it for the one the call site asks
- * for – but this is the one that is right if anything reads it as it is.
+ * How a snapshot writes a TMDB image: `tmdb:kqjL17yufvn9OVLyXYpvtyrFfak.jpg`
+ * (see `snapshotImagePaths`). A URI of its own scheme, so nothing resolves it
+ * against this site, and four bytes longer than TMDB's own `/…` form.
  */
-const SNAPSHOT_SIZE: ImageSize = "original";
+const SNAPSHOT_SCHEME = "tmdb:";
 
 /**
  * TMDB's own form of an image, `/kqjL17yufvn9OVLyXYpvtyrFfak.jpg`: what every
@@ -80,45 +80,50 @@ export function getImageUrlOrNull(
 }
 
 /**
- * The `/<file>` part of an image, whether it is TMDB's bare path or one of the
- * absolute URLs a snapshot carries.
+ * The `/<file>` part of an image, whether it is TMDB's own path or the form a
+ * snapshot carries.
  */
 function imageFile(path: string): string {
-  if (!path.startsWith(TMDB_IMAGE_BASE)) return path;
-  const rest = path.slice(TMDB_IMAGE_BASE.length);
-  const slash = rest.indexOf("/");
-  return slash === -1 ? path : rest.slice(slash);
+  return path.startsWith(SNAPSHOT_SCHEME)
+    ? `/${path.slice(SNAPSHOT_SCHEME.length)}`
+    : path;
 }
 
 /**
- * A build-time snapshot with every TMDB image path in it made an absolute URL.
+ * A build-time snapshot with every TMDB image path in it rewritten as
+ * `tmdb:<file>`.
  *
  * The snapshots are serialised into each prerendered page for the browser to
  * hydrate from, and a bare `"/kqjL17yufvn9OVLyXYpvtyrFfak.jpg"` there reads
  * like a path on this site. Googlebot reads it that way: it fetched those
  * "images" from www.watch-list.me by the hundred, and they were a fifth of all
  * its requests to the site – every one a 404, every one crawl budget the pages
- * did not get. As `https://image.tmdb.org/t/p/original/…` they point where the
- * image actually is, and `getImageUrlOrNull` still sizes them as before.
+ * did not get. A `tmdb:` URI is not a path anywhere, and `getImageUrlOrNull`
+ * sizes it exactly as before.
+ *
+ * Why not the full `https://image.tmdb.org/t/p/original/…` URL: there are
+ * three quarters of a million image paths in a build, and 34 more bytes each
+ * took the export past the 900 MB `scripts/postbuild.mjs` allows. This costs
+ * four bytes each.
  *
  * Every string that has TMDB's image shape is converted, under whatever key –
  * `poster_path`, `posterPath`, `file_path`, `logo_path` alike.
  */
-export function absoluteImagePaths<T>(value: T): T {
+export function snapshotImagePaths<T>(value: T): T {
   if (typeof value === "string") {
     return (
       TMDB_IMAGE_FILE.test(value)
-        ? `${TMDB_IMAGE_BASE}${SNAPSHOT_SIZE}${value}`
+        ? `${SNAPSHOT_SCHEME}${value.slice(1)}`
         : value
     ) as T;
   }
   if (Array.isArray(value)) {
-    return value.map((item) => absoluteImagePaths(item)) as T;
+    return value.map((item) => snapshotImagePaths(item)) as T;
   }
   if (value !== null && typeof value === "object") {
     if (Object.getPrototypeOf(value) !== Object.prototype) return value;
     return Object.fromEntries(
-      Object.entries(value).map(([key, item]) => [key, absoluteImagePaths(item)]),
+      Object.entries(value).map(([key, item]) => [key, snapshotImagePaths(item)]),
     ) as T;
   }
   return value;
