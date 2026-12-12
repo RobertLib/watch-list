@@ -155,7 +155,8 @@ describe("sitemap", async () => {
   it("lists every shared English page in Czech too, paired by hreflang", () => {
     const czech = new Set(allPaths.filter((path) => localeFromPathname(path) === "cs"));
     for (const path of paths) {
-      if (/^\/(movie|tv|person)\//.test(path)) continue;
+      // A title, and an A–Z list of them, is each tree's own.
+      if (/^\/(movie|tv|person|a-z)\//.test(path)) continue;
       expect(czech).toContain(path === "/" ? "/cs" : `/cs${path}`);
     }
 
@@ -177,6 +178,23 @@ describe("sitemap", async () => {
     const englishOnly = entries.find((entry) => entry.url === `${SITE_URL}/tv/breaking-bad-1396`);
     expect(englishOnly).toBeDefined();
     expect(englishOnly).not.toHaveProperty("alternates");
+  });
+
+  // Each tree's A–Z lists, where there is something to list: the mock has
+  // Czech films, but no Czech series and no Czech people.
+  it("lists the A–Z index's lists that list something", () => {
+    expect(allPaths).toEqual(
+      expect.arrayContaining([
+        "/a-z",
+        "/a-z/movies",
+        "/a-z/tv-shows",
+        "/a-z/people",
+        "/cs/a-z",
+        "/cs/a-z/movies",
+      ]),
+    );
+    expect(allPaths).not.toContain("/cs/a-z/tv-shows");
+    expect(allPaths).not.toContain("/cs/a-z/people");
   });
 
   it("lists no route twice", () => {

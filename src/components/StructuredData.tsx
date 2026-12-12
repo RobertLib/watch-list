@@ -322,9 +322,6 @@ export function StructuredData({ type, data, locale = "en" }: StructuredDataProp
       break;
 
     case "Person": {
-      const performerIn = data.performerIn as
-        | Array<{ type: "movie" | "tv"; name: string; url: string }>
-        | undefined;
       structuredData = {
         "@context": "https://schema.org",
         "@type": "Person",
@@ -343,14 +340,9 @@ export function StructuredData({ type, data, locale = "en" }: StructuredDataProp
           ? { "@type": "Occupation", name: data.jobTitle }
           : undefined,
         sameAs: data.sameAs || undefined,
-        performerIn:
-          performerIn && performerIn.length > 0
-            ? performerIn.map((w) => ({
-                "@type": w.type === "movie" ? "Movie" : "TVSeries",
-                name: w.name,
-                url: w.url,
-              }))
-            : undefined,
+        // No `performerIn`. Its range is Event, so a Movie there is a schema.org
+        // error, and Google reads each nested Movie as one missing its required
+        // image – two errors per credit on every person page.
       };
       break;
     }

@@ -1,6 +1,8 @@
 import { MetadataRoute } from "next";
 import {
+  AZ_KINDS,
   SITE_URL,
+  azHref,
   genreHref,
   likePath,
   moodHref,
@@ -138,7 +140,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const likePages = await pagesByKey(indexableLikePaths, 0.5);
 
-  return [...shared, ...landings, ...titles, ...likePages].flatMap(
+  // The A–Z index: each tree's own lists, paired by path, and only those with
+  // something in them – an empty one is `noindex` (`AzIndex`).
+  const azPages = await pagesByKey(async (locale) => {
+    const kinds = AZ_KINDS[locale].filter(
+      (kind) => prerenderedTitles(kind, locale).length > 0,
+    );
+    if (kinds.length === 0) return [];
+    return [azHref(), ...kinds.map((kind) => azHref(kind))].map((path) => ({
+      key: path,
+      path: prefixLocale(path, locale),
+    }));
+  }, 0.5);
+
+  return [...shared, ...landings, ...titles, ...likePages, ...azPages].flatMap(
     ({ paths, priority }) => {
       const languages = alternatesOf(paths);
       return LOCALES.flatMap((locale) => {

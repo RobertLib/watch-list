@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  LINKED_FROM_ELSEWHERE,
   countKept,
   emptyPublished,
   keepPublished,
   publishedTitles,
+  withNames,
 } from "../../scripts/published-titles.mjs";
 import { isSlugOf } from "./prerendered-titles-server";
 
@@ -149,5 +151,58 @@ describe("isSlugOf", () => {
     expect(isSlugOf("../550", 550)).toBe(false);
     expect(isSlugOf("-550", 550)).toBe(false);
     expect(isSlugOf("fight--club-550", 550)).toBe(false);
+  });
+});
+
+describe("LINKED_FROM_ELSEWHERE", () => {
+  it("names each page by a slug a build can write", () => {
+    for (const entries of Object.values(LINKED_FROM_ELSEWHERE)) {
+      for (const { id, slug } of entries) expect(isSlugOf(slug, id)).toBe(true);
+    }
+  });
+
+  // The point of the list: a full list stops taking new titles, but never
+  // these.
+  it("is kept even when the list is already full", () => {
+    const full = [{ id: 1, slug: "one-1" }];
+    const kept = keepPublished(
+      [...full, ...LINKED_FROM_ELSEWHERE.person],
+      [{ id: 2, name: "Two" }],
+      1,
+    );
+    expect(kept.map(({ id }) => id)).toEqual([
+      1,
+      ...LINKED_FROM_ELSEWHERE.person.map(({ id }) => id),
+    ]);
+  });
+});
+
+describe("withNames", () => {
+  it("gives a published entry the name it lacks, and keeps the rest as they are", () => {
+    const names = new Map([
+      [1, "One"],
+      [2, "Renamed"],
+    ]);
+    expect(
+      withNames(
+        [
+          { id: 1, slug: "one-1" },
+          { id: 2, name: "Two" },
+          { id: 3, slug: "three-3" },
+        ],
+        names,
+      ),
+    ).toEqual([
+      { id: 1, slug: "one-1", name: "One" },
+      { id: 2, name: "Two" },
+      { id: 3, slug: "three-3" },
+    ]);
+  });
+
+  // The Czech list takes its people from the English one, named by then.
+  it("survives keepPublished", () => {
+    expect(
+      keepPublished([], [{ id: 287, slug: "brad-pitt-287", name: "Brad Pitt" }], 5),
+    ).toEqual([{ id: 287, slug: "brad-pitt-287", name: "Brad Pitt" }]);
   });
 });

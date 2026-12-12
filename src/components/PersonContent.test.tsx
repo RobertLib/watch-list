@@ -113,6 +113,27 @@ describe("PersonContent credits", () => {
     expect(structuredPerson.performerIn).toBeUndefined();
   });
 
+  // Google reads every Movie nested in a Person as a Movie result missing its
+  // required image, and schema.org's `performerIn` takes an Event, not a
+  // Movie: Ahrefs counted both errors on each credit of every person page.
+  it("keeps an actor's credits out of the Person structured data", async () => {
+    const acted: PersonMovieCredit = {
+      id: 10, title: "Cast Movie", character: "The Visitor", poster_path: null,
+      release_date: "2001-01-01", vote_average: 8, vote_count: 1000, popularity: 50,
+    };
+    api.getPersonMovieCredits.mockResolvedValue({ cast: [acted], crew: [] });
+
+    await act(async () => { render(<PersonContent />); });
+
+    expect(screen.getAllByText("Cast Movie").length).toBeGreaterThan(0);
+    const structuredPerson = [...document.querySelectorAll('script[type="application/ld+json"]')]
+      .map((script) => JSON.parse(script.textContent ?? "{}"))
+      .find((record) => record["@type"] === "Person");
+    expect(structuredPerson.name).toBeTruthy();
+    expect(structuredPerson.performerIn).toBeUndefined();
+    expect(JSON.stringify(structuredPerson)).not.toContain('"Movie"');
+  });
+
   it("counts a shared cast/crew title once while retaining both acting roles and jobs", async () => {
     const directed = movieCrew(10, "Shared Movie", "Director", "2001-01-01");
     const acted: PersonMovieCredit = {

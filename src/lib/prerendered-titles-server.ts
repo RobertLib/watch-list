@@ -16,6 +16,11 @@ import type { Locale } from "@/i18n/locale";
 export interface PrerenderedTitle {
   id: number;
   slug: string;
+  /**
+   * The name to show for it, in the list's language – what the A–Z pages
+   * list. Absent only where the prebuild could not learn it.
+   */
+  name?: string;
 }
 
 let cached: Record<Locale, Record<PrerenderedKind, PrerenderedTitle[]>> | null =
@@ -64,11 +69,15 @@ export function prerenderedTitles(
         (entry): PrerenderedTitle[] => {
           const id = entry?.id;
           if (!Number.isSafeInteger(id) || id <= 0) return [];
+          const name =
+            typeof entry.name === "string" && entry.name.trim()
+              ? { name: entry.name.trim() }
+              : {};
           if (typeof entry.slug === "string") {
-            return isSlugOf(entry.slug, id) ? [{ id, slug: entry.slug }] : [];
+            return isSlugOf(entry.slug, id) ? [{ id, slug: entry.slug, ...name }] : [];
           }
-          return typeof entry.name === "string"
-            ? [{ id, slug: createSlug(entry.name, id) }]
+          return "name" in name
+            ? [{ id, slug: createSlug(entry.name, id), ...name }]
             : [];
         },
       );

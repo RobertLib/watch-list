@@ -65,6 +65,15 @@ export function Footer({ locale = "en" }: { locale?: Locale }) {
               >
                 {t("People", "Osobnosti")}
               </Link>
+              {/* Every title and person with a page, two clicks from every
+                  page: some had no other link to them (`@/lib/a-z`). */}
+              <Link
+                href="/a-z"
+                prefetch={false}
+                className="footer-link"
+              >
+                {t("A–Z Index", "Rejstřík A–Z")}
+              </Link>
               <Link
                 href="/about"
                 prefetch={false}

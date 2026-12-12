@@ -31,7 +31,6 @@ import { personMovieWorks, personTVWorks } from "@/lib/person-credits";
 import { departmentName, PersonPlaceholder } from "@/components/PersonGrid";
 import {
   absoluteLocalizedUrl,
-  absoluteMediaUrl,
   movieHref,
   personHref,
   tvHref,
@@ -298,28 +297,10 @@ function PersonDetail({
           sameAs: details.imdb_id
             ? `https://www.imdb.com/name/${details.imdb_id}`
             : undefined,
-          performerIn: knownForCombined.filter((w) => w.item.hasCastCredit).map((w) => ({
-            type: w.type,
-            name:
-              w.type === "movie"
-                ? (w.item as { title: string }).title
-                : (w.item as { name: string }).name,
-            // Built through `absoluteMediaUrl`, which uses the query-string form
-            // the app actually serves. These used to be `/movie/<slug>`, a path
-            // no route in a static export answers.
-            url:
-              w.type === "movie"
-                ? absoluteMediaUrl(
-                    "movie",
-                    createSlug((w.item as { title: string }).title, w.item.id),
-                    locale,
-                  )
-                : absoluteMediaUrl(
-                    "tv",
-                    createSlug((w.item as { name: string }).name, w.item.id),
-                    locale,
-                  ),
-          })),
+          // No filmography here: schema.org's `performerIn` takes an Event,
+          // not a Movie, and Google wants an image on every Movie it reads –
+          // Ahrefs counted both on each credit of every person page. The
+          // page's links already say which titles the person is in.
         }}
         locale={locale}
       />

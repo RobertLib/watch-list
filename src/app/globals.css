@@ -768,6 +768,41 @@
   }
 
   /*
+   * The A–Z index's lists (`AzListPage`): hundreds of plain links in columns,
+   * styled here rather than per link, where every class would be repeated
+   * hundreds of times in the page.
+   */
+  .az-list {
+    columns: 1;
+    column-gap: 2rem;
+
+    @media (width >= 40rem) {
+      columns: 2;
+    }
+    @media (width >= 64rem) {
+      columns: 3;
+    }
+    @media (width >= 80rem) {
+      columns: 4;
+    }
+
+    & > li {
+      break-inside: avoid;
+      padding-block: 0.3125rem;
+    }
+    & a {
+      color: var(--color-fg-muted);
+      transition: color 0.15s ease;
+
+      @media (hover: hover) {
+        &:hover {
+          color: var(--color-fg);
+        }
+      }
+    }
+  }
+
+  /*
    * The round save and seen buttons. `.toggle-btn-idle` is the frosted look
    * while off; the "on" colours are utilities next to it.
    */

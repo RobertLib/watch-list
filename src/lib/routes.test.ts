@@ -378,6 +378,10 @@ describe("the Czech tree", () => {
     prerender();
     expect(switchLocaleHref("/movies", "cs")).toBe("/cs/movies");
     expect(switchLocaleHref("/cs/movies", "en")).toBe("/movies");
+    // An A–Z list Czech has, and the one it does not.
+    expect(switchLocaleHref("/a-z/movies", "cs")).toBe("/cs/a-z/movies");
+    expect(switchLocaleHref("/a-z/people#az-b", "cs")).toBe("/cs/a-z");
+    expect(switchLocaleHref("/cs/a-z/tv-shows", "en")).toBe("/a-z/tv-shows");
     expect(switchLocaleHref("/cs", "en")).toBe("/");
     expect(switchLocaleHref("/", "cs")).toBe("/cs");
     // A title's two pages have different slugs; the query page bridges them.

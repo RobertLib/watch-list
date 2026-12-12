@@ -50,12 +50,14 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import nextEnv from "@next/env";
-import { rankPeople } from "./prerender-people.mjs";
+import { creditedPeople, rankPeople } from "./prerender-people.mjs";
 import {
+  LINKED_FROM_ELSEWHERE,
   countKept,
   emptyPublished,
   keepPublished,
   publishedTitles,
+  withNames,
 } from "./published-titles.mjs";
 
 const CACHE_DIR = new URL("../.next/cache/", import.meta.url);
@@ -175,7 +177,11 @@ if (!token) {
         }
       }
     }
-    result[kind] = keepPublished(published[kind], [...seen.values()], LIMITS[kind]);
+    result[kind] = keepPublished(
+      [...published[kind], ...LINKED_FROM_ELSEWHERE[kind]],
+      [...seen.values()],
+      LIMITS[kind],
+    );
   }
 
   // The people, from the credits of the titles just chosen. A title TMDB
@@ -186,27 +192,32 @@ if (!token) {
   // removed the title, so there is nothing for the page to show, and a 404
   // says so truthfully – where keeping it would be an empty `noindex` page in
   // the sitemap for ever.
+  //
+  // The details come with the credits, in the same request, for the name: a
+  // published title is listed by its slug, and the A–Z pages show its name.
   const gone = { movie: new Set(), tv: new Set() };
+  const names = { movie: new Map(), tv: new Map(), person: new Map() };
   const credited = await mapLimit(
     [
-      ...result.movie.map(({ id }) => ({ kind: "movie", id, path: `/movie/${id}/credits` })),
-      ...result.tv.map(({ id }) => ({ kind: "tv", id, path: `/tv/${id}` })),
+      ...result.movie.map(({ id }) => ({ kind: "movie", id })),
+      ...result.tv.map(({ id }) => ({ kind: "tv", id })),
     ],
     MAX_IN_FLIGHT,
-    async ({ kind, id, path }) => {
-      const series = kind === "tv";
+    async ({ kind, id }) => {
       const answer = await tmdb(
-        path,
-        series ? { append_to_response: "credits" } : {},
+        `/${kind}/${id}`,
+        { append_to_response: "credits" },
         { missingIsNull: true },
       );
       if (!answer) {
         gone[kind].add(id);
         return {};
       }
-      return series
+      const name = answer.title ?? answer.name;
+      if (typeof name === "string") names[kind].set(id, name);
+      return kind === "tv"
         ? { ...(answer.credits ?? {}), createdBy: answer.created_by }
-        : answer;
+        : (answer.credits ?? {});
     },
   );
   for (const kind of ["movie", "tv"]) {
@@ -215,33 +226,47 @@ if (!token) {
     result[kind] = result[kind].filter(({ id }) => !gone[kind].has(id));
     published.cs[kind] = published.cs[kind].filter(({ id }) => !gone[kind].has(id));
   }
+  result.movie = withNames(result.movie, names.movie);
+  result.tv = withNames(result.tv, names.tv);
+
   result.person = keepPublished(
-    published.person,
+    [...published.person, ...LINKED_FROM_ELSEWHERE.person],
     rankPeople(credited, LIMITS.person),
     LIMITS.person,
   );
+  // A person's name from the credits just read – nearly every published one
+  // is credited there, since that is how they were chosen – and TMDB asked
+  // for the few that are not.
+  for (const title of credited) {
+    for (const { id, name } of creditedPeople(title)) names.person.set(id, name);
+  }
+  const unnamed = result.person.filter(
+    (entry) => typeof entry.name !== "string" && !names.person.has(entry.id),
+  );
+  await mapLimit(unnamed, MAX_IN_FLIGHT, async ({ id }) => {
+    const answer = await tmdb(`/person/${id}`, {}, { missingIsNull: true });
+    if (typeof answer?.name === "string") names.person.set(id, answer.name);
+  });
+  result.person = withNames(result.person, names.person);
 
   // The Czech tree's titles, each under its Czech name – the name the Czech
   // pages show, and so the slug their links are built from. TMDB answers a
   // title with no Czech translation with its original name, which is what the
   // browser will see too. A title gone since it was listed is simply skipped.
-  // Only the ones the Czech tree does not publish yet are asked for: the rest
-  // keep the slug they were published under.
+  // The ones the Czech tree publishes already keep the slug they were
+  // published under, and are asked for too, for the name its A–Z pages show.
   const czechIds = {
     movie: new Set(published.cs.movie.map(({ id }) => id)),
     tv: new Set(published.cs.tv.map(({ id }) => id)),
   };
+  const czechCandidates = (kind) => [
+    ...new Set([
+      ...published.cs[kind].map(({ id }) => id),
+      ...result[kind].slice(0, CS_LIMITS[kind]).map(({ id }) => id),
+    ]),
+  ].map((id) => ({ kind, id }));
   const czech = await mapLimit(
-    [
-      ...result.movie
-        .slice(0, CS_LIMITS.movie)
-        .filter(({ id }) => !czechIds.movie.has(id))
-        .map(({ id }) => ({ kind: "movie", id })),
-      ...result.tv
-        .slice(0, CS_LIMITS.tv)
-        .filter(({ id }) => !czechIds.tv.has(id))
-        .map(({ id }) => ({ kind: "tv", id })),
-    ],
+    [...czechCandidates("movie"), ...czechCandidates("tv")],
     MAX_IN_FLIGHT,
     async ({ kind, id }) => {
       const answer = await tmdb(`/${kind}/${id}`, { language: "cs-CZ" }, { missingIsNull: true });
@@ -249,11 +274,21 @@ if (!token) {
       return typeof name === "string" ? { kind, id, name } : null;
     },
   );
+  const czechNames = (kind) =>
+    new Map(czech.filter((entry) => entry?.kind === kind).map(({ id, name }) => [id, name]));
   const freshCzech = (kind) =>
-    czech.filter((entry) => entry?.kind === kind).map(({ id, name }) => ({ id, name }));
+    czech
+      .filter((entry) => entry?.kind === kind && !czechIds[kind].has(entry.id))
+      .map(({ id, name }) => ({ id, name }));
   result.cs = {
-    movie: keepPublished(published.cs.movie, freshCzech("movie"), CS_LIMITS.movie),
-    tv: keepPublished(published.cs.tv, freshCzech("tv"), CS_LIMITS.tv),
+    movie: withNames(
+      keepPublished(published.cs.movie, freshCzech("movie"), CS_LIMITS.movie),
+      czechNames("movie"),
+    ),
+    tv: withNames(
+      keepPublished(published.cs.tv, freshCzech("tv"), CS_LIMITS.tv),
+      czechNames("tv"),
+    ),
     // A person's name is the same in both languages.
     person: keepPublished(
       published.cs.person,
@@ -263,6 +298,12 @@ if (!token) {
   };
 
   writeFileSync(OUTPUT, JSON.stringify(result));
+  const unnamedCount = [...KINDS.map((kind) => result[kind]), ...KINDS.map((kind) => result.cs[kind])]
+    .flat()
+    .filter((entry) => typeof entry.name !== "string").length;
+  if (unnamedCount > 0) {
+    console.warn(`prebuild: ${unnamedCount} prerendered entries have no name; the A–Z pages show their slug.`);
+  }
   const counts = (lists) =>
     KINDS.map((kind) => `${lists[kind].length} ${kind} (${countKept(lists[kind])} already published)`).join(", ");
   console.log(`prebuild: prerendering ${counts(result)}; in Czech: ${counts(result.cs)}.`);

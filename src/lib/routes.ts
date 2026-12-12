@@ -120,6 +120,27 @@ export function personHref(slug: string): string {
   return titleHref("person", slug);
 }
 
+/**
+ * Which A–Z lists each tree has (`/a-z/movies` and its siblings). Czech has no
+ * people: it prerenders no person pages (`CS_LIMITS` in `scripts/prebuild.mjs`),
+ * so its list of them would link only to `noindex` query pages.
+ */
+export const AZ_KINDS: Record<Locale, readonly PrerenderedKind[]> = {
+  en: ["movie", "tv", "person"],
+  cs: ["movie", "tv"],
+};
+
+const AZ_SEGMENT: Record<PrerenderedKind, string> = {
+  movie: "movies",
+  tv: "tv-shows",
+  person: "people",
+};
+
+/** The A–Z index, or one kind's list in it. */
+export function azHref(kind?: PrerenderedKind): string {
+  return kind ? `/a-z/${AZ_SEGMENT[kind]}` : "/a-z";
+}
+
 export function collectionHref(slug: string): string {
   return withParams("/collection", { id: slug });
 }
@@ -349,6 +370,13 @@ export function switchLocaleHref(href: string, target: Locale): string {
   if (like) {
     const mediaType: MediaType = like[1] === "movies-like" ? "movie" : "tv";
     return likeHref(mediaType, like[2], target) ?? titleHref(mediaType, like[2], target);
+  }
+
+  // An A–Z list the other tree does not have – Czech has no people – goes
+  // to that tree's index, rather than to a 404.
+  const path = bare.replace(/[?#].*$/, "");
+  if (path.startsWith(`${azHref()}/`) && !AZ_KINDS[target].some((kind) => azHref(kind) === path)) {
+    return prefixLocale(azHref(), target);
   }
 
   return prefixLocale(bare, target);

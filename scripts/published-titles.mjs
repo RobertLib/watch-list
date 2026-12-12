@@ -32,6 +32,34 @@ const KINDS = /** @type {const} */ (["movie", "tv", "person"]);
 /** A slug as `createSlug` makes them: `fight-club-550`, or a bare `550`. */
 const SLUG = /^(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?([1-9][0-9]*)$/;
 
+/**
+ * Pages other sites link to, kept whatever the lists choose.
+ *
+ * A page another site links to is worth more than any the build picks: these
+ * are the only links to this site that nobody here asked for. Ahrefs found
+ * each of them pointing at a 404 (December 2026), because the title or person
+ * was never one the lists chose. Each is kept under the slug the link uses,
+ * like a published page, so it never falls out again.
+ *
+ * Add one when Ahrefs (Site Explorer → Best by links) or Search Console shows a
+ * link from elsewhere to a page that does not exist. A title TMDB removes is
+ * still dropped (`prebuild.mjs`).
+ *
+ * @type {Record<Kind, PublishedEntry[]>}
+ */
+export const LINKED_FROM_ELSEWHERE = {
+  movie: [],
+  tv: [
+    // archytele.com
+    { id: 228667, slug: "a-taste-gathering-228667" },
+    { id: 16656, slug: "fuse-16656" },
+  ],
+  person: [
+    // johannesbecht.com, his own site
+    { id: 4584966, slug: "johannes-becht-4584966" },
+  ],
+};
+
 /** No titles at all – a first deploy, or a site whose sitemap lists none. */
 export function emptyPublished() {
   return {
@@ -113,22 +141,49 @@ export function keepPublished(published, fresh, limit) {
   for (const entry of published) {
     if (ids.has(entry.id)) continue;
     ids.add(entry.id);
-    kept.push({ id: entry.id, slug: entry.slug });
+    kept.push(published_(entry));
   }
   for (const entry of fresh) {
     if (kept.length >= limit) break;
     if (ids.has(entry.id)) continue;
     ids.add(entry.id);
-    kept.push(
-      "slug" in entry
-        ? { id: entry.id, slug: entry.slug }
-        : { id: entry.id, name: entry.name },
-    );
+    kept.push("slug" in entry ? published_(entry) : { id: entry.id, name: entry.name });
   }
   return kept;
+}
+
+/**
+ * A published entry as a list holds it: its slug, and its name when it has
+ * one to show (`withNames`).
+ *
+ * @param {PublishedEntry & { name?: string }} entry
+ */
+function published_(entry) {
+  return typeof entry.name === "string"
+    ? { id: entry.id, slug: entry.slug, name: entry.name }
+    : { id: entry.id, slug: entry.slug };
 }
 
 /** How many of `list` came from `published` – for the build's log line. */
 export function countKept(list) {
   return list.filter((entry) => "slug" in entry).length;
+}
+
+/**
+ * `list` with each entry's display name filled in from `names` where it has
+ * none – a published entry carries only its slug, and the A–Z pages need the
+ * name. An entry keeps a name it already has; one `names` does not know stays
+ * without, and its page falls back to the slug.
+ *
+ * @template {{ id: number, name?: string }} T
+ * @param {T[]} list
+ * @param {Map<number, string>} names
+ * @returns {T[]}
+ */
+export function withNames(list, names) {
+  return list.map((entry) => {
+    if (typeof entry.name === "string") return entry;
+    const name = names.get(entry.id);
+    return typeof name === "string" ? { ...entry, name } : entry;
+  });
 }
