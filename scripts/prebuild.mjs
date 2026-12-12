@@ -24,11 +24,16 @@
  *    `src/lib/prerendered-titles-server.ts` reads the titles for
  *    `generateStaticParams` and the sitemap. One list per build, read by both.
  *
- * Which titles: the ones people search for by name. Most-voted is the closest
- * TMDB has to "well known", and it is stable from one day to the next; the
- * currently popular add this month's releases, with a vote floor so a burst of
- * regional traffic on something obscure does not buy it a page. The counts are
- * bounded by GitHub Pages' size limit – see `LIMITS`.
+ * Which titles: first, every one the live site already publishes – read from
+ * its sitemap (`published-titles.mjs`), in the same order and under the same
+ * slug – because a page that disappears is a 404 in Search Console and a
+ * reason for a search engine to crawl the site less. Then, while there is room
+ * under `LIMITS`, new ones: the ones people search for by name. Most-voted is
+ * the closest TMDB has to "well known"; the currently popular add this month's
+ * releases, with a vote floor so a burst of regional traffic on something
+ * obscure does not buy it a page. Once a list is full it stops growing rather
+ * than swapping pages out. The counts are bounded by GitHub Pages' size limit –
+ * see `LIMITS`.
  *
  * Which people: the ones those titles credit most often – their top-billed
  * cast, directors, writers and creators (`prerender-people.mjs`). That costs a
@@ -46,6 +51,12 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import nextEnv from "@next/env";
 import { rankPeople } from "./prerender-people.mjs";
+import {
+  countKept,
+  emptyPublished,
+  keepPublished,
+  publishedTitles,
+} from "./published-titles.mjs";
 
 const CACHE_DIR = new URL("../.next/cache/", import.meta.url);
 const OUTPUT = new URL("prerendered-titles.json", CACHE_DIR);
@@ -80,8 +91,12 @@ const LISTS = {
  * shell, the rest the snapshot that `src/lib/title-details.ts` cuts down), a
  * "movies like this" page about 190 KB (`LIKE_PAGE_LIMITS`), and everything
  * else – genres, moods, their platform landings, the app – about 120 MB. With
- * these limits the whole site is roughly 665 MB, which leaves room to grow;
- * `scripts/postbuild.mjs` fails the build well before the limit.
+ * these limits the whole site was roughly 665 MB when they were set; with the
+ * Czech tree and the redesign it is about 886 MB (December 2026), close to the
+ * 900 MB `scripts/postbuild.mjs` allows. That is why these are not raised: the
+ * lists are full, and since published pages are kept (see above), a full list
+ * no longer takes new titles at all. Making room means making pages smaller,
+ * or a host without the 1 GB limit.
  *
  * The people are the ones worth raising first. Six hundred of them are who
  * the prerendered titles credit on four or more of their pages; a title page
@@ -90,6 +105,8 @@ const LISTS = {
  * it was one in six.
  */
 const LIMITS = { movie: 650, tv: 325, person: 600 };
+
+const KINDS = ["movie", "tv", "person"];
 
 /**
  * How many of those the Czech tree (`/cs/…`) prerenders too: the first of each
@@ -135,6 +152,10 @@ if (!token) {
   );
   console.log("prebuild: no TMDB token – no title pages will be prerendered.");
 } else {
+  const published = await loadPublished(
+    (process.env.NEXT_PUBLIC_BASE_URL || "https://www.watch-list.me").replace(/\/+$/, ""),
+  );
+
   const result = {};
   for (const [kind, lists] of Object.entries(LISTS)) {
     const requests = lists.flatMap(({ path, params, pages }) =>
@@ -154,40 +175,72 @@ if (!token) {
         }
       }
     }
-    result[kind] = [...seen.values()].slice(0, LIMITS[kind]);
+    result[kind] = keepPublished(published[kind], [...seen.values()], LIMITS[kind]);
   }
 
   // The people, from the credits of the titles just chosen. A title TMDB
-  // answers 404 for – removed in the minutes since it was listed – simply
-  // credits nobody; any other failure fails the build like the lists above.
+  // answers 404 for credits nobody; any other failure fails the build like
+  // the lists above.
+  //
+  // It is also dropped. That is the one way a published page goes: TMDB has
+  // removed the title, so there is nothing for the page to show, and a 404
+  // says so truthfully – where keeping it would be an empty `noindex` page in
+  // the sitemap for ever.
+  const gone = { movie: new Set(), tv: new Set() };
   const credited = await mapLimit(
     [
-      ...result.movie.map(({ id }) => ({ path: `/movie/${id}/credits`, series: false })),
-      ...result.tv.map(({ id }) => ({ path: `/tv/${id}`, series: true })),
+      ...result.movie.map(({ id }) => ({ kind: "movie", id, path: `/movie/${id}/credits` })),
+      ...result.tv.map(({ id }) => ({ kind: "tv", id, path: `/tv/${id}` })),
     ],
     MAX_IN_FLIGHT,
-    async ({ path, series }) => {
+    async ({ kind, id, path }) => {
+      const series = kind === "tv";
       const answer = await tmdb(
         path,
         series ? { append_to_response: "credits" } : {},
         { missingIsNull: true },
       );
-      if (!answer) return {};
+      if (!answer) {
+        gone[kind].add(id);
+        return {};
+      }
       return series
         ? { ...(answer.credits ?? {}), createdBy: answer.created_by }
         : answer;
     },
   );
-  result.person = rankPeople(credited, LIMITS.person);
+  for (const kind of ["movie", "tv"]) {
+    if (gone[kind].size === 0) continue;
+    console.warn(`prebuild: TMDB no longer has ${kind} ${[...gone[kind]].join(", ")}; dropping their pages.`);
+    result[kind] = result[kind].filter(({ id }) => !gone[kind].has(id));
+    published.cs[kind] = published.cs[kind].filter(({ id }) => !gone[kind].has(id));
+  }
+  result.person = keepPublished(
+    published.person,
+    rankPeople(credited, LIMITS.person),
+    LIMITS.person,
+  );
 
   // The Czech tree's titles, each under its Czech name – the name the Czech
   // pages show, and so the slug their links are built from. TMDB answers a
   // title with no Czech translation with its original name, which is what the
   // browser will see too. A title gone since it was listed is simply skipped.
+  // Only the ones the Czech tree does not publish yet are asked for: the rest
+  // keep the slug they were published under.
+  const czechIds = {
+    movie: new Set(published.cs.movie.map(({ id }) => id)),
+    tv: new Set(published.cs.tv.map(({ id }) => id)),
+  };
   const czech = await mapLimit(
     [
-      ...result.movie.slice(0, CS_LIMITS.movie).map(({ id }) => ({ kind: "movie", id })),
-      ...result.tv.slice(0, CS_LIMITS.tv).map(({ id }) => ({ kind: "tv", id })),
+      ...result.movie
+        .slice(0, CS_LIMITS.movie)
+        .filter(({ id }) => !czechIds.movie.has(id))
+        .map(({ id }) => ({ kind: "movie", id })),
+      ...result.tv
+        .slice(0, CS_LIMITS.tv)
+        .filter(({ id }) => !czechIds.tv.has(id))
+        .map(({ id }) => ({ kind: "tv", id })),
     ],
     MAX_IN_FLIGHT,
     async ({ kind, id }) => {
@@ -196,18 +249,55 @@ if (!token) {
       return typeof name === "string" ? { kind, id, name } : null;
     },
   );
+  const freshCzech = (kind) =>
+    czech.filter((entry) => entry?.kind === kind).map(({ id, name }) => ({ id, name }));
   result.cs = {
-    movie: czech.filter((entry) => entry?.kind === "movie").map(({ id, name }) => ({ id, name })),
-    tv: czech.filter((entry) => entry?.kind === "tv").map(({ id, name }) => ({ id, name })),
+    movie: keepPublished(published.cs.movie, freshCzech("movie"), CS_LIMITS.movie),
+    tv: keepPublished(published.cs.tv, freshCzech("tv"), CS_LIMITS.tv),
     // A person's name is the same in both languages.
-    person: result.person.slice(0, CS_LIMITS.person),
+    person: keepPublished(
+      published.cs.person,
+      result.person.slice(0, CS_LIMITS.person),
+      CS_LIMITS.person,
+    ),
   };
 
   writeFileSync(OUTPUT, JSON.stringify(result));
-  console.log(
-    `prebuild: prerendering ${result.movie.length} films, ${result.tv.length} series and ${result.person.length} people` +
-      ` (in Czech: ${result.cs.movie.length} films, ${result.cs.tv.length} series, ${result.cs.person.length} people).`,
-  );
+  const counts = (lists) =>
+    KINDS.map((kind) => `${lists[kind].length} ${kind} (${countKept(lists[kind])} already published)`).join(", ");
+  console.log(`prebuild: prerendering ${counts(result)}; in Czech: ${counts(result.cs)}.`);
+}
+
+/**
+ * The titles the live site publishes now, from its sitemap.
+ *
+ * A sitemap that is not there (404) is a site that has never been deployed –
+ * there is nothing to keep. Any other failure stops a deploy build: building
+ * without knowing what is published would drop pages, which is the very thing
+ * this exists to prevent, and a failed build leaves the live site as it is. A
+ * local build only warns, so a laptop without a network still builds.
+ */
+async function loadPublished(origin) {
+  const url = `${origin}/sitemap.xml`;
+  let problem;
+  for (let attempt = 0; attempt <= RETRIES; attempt++) {
+    if (attempt > 0) await sleep(1000 * 2 ** attempt);
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+      if (response.status === 404) {
+        console.log(`prebuild: ${url} answered 404 – nothing published yet to keep.`);
+        return emptyPublished();
+      }
+      if (response.ok) return publishedTitles(await response.text(), new URL(origin).origin);
+      problem = `answered ${response.status}`;
+    } catch (error) {
+      problem = error instanceof Error ? error.message : String(error);
+    }
+  }
+  const message = `prebuild: could not read ${url} (${problem}), so the pages already published are unknown.`;
+  if (process.env.CI) throw new Error(`${message} Not building a site that might drop them.`);
+  console.warn(`${message} Building as if none were.`);
+  return emptyPublished();
 }
 
 async function tmdb(path, params, { missingIsNull = false } = {}) {

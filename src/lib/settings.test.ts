@@ -103,6 +103,40 @@ describe("getSettings", () => {
   });
 });
 
+/**
+ * The build prerenders English and Czech pages in the same process, at once,
+ * and the TMDB client reads the region from here for every request. A region
+ * remembered from whichever language asked first sent the other language's
+ * pages to the wrong catalogue.
+ */
+describe("getSettings while prerendering", () => {
+  it("answers each load in its own language's region, in any order", async () => {
+    vi.unstubAllGlobals();
+    const { getSettings } = await freshModule();
+    const { setServerLocaleGetter, DEFAULT_REGION_FOR } = await import(
+      "@/i18n/locale"
+    );
+    let loading: "en" | "cs" = "cs";
+    setServerLocaleGetter(() => loading);
+
+    expect(getSettings().region).toBe(DEFAULT_REGION_FOR.cs);
+    loading = "en";
+    expect(getSettings().region).toBe(DEFAULT_REGION_FOR.en);
+    loading = "cs";
+    expect(getSettings().region).toBe(DEFAULT_REGION_FOR.cs);
+    expect(DEFAULT_REGION_FOR.cs).not.toBe(DEFAULT_REGION_FOR.en);
+  });
+
+  it("still answers one object per language, for anything comparing", async () => {
+    vi.unstubAllGlobals();
+    const { getSettings } = await freshModule();
+    const { setServerLocaleGetter } = await import("@/i18n/locale");
+    setServerLocaleGetter(() => "en");
+
+    expect(getSettings()).toBe(getSettings());
+  });
+});
+
 describe("getServerSettings", () => {
   it("is always the defaults, whatever storage holds", async () => {
     fakeWindow.localStorage.setItem("tmdb-region", "GB");

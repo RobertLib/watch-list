@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { encodeLikePageIds, encodePrerenderedTitles } from "./prerendered-titles";
 import {
+  isQueryShellHref,
   SITE_URL,
   absoluteLocalizedUrl,
   absoluteMediaUrl,
@@ -386,5 +387,24 @@ describe("the Czech tree", () => {
     expect(switchLocaleHref("/genres/movie/action-28?year=2020", "cs")).toBe(
       "/cs/genres/movie/action-28?year=2020",
     );
+  });
+});
+
+describe("isQueryShellHref", () => {
+  it("is true for the query-string title pages, in either tree", () => {
+    expect(isQueryShellHref("/movie?id=fight-club-550")).toBe(true);
+    expect(isQueryShellHref("/tv?id=the-wire-1438")).toBe(true);
+    expect(isQueryShellHref("/person?id=brad-pitt-287")).toBe(true);
+    expect(isQueryShellHref("/collection?id=dune-collection-726871")).toBe(true);
+    expect(isQueryShellHref("/cs/movie?id=klub-rvacu-550")).toBe(true);
+  });
+
+  it("is false for pages of their own and everything else", () => {
+    expect(isQueryShellHref("/movie/fight-club-550")).toBe(false);
+    expect(isQueryShellHref("/cs/movie/klub-rvacu-550")).toBe(false);
+    expect(isQueryShellHref("/movies?page=2")).toBe(false);
+    expect(isQueryShellHref("/movies-like/fight-club-550")).toBe(false);
+    expect(isQueryShellHref("/genres/movie/action-28")).toBe(false);
+    expect(isQueryShellHref("https://example.com/movie?id=1")).toBe(false);
   });
 });

@@ -1,4 +1,5 @@
 import { createSlug } from "@/lib/utils";
+import { getImageUrlOrNull } from "@/lib/tmdb-image";
 import {
   SITE_URL,
   absoluteLocalizedUrl,
@@ -198,9 +199,7 @@ export function StructuredData({ type, data, locale = "en" }: StructuredDataProp
         url: data.url,
         name: data.title,
         description: data.overview,
-        image: data.poster_path
-          ? `https://image.tmdb.org/t/p/w500${data.poster_path}`
-          : undefined,
+        image: getImageUrlOrNull(data.poster_path, "w500") ?? undefined,
         datePublished: data.release_date,
         genre: data.genres?.map((g) => g.name) || [],
         duration: data.runtime ? `PT${data.runtime}M` : undefined,
@@ -252,9 +251,7 @@ export function StructuredData({ type, data, locale = "en" }: StructuredDataProp
         url: data.url,
         name: data.name,
         description: data.overview,
-        image: data.poster_path
-          ? `https://image.tmdb.org/t/p/w500${data.poster_path}`
-          : undefined,
+        image: getImageUrlOrNull(data.poster_path, "w500") ?? undefined,
         datePublished: data.first_air_date,
         endDate: isEnded && data.last_air_date ? data.last_air_date : undefined,
         genre: data.genres?.map((g) => g.name) || [],
@@ -335,9 +332,7 @@ export function StructuredData({ type, data, locale = "en" }: StructuredDataProp
         url: data.url,
         name: data.name,
         description: data.overview || undefined,
-        image: data.poster_path
-          ? `https://image.tmdb.org/t/p/w500${data.poster_path}`
-          : undefined,
+        image: getImageUrlOrNull(data.poster_path, "w500") ?? undefined,
         birthDate: data.release_date || undefined,
         deathDate: data.deathDate || undefined,
         birthPlace: data.birthPlace
@@ -368,9 +363,7 @@ export function StructuredData({ type, data, locale = "en" }: StructuredDataProp
         url: data.url,
         name: data.name,
         description: data.overview || undefined,
-        image: data.poster_path
-          ? `https://image.tmdb.org/t/p/w500${data.poster_path}`
-          : undefined,
+        image: getImageUrlOrNull(data.poster_path, "w500") ?? undefined,
         itemListElement:
           data.parts?.map((part, index) => ({
             "@type": "ListItem",
@@ -387,9 +380,7 @@ export function StructuredData({ type, data, locale = "en" }: StructuredDataProp
                 locale,
               ),
               datePublished: part.release_date || undefined,
-              image: part.poster_path
-                ? `https://image.tmdb.org/t/p/w500${part.poster_path}`
-                : undefined,
+              image: getImageUrlOrNull(part.poster_path, "w500") ?? undefined,
             },
           })) || [],
       };

@@ -124,6 +124,23 @@ export function collectionHref(slug: string): string {
   return withParams("/collection", { id: slug });
 }
 
+const QUERY_SHELL_HREF = /^(?:\/[a-z]{2})?\/(?:movie|tv|person|collection)\?/;
+
+/**
+ * Whether `href` is one of the query-string pages – `/movie?id=…` and its
+ * siblings, in either tree. Each is one shell for every title, and `noindex`.
+ *
+ * Links to them carry `rel="nofollow"` (`@/i18n/Link`). A title page used to
+ * send more than half its links there – 58 of 105 on The Dark Knight's – and
+ * every one asked a crawler to fetch a page it was then told not to index:
+ * crawl spent on nothing, on a site that gets little of it. Bing names exactly
+ * this ("limit usage of URL parameters") as why it crawls the site so little.
+ * Visitors are not affected; the links work as before.
+ */
+export function isQueryShellHref(href: string): boolean {
+  return QUERY_SHELL_HREF.test(href);
+}
+
 /** One day of the daily puzzle. No day means today, which is what `/daily` is. */
 export function dailyHref(day?: string): string {
   return withParams("/daily", { day });

@@ -85,4 +85,15 @@ describe("findKey", () => {
 
     expect(key).toMatch(/^[A-Za-z0-9-]{8,128}$/);
   });
+
+  // The key used to be `a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6` – the kind of
+  // example key other sites copy too. IndexNow throttles a key by its
+  // submissions, wherever they come from, and answered 429 to almost every
+  // deploy from December 2026 on. A key has to be this site's own, random.
+  it("is not a sequential placeholder", () => {
+    const key = findKey(new URL("../../public/", import.meta.url)) ?? "";
+
+    expect(key).not.toMatch(/^a1b2c3|^0123456|^abcdef|^12345678/i);
+    expect(new Set(key).size).toBeGreaterThan(8);
+  });
 });

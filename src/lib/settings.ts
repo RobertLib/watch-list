@@ -220,6 +220,15 @@ function onStorage(event: StorageEvent): void {
 }
 
 export function getSettings(): Settings {
+  // No memo while the build prerenders. There is no storage there, so the
+  // answer is only ever the defaults of the language being loaded – and one
+  // build process loads both languages at once (`build-time-tmdb.ts`). A memo
+  // kept whichever language asked first: every page that process built after
+  // it, English or Czech, got that language's region. So a Czech page could
+  // list the US Hulu catalogue, an English one Czech results, and the sitemap
+  // (built in yet another process) disagree with both about which platform
+  // landings have enough titles to index – differently on every build.
+  if (typeof window === "undefined") return DEFAULT_SETTINGS_FOR[currentLocale()];
   if (snapshot === null) snapshot = computeSnapshot();
   return snapshot;
 }

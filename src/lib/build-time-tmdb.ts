@@ -42,6 +42,7 @@ import {
   type TVSectionsSnapshot,
 } from "./listing-sections";
 import { tmdbApi } from "./tmdb";
+import { absoluteImagePaths } from "./tmdb-image";
 import { movieLikePage, tvLikePage, type LikePageData } from "./like-titles";
 import {
   MOVIE_APPENDED_SECTIONS,
@@ -160,7 +161,9 @@ async function runLoad<T>(
       await new Promise((resolve) => setTimeout(resolve, delay));
     }
     try {
-      return await withSlot(load);
+      // Serialised into the page for the browser: no bare image paths there
+      // (see `absoluteImagePaths`).
+      return absoluteImagePaths(await withSlot(load));
     } catch (error) {
       lastError = error;
       // A 404 is an answer, and asking again will not change it.

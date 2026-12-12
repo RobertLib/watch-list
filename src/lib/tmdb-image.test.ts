@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { getImageUrl, getImageUrlOrNull, type ImageSize } from "./tmdb-image";
+import {
+  absoluteImagePaths,
+  getImageUrl,
+  getImageUrlOrNull,
+  type ImageSize,
+} from "./tmdb-image";
 
 /**
  * `next.config.ts` sets `unoptimized`, so there is no optimiser between these
@@ -79,5 +84,61 @@ describe("getImageUrl", () => {
     expect(placeholder.startsWith("data:image/svg+xml,")).toBe(true);
     expect(getImageUrl("")).toBe(placeholder);
     expect(getImageUrlOrNull(null)).toBeNull();
+  });
+});
+
+/**
+ * Snapshots carry absolute image URLs, because a bare `/abc.jpg` serialised
+ * into a page reads as a path on this site – and Googlebot fetched hundreds of
+ * those, every one a 404. The helpers above have to size either form the same.
+ */
+describe("absoluteImagePaths", () => {
+  it("makes every TMDB image path absolute, under any key and at any depth", () => {
+    const snapshot = absoluteImagePaths({
+      poster_path: "/kqjL17yufvn9OVLyXYpvtyrFfak.jpg",
+      posterPath: "/a-b_c.png",
+      images: { backdrops: [{ file_path: "/still.webp" }] },
+      production_companies: [{ logo_path: "/logo.svg" }],
+    });
+
+    expect(snapshot).toEqual({
+      poster_path: "https://image.tmdb.org/t/p/original/kqjL17yufvn9OVLyXYpvtyrFfak.jpg",
+      posterPath: "https://image.tmdb.org/t/p/original/a-b_c.png",
+      images: { backdrops: [{ file_path: "https://image.tmdb.org/t/p/original/still.webp" }] },
+      production_companies: [{ logo_path: "https://image.tmdb.org/t/p/original/logo.svg" }],
+    });
+  });
+
+  it("leaves every other value alone", () => {
+    const data = {
+      title: "Fight Club",
+      href: "/movie/fight-club-550",
+      empty: null,
+      missing: undefined,
+      id: 550,
+      adult: false,
+      date: "1999-10-15",
+      note: "/not an image.jpg",
+    };
+
+    expect(absoluteImagePaths(data)).toEqual(data);
+    expect(absoluteImagePaths(null)).toBeNull();
+    expect(absoluteImagePaths(["/a.jpg", 1])).toEqual([
+      "https://image.tmdb.org/t/p/original/a.jpg",
+      1,
+    ]);
+  });
+
+  it("sizes an absolute snapshot URL exactly as the bare path", () => {
+    const absolute = absoluteImagePaths("/poster.jpg");
+
+    for (const size of ["w92", "w342", "w1280", "original"] as const) {
+      expect(getImageUrlOrNull(absolute, size)).toBe(
+        getImageUrlOrNull("/poster.jpg", size),
+      );
+    }
+    expect(getImageUrl(absolute, "w185")).toBe(
+      "https://image.tmdb.org/t/p/w185/poster.jpg",
+    );
   });
 });

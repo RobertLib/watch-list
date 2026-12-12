@@ -21,6 +21,16 @@ export interface PrerenderedTitle {
 let cached: Record<Locale, Record<PrerenderedKind, PrerenderedTitle[]>> | null =
   null;
 
+/**
+ * Whether `slug` is a slug `createSlug` could have made for `id` – lowercase
+ * words and the id after them, or the bare id. A published slug is written
+ * into a file name and a URL as it is, so nothing else gets through.
+ */
+export function isSlugOf(slug: string, id: number): boolean {
+  const match = /^(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?([1-9][0-9]*)$/.exec(slug);
+  return match !== null && match[1] === String(id);
+}
+
 type RawList = Partial<Record<PrerenderedKind, unknown>>;
 
 /**
@@ -45,15 +55,23 @@ export function prerenderedTitles(
     }
     // `next.config.ts` reads this too, and a config that throws stops every
     // build – so a list of the wrong shape counts as no list, entry by entry.
+    //
+    // An entry is either a name, slugged here, or a slug already: a page the
+    // live site publishes keeps the slug it was published under, even if
+    // TMDB has renamed the title since (`scripts/published-titles.mjs`).
     const toTitles = (entries: unknown) =>
-      (Array.isArray(entries) ? entries : [])
-        .filter(
-          (entry): entry is { id: number; name: string } =>
-            Number.isSafeInteger(entry?.id) &&
-            entry.id > 0 &&
-            typeof entry.name === "string",
-        )
-        .map(({ id, name }) => ({ id, slug: createSlug(name, id) }));
+      (Array.isArray(entries) ? entries : []).flatMap(
+        (entry): PrerenderedTitle[] => {
+          const id = entry?.id;
+          if (!Number.isSafeInteger(id) || id <= 0) return [];
+          if (typeof entry.slug === "string") {
+            return isSlugOf(entry.slug, id) ? [{ id, slug: entry.slug }] : [];
+          }
+          return typeof entry.name === "string"
+            ? [{ id, slug: createSlug(entry.name, id) }]
+            : [];
+        },
+      );
     const czech: RawList =
       list.cs && typeof list.cs === "object" ? list.cs : {};
     cached = {

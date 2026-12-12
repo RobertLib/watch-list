@@ -5,6 +5,7 @@ import Image from "next/image";
 import { AlertTriangle, Check, RefreshCw, Tv } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getRegionCode } from "@/lib/region";
+import { getImageUrl } from "@/lib/tmdb-image";
 import { useLocale, useT } from "@/i18n/LocaleProvider";
 import { formatCount, pluralForm } from "@/i18n/format";
 import {
@@ -333,7 +334,7 @@ function ProviderImage({ provider }: { provider: StreamingProvider }) {
 
   return (
     <Image
-      src={`https://image.tmdb.org/t/p/w92${provider.logo_path}`}
+      src={getImageUrl(provider.logo_path, "w92")}
       // The tile's visible label already names the platform.
       alt=""
       fill

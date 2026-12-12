@@ -1,0 +1,100 @@
+# Is the live site answering? Checked every half hour, from outside.
+#
+# Search Console's crawl log shows Googlebot getting a 404 for the home page
+# itself on five days in September 2026, and for the bare domain on another –
+# and nobody knew until the crawl report said so, weeks later. A page that is
+# down when a crawler comes is a page it trusts a little less; a site that is
+# down when it comes is a site it visits less often.
+#
+# A failed run is the alert: GitHub emails whoever last changed this schedule
+# when a scheduled run fails (Settings → Notifications → Actions, on by
+# default). Each check gets three tries a minute apart first, so the moment a
+# Pages deploy swaps the site over does not count as down.
+#
+# GitHub turns off the schedules of a public repository that has had no
+# commits for 60 days, this one with them; the Actions tab says so and has the
+# button that turns it back on.
+name: Uptime
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    env:
+      SITE: https://www.watch-list.me
+
+    steps:
+      # Only `public/`, for the IndexNow key file's name.
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: public
+          sparse-checkout-cone-mode: false
+
+      - name: Check the pages search engines depend on
+        run: |
+          set -u
+          failures=0
+
+          # check <url> <expected status> [expected Location]
+          check() {
+            local url=$1 want=$2 location=${3:-} got where
+            for attempt in 1 2 3; do
+              read -r got where < <(curl -sS -o /dev/null --max-time 30 \
+                -A "watch-list-uptime (GitHub Actions)" \
+                -w '%{http_code} %{redirect_url}\n' "$url" || echo "000 -")
+              if [ "$got" = "$want" ] && { [ -z "$location" ] || [ "$where" = "$location" ]; }; then
+                echo "ok    $got $url"
+                return 0
+              fi
+              [ "$attempt" -lt 3 ] && sleep 60
+            done
+            echo "::error title=Site check failed::$url answered $got${where:+ → $where}, expected $want${location:+ → $location}"
+            failures=$((failures + 1))
+          }
+
+          check "$SITE/" 200
+          check "$SITE/robots.txt" 200
+          check "$SITE/sitemap.xml" 200
+          check "$SITE/movies" 200
+          check "$SITE/tv-shows" 200
+          check "$SITE/cs" 200
+          check "https://watch-list.me/" 301 "$SITE/"
+          check "http://www.watch-list.me/" 301 "$SITE/"
+
+          # A film and a person from the live sitemap: the title pages are the
+          # ones that went missing before, and the sitemap is what promises them.
+          sitemap=$(curl -sS --max-time 30 "$SITE/sitemap.xml" || true)
+          for kind in movie person; do
+            page=$(grep -oE "<loc>$SITE/$kind/[^<]+</loc>" <<<"$sitemap" | head -n 1 | sed -E 's#</?loc>##g')
+            if [ -n "$page" ]; then
+              check "$page" 200
+            else
+              echo "::error title=Site check failed::the sitemap lists no /$kind/ page"
+              failures=$((failures + 1))
+            fi
+          done
+
+          # IndexNow refuses submissions whose key file it cannot read.
+          key=$(find public -maxdepth 1 -name '*.txt' -exec sh -c \
+            'for f; do n=$(basename "$f" .txt); [ "$(tr -d "[:space:]" < "$f")" = "$n" ] && echo "$n"; done' sh {} +)
+          if [ -n "$key" ]; then
+            check "$SITE/$key.txt" 200
+          fi
+
+          if [ "$failures" -gt 0 ]; then
+            echo "$failures check(s) failed."
+            exit 1
+          fi
