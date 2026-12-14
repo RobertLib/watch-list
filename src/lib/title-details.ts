@@ -7,8 +7,9 @@
  *
  * A full answer is about 350 KB of JSON: every region's streaming providers,
  * every translation's overview, every image, every review. A prerendered page
- * carries its snapshot four times over on disk (inline in the HTML, and in the
- * three payload files Next writes for client navigation), and GitHub Pages
+ * carries its snapshot twice on disk (inline in the HTML, and in the payload
+ * Next writes beside it for client navigation; the copies it writes for
+ * prefetching are deleted – see `scripts/postbuild.mjs`), and GitHub Pages
  * allows a site 1 GB – so the snapshot keeps what the first render shows and
  * links to, and the browser loads the rest when it loads the title for itself.
  * Each cut keeps one more than the section displays where the section offers

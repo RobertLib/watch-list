@@ -125,9 +125,9 @@ export function prerenderedTitleParams(
  * these are the best-known of the best-known.
  *
  * Not all of them, for the reason the title pages are capped at all: GitHub
- * Pages allows a site 1 GB. A like page is about 190 KB on disk – most of it
- * the shell every page carries – so these 650 are roughly 125 MB, where one
- * for every prerendered title would be 190 MB the title and person pages
+ * Pages allows a site 1 GB. A like page is about 155 KB on disk – most of it
+ * the shell every page carries – so these 650 are roughly 95 MB, where one
+ * for every prerendered title would be 150 MB the title and person pages
  * could not then grow into. And the question is asked about the famous ones:
  * "movies like Inception", not like the six-hundredth most-voted film.
  */
