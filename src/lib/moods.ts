@@ -1385,6 +1385,39 @@ export const MOODS: Mood[] = [
       minRating: 8,
     },
   },
+  // A year is asked for by name ("best movies of 2026"), most of all in its
+  // December, so each one gets its own page, named for its year rather than
+  // "this year": a published page stays up, and next December's is a new entry.
+  // A single year has far fewer votes than a decade, so the floors are lower
+  // than the 2020s'. Below 700 a film's score is mostly its fans' (animated
+  // spin-offs top the list), and series below 200 are a shelf of anime. As
+  // measured in December 2026: 56 films and 32 series, with the platform pages
+  // between nothing (Oneplay, Prima+) and 21 titles (Netflix in the US).
+  {
+    slug: "best-of-2026",
+    label: "Best of 2026",
+    title: "Best Movies & TV Shows of 2026",
+    description:
+      "The best-rated films and new series of 2026, updated daily as the votes come in. Only titles enough people have rated.",
+    emoji: "🏆",
+    accent: ACCENT.yellow,
+    group: "era",
+    platforms: true,
+    movie: {
+      primaryReleaseDateGte: "2026-01-01",
+      primaryReleaseDateLte: "2026-12-31",
+      sortBy: "vote_average.desc",
+      voteCountGte: 700,
+      minRating: 7,
+    },
+    tv: {
+      firstAirDateGte: "2026-01-01",
+      firstAirDateLte: "2026-12-31",
+      sortBy: "vote_average.desc",
+      voteCountGte: 200,
+      minRating: 7.5,
+    },
+  },
 ];
 
 export function findMood(slug: string): Mood | undefined {

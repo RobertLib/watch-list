@@ -407,4 +407,10 @@ export const MOOD_TEXT_CS: Record<
     description:
       "To nejlepší z právě běžícího desetiletí, průběžně doplňované. Hodnotilo je dost lidí, aby to mělo váhu.",
   },
+  "best-of-2026": {
+    label: "To nejlepší z roku 2026",
+    title: "Nejlepší filmy a seriály 2026",
+    description:
+      "Nejlépe hodnocené filmy a nové seriály roku 2026, každý den doplňované podle hlasů diváků. Jen tituly, které hodnotilo dost lidí.",
+  },
 };
