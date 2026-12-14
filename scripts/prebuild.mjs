@@ -56,11 +56,13 @@ import {
   CATALOG_SERVICES,
   advanceService,
   arrivalsOf,
+  arrivalsPath,
   dayNumber,
   dayString,
   emptyRegionState,
   isRegionState,
   readCatalogue,
+  recentArrivalIds,
   statePath,
 } from "./catalog-news.mjs";
 import { creditedPeople, rankPeople } from "./prerender-people.mjs";
@@ -349,6 +351,7 @@ async function trackCatalogues(origin) {
     const previous = await loadCatalogState(origin, region);
     const state = emptyRegionState(region);
     const services = {};
+    const recent = {};
     for (const service of CATALOG_SERVICES[locale]) {
       const listed = await readCatalogue(
         { tmdb, mapLimit, inFlight: MAX_IN_FLIGHT },
@@ -364,12 +367,17 @@ async function trackCatalogues(origin) {
       const advanced = advanceService(previous.services[service.slug], todayIds, today);
       if (advanced.note) console.log(`prebuild: ${service.slug} in ${region}: ${advanced.note}.`);
       state.services[service.slug] = advanced.state;
+      recent[service.slug] = recentArrivalIds(advanced.state, today);
       services[service.slug] = {
         since: dayString(advanced.state.since),
         items: arrivalsOf(advanced.state, listed, today),
       };
     }
     writeFileSync(new URL(statePath(region).split("/").pop(), STATE_DIR), JSON.stringify(state));
+    writeFileSync(
+      new URL(arrivalsPath(region).split("/").pop(), STATE_DIR),
+      JSON.stringify({ v: 1, region, updated: dayString(today), services: recent }),
+    );
     news[locale] = { updated: dayString(today), region, services };
     const summary = Object.entries(services)
       .map(([slug, { items }]) => `${slug} ${items.length}`)

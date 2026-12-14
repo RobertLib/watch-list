@@ -201,6 +201,31 @@ export function arrivalsOf(state, listed, today) {
   }));
 }
 
+/**
+ * Every title on a service that arrived over the last `NEWS_DAYS` and is still
+ * there, as `[id, day]` pairs: what the browser checks a watchlist against
+ * ("newly streaming from your list", `src/lib/newly-available.ts`). Uncapped,
+ * unlike `arrivalsOf` – a title someone saved is news to them whether or not
+ * it made the service's page – and ids alone, so a month of arrivals across
+ * a region's services stays a few kilobytes.
+ */
+export function recentArrivalIds(state, today) {
+  const lastReading = lastReadingOf(state);
+  const recent = { movie: [], tv: [] };
+  for (const kind of KINDS) {
+    for (const [id, first, last] of state[kind] ?? []) {
+      if (first === 0 || last !== lastReading || today - first >= NEWS_DAYS) continue;
+      recent[kind].push([id, first]);
+    }
+  }
+  return recent;
+}
+
+/** Where the live site publishes a region's recent arrivals. */
+export function arrivalsPath(region) {
+  return `/data/arrivals-${region.toLowerCase()}.json`;
+}
+
 /** The last day a service's state was read on: its latest "last seen". */
 function lastReadingOf(state) {
   let latest = 0;

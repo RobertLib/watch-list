@@ -12,6 +12,7 @@ vi.mock("@/components/HomeWatchlistPanel", () => ({ HomeWatchlistPanel: () => nu
 vi.mock("@/components/ContinueWatching", () => ({ ContinueWatching: () => null }));
 vi.mock("@/components/DailyGameTeaser", () => ({ DailyGameTeaser: () => null }));
 vi.mock("@/components/WelcomeBack", () => ({ WelcomeBack: () => null }));
+vi.mock("@/components/NewlyAvailable", () => ({ NewlyAvailable: () => null }));
 vi.mock("@/components/KeepYourDataNudge", () => ({ KeepYourDataNudge: () => null }));
 vi.mock("@/components/RecommendedForYou", () => ({ RecommendedForYou: () => null }));
 vi.mock("@/components/GenreQuickNav", () => ({ GenreQuickNav: () => null }));

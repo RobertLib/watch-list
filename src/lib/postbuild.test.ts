@@ -119,18 +119,20 @@ describe("dropPrefetchFiles", () => {
 });
 
 describe("publishCatalogState", () => {
-  it("copies each region's catalogue state into out/data/", () => {
+  it("copies each region's catalogue state and recent arrivals into out/data/", () => {
     const state = join(out, "state");
     mkdirSync(state);
     writeFileSync(join(state, "catalog-us.json"), "US");
     writeFileSync(join(state, "catalog-cz.json"), "CZ");
+    writeFileSync(join(state, "arrivals-cz.json"), "CZ arrivals");
     writeFileSync(join(state, "notes.txt"), "not a state");
     const site = join(out, "site");
     mkdirSync(site);
 
-    expect(publishCatalogState(state, site)).toBe(2);
+    expect(publishCatalogState(state, site)).toBe(3);
     expect(readFileSync(join(site, "data", "catalog-us.json"), "utf8")).toBe("US");
     expect(readFileSync(join(site, "data", "catalog-cz.json"), "utf8")).toBe("CZ");
+    expect(readFileSync(join(site, "data", "arrivals-cz.json"), "utf8")).toBe("CZ arrivals");
     expect(existsSync(join(site, "data", "notes.txt"))).toBe(false);
   });
 

@@ -9,6 +9,7 @@ import { HomeWatchlistPanel } from "@/components/HomeWatchlistPanel";
 import { ContinueWatching } from "@/components/ContinueWatching";
 import { DailyGameTeaser } from "@/components/DailyGameTeaser";
 import { WelcomeBack } from "@/components/WelcomeBack";
+import { NewlyAvailable } from "@/components/NewlyAvailable";
 import { KeepYourDataNudge } from "@/components/KeepYourDataNudge";
 import { RecommendedForYou } from "@/components/RecommendedForYou";
 import { GenreQuickNav } from "@/components/GenreQuickNav";
@@ -93,6 +94,10 @@ export default async function Home() {
         <WelcomePanelContent />
 
         <WelcomeBack />
+
+        {/* Beside "since you were last here": the other thing on the page that
+            is news about the visitor's own list. Renders nothing most visits. */}
+        <NewlyAvailable />
 
         <DailyGameTeaser />
 

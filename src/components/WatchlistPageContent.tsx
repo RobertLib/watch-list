@@ -1,5 +1,6 @@
 "use client";
 
+import { NewlyAvailable } from "@/components/NewlyAvailable";
 import {
   useCallback,
   useEffect,
@@ -811,6 +812,10 @@ export function WatchlistPageContent() {
           />
         </nav>
       )}
+
+      {/* What on this list a service added lately; nothing when there is
+          nothing, and only on the tab that is the list itself. */}
+      {tab === "to-watch" && <NewlyAvailable className="mb-8 sm:mb-10" />}
 
       <div
         role="tablist"

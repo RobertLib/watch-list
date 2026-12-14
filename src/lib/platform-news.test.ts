@@ -6,10 +6,12 @@ import {
   RETURN_AFTER_DAYS,
   advanceService,
   arrivalsOf,
+  arrivalsPath,
   dayNumber,
   dayString,
   isRegionState,
   readCatalogue,
+  recentArrivalIds,
 } from "../../scripts/catalog-news.mjs";
 import {
   landingPlatforms,
@@ -168,6 +170,30 @@ describe("arrivalsOf", () => {
   it("goes by the state's last reading, so a day not believed still lists the day before's", () => {
     const kept: ServiceState = { since: TODAY - 60, movie: [[2, TODAY - 1, TODAY - 1]], tv: [] };
     expect(arrivalsOf(kept, listed, TODAY).map(({ id }) => id)).toEqual([2]);
+  });
+});
+
+describe("recentArrivalIds", () => {
+  it("gives every recent arrival still there as [id, day], uncapped and unlisted", () => {
+    const state: ServiceState = {
+      since: TODAY - 60,
+      movie: [
+        [1, 0, TODAY],
+        [2, TODAY, TODAY],
+        [5, TODAY - NEWS_DAYS, TODAY],
+        [6, TODAY - 2, TODAY - 1],
+        ...Array.from({ length: 150 }, (_, i): [number, number, number] => [1000 + i, TODAY - 1, TODAY]),
+      ],
+      tv: [[4, TODAY - 3, TODAY]],
+    };
+    const recent = recentArrivalIds(state, TODAY);
+    expect(recent.movie).toHaveLength(151);
+    expect(recent.movie[0]).toEqual([2, TODAY]);
+    expect(recent.tv).toEqual([[4, TODAY - 3]]);
+  });
+
+  it("is published beside the state, a file per region", () => {
+    expect(arrivalsPath("CZ")).toBe("/data/arrivals-cz.json");
   });
 });
 

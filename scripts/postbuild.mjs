@@ -8,8 +8,10 @@
  *
  * Then it publishes the catalogue state the prebuild wrote, as
  * `out/data/catalog-<region>.json`, for the next build to compare its own
- * with (`scripts/catalog-news.mjs`). A build that tracked nothing – no TMDB
- * token – publishes none.
+ * with (`scripts/catalog-news.mjs`), and each region's recent arrivals, as
+ * `out/data/arrivals-<region>.json`, for the browser to check a watchlist
+ * against (`src/lib/newly-available.ts`). A build that tracked nothing – no
+ * TMDB token – publishes none.
  *
  * Then it fails the build when what is left of `out/` is close to GitHub
  * Pages' limit of 1 GB for a published site. Nearly all of it is the
@@ -104,7 +106,9 @@ export function dropPrefetchFiles(outDir) {
 /** Copies each state file in `stateDir` into `outDir/data/`; answers how many. */
 export function publishCatalogState(stateDir, outDir) {
   if (!existsSync(stateDir)) return 0;
-  const files = readdirSync(stateDir).filter((name) => /^catalog-[a-z]+\.json$/.test(name));
+  const files = readdirSync(stateDir).filter((name) =>
+    /^(?:catalog|arrivals)-[a-z]+\.json$/.test(name),
+  );
   if (files.length === 0) return 0;
   mkdirSync(join(outDir, "data"), { recursive: true });
   for (const name of files) copyFileSync(join(stateDir, name), join(outDir, "data", name));
@@ -139,7 +143,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     fileURLToPath(new URL("../.next/cache/catalog-state", import.meta.url)),
     out,
   );
-  if (published > 0) console.log(`postbuild: published ${published} catalogue states under out/data/.`);
+  if (published > 0) console.log(`postbuild: published ${published} catalogue files (states and recent arrivals) under out/data/.`);
 
   const bytes = sizeOf(out);
   if (bytes > LIMIT_BYTES) {
