@@ -28,6 +28,15 @@ export interface StreamingPlatform {
    * brands are not declined – „na Disney+“, „na HBO Max“.
    */
   nameCsLocative?: string;
+  /**
+   * The trees with landings for this platform – absent is both. Each tree
+   * counts its landings in its own default region (the US for English, Czechia
+   * for Czech), and a service that region does not have is a set of empty
+   * pages: Hulu in Czechia, Oneplay in the US. Those were all `noindex`, but
+   * still written to disk, linked from every genre page and listed as the
+   * visitor's choices, in place of the services people there actually pay for.
+   */
+  locales?: readonly Locale[];
 }
 
 /**
@@ -48,20 +57,36 @@ export function onPlatform(platform: StreamingPlatform, locale: Locale): string 
 // alone every Paramount+ landing came back empty for the region the build
 // counts in. Apple TV+ has been "Apple TV" since Apple's October 2025 rename;
 // the slug stays, because it is a URL.
+//
+// Oneplay (2536) and Prima+ (1928) were checked on 2026-12-14; TMDB lists both
+// for Czechia alone. They are where most Czech films and series stream – in
+// that check, 433 and 316 Czech-made films against Netflix's 170 – and Voyo
+// (627), which Oneplay replaced, lists five. SkyShowtime is left out: it closes
+// at the end of 2027, and a published landing is never taken down.
 export const STREAMING_LANDING_PLATFORMS: StreamingPlatform[] = [
   { id: 8, slug: "netflix", name: "Netflix", nameCsLocative: "Netflixu" },
   { id: 337, slug: "disney-plus", name: "Disney+" },
   { id: 9, alternateIds: [119], slug: "prime-video", name: "Amazon Prime Video" },
   { id: 1899, slug: "hbo-max", name: "HBO Max" },
   { id: 350, slug: "apple-tv-plus", name: "Apple TV" },
-  { id: 15, slug: "hulu", name: "Hulu" },
+  { id: 15, slug: "hulu", name: "Hulu", locales: ["en"] },
   {
     id: 531,
     alternateIds: [2303, 2616, 2304],
     slug: "paramount-plus",
     name: "Paramount+",
+    locales: ["en"],
   },
+  { id: 2536, slug: "oneplay", name: "Oneplay", locales: ["cs"] },
+  { id: 1928, slug: "prima-plus", name: "Prima+", locales: ["cs"] },
 ];
+
+/** The platforms one tree has landings for, in the table's order. */
+export function landingPlatforms(locale: Locale): StreamingPlatform[] {
+  return STREAMING_LANDING_PLATFORMS.filter(
+    (platform) => !platform.locales || platform.locales.includes(locale),
+  );
+}
 
 /**
  * The fewest titles a landing must list to be offered to search engines.
@@ -89,8 +114,14 @@ export function streamingPlatformProviderFilter(platform: StreamingPlatform): st
   return [platform.id, ...(platform.alternateIds ?? [])].join("|");
 }
 
+/**
+ * The platform a slug names – among one tree's landings when a locale is
+ * given, so `/cs/genres/…/hulu` is no page at all rather than an empty one.
+ */
 export function findStreamingPlatform(
   slug: string,
+  locale?: Locale,
 ): StreamingPlatform | undefined {
-  return STREAMING_LANDING_PLATFORMS.find((p) => p.slug === slug);
+  const platforms = locale ? landingPlatforms(locale) : STREAMING_LANDING_PLATFORMS;
+  return platforms.find((p) => p.slug === slug);
 }

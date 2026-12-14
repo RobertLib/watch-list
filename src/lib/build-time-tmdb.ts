@@ -203,8 +203,11 @@ export const getGenreSnapshot = cache(
     locale: Locale = "en",
   ): Promise<GenreListingPage | null> => {
     const platform = platformSlug
-      ? findStreamingPlatform(platformSlug)
+      ? findStreamingPlatform(platformSlug, locale)
       : undefined;
+    // A platform this tree has no landings for has no page to snapshot – not
+    // the genre without it, which is what an absent platform would load.
+    if (platformSlug && !platform) return Promise.resolve(null);
 
     return buildTimeLoad(
       `${mediaType} genre ${genreId}${platform ? ` on ${platform.name}` : ""}`,
@@ -239,8 +242,9 @@ export const getMoodSnapshot = cache(
     const mood = findMood(slug);
     if (!mood) return Promise.resolve(null);
     const platform = platformSlug
-      ? findStreamingPlatform(platformSlug)
+      ? findStreamingPlatform(platformSlug, locale)
       : undefined;
+    if (platformSlug && !platform) return Promise.resolve(null);
 
     return buildTimeLoad(
       `mood ${slug}${platform ? ` on ${platform.name}` : ""}`,

@@ -13,9 +13,9 @@ import {
 } from "@/lib/genre-catalog";
 import { t, type Locale } from "@/i18n/locale";
 import {
-  STREAMING_LANDING_PLATFORMS,
   findStreamingPlatform,
   isIndexableLanding,
+  landingPlatforms,
   onPlatform,
 } from "@/lib/streaming-landing";
 import { getGenreSnapshot } from "@/lib/build-time-tmdb";
@@ -38,9 +38,10 @@ export function genreParams(mediaType: MediaType): { genre: string }[] {
 
 export function genrePlatformParams(
   mediaType: MediaType,
+  locale: Locale = "en",
 ): { genre: string; platform: string }[] {
   return genresFor(mediaType).flatMap((genre) =>
-    STREAMING_LANDING_PLATFORMS.map((platform) => ({
+    landingPlatforms(locale).map((platform) => ({
       genre: genreSlug(genre),
       platform: platform.slug,
     })),
@@ -48,9 +49,14 @@ export function genrePlatformParams(
 }
 
 /** The genre and platform a route's params name, or a 404. */
-function resolve(mediaType: MediaType, slug: string, platformSlug?: string) {
+function resolve(
+  mediaType: MediaType,
+  slug: string,
+  platformSlug: string | undefined,
+  locale: Locale,
+) {
   const genre = findGenreBySlug(mediaType, slug);
-  const platform = platformSlug ? findStreamingPlatform(platformSlug) : undefined;
+  const platform = platformSlug ? findStreamingPlatform(platformSlug, locale) : undefined;
   if (!genre || (platformSlug && !platform)) notFound();
   return { genre, platform };
 }
@@ -61,7 +67,7 @@ export async function genreLandingMetadata(
   platformSlug?: string,
   locale: Locale = "en",
 ): Promise<Metadata> {
-  const { genre, platform } = resolve(mediaType, slug, platformSlug);
+  const { genre, platform } = resolve(mediaType, slug, platformSlug, locale);
   const title = genreTitle(genre, mediaType, locale);
   const phrase = genrePhrase(genre, mediaType, locale);
 
@@ -83,7 +89,8 @@ export async function genreLandingMetadata(
     getGenreSnapshot(mediaType, genre.id, platform.slug, locale),
     // The twin in the other tree counts its own region's titles, so it can be
     // `noindex` where this one is not – and a translation that is `noindex`
-    // is not one to name.
+    // is not one to name. A platform the other tree has no landings for has
+    // no twin at all, and no snapshot.
     getGenreSnapshot(mediaType, genre.id, platform.slug, other),
   ]);
   return pageMetadata({
@@ -115,7 +122,7 @@ export async function GenreLandingPage({
   platformSlug?: string;
   locale?: Locale;
 }) {
-  const { genre, platform } = resolve(mediaType, slug, platformSlug);
+  const { genre, platform } = resolve(mediaType, slug, platformSlug, locale);
   const snapshot = await getGenreSnapshot(mediaType, genre.id, platform?.slug, locale);
   const title = genreTitle(genre, mediaType, locale);
   const genreUrl = absoluteLocalizedUrl(genreHref(mediaType, genreSlug(genre)), locale);

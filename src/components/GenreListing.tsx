@@ -24,7 +24,7 @@ import {
 } from "@/lib/genre-catalog";
 import { getGenreWikipediaContent } from "@/lib/wikipedia";
 import {
-  STREAMING_LANDING_PLATFORMS,
+  landingPlatforms,
   onPlatform,
   type StreamingPlatform,
 } from "@/lib/streaming-landing";
@@ -532,7 +532,7 @@ function GenreListingFrame({
               )}
         </h2>
         <div className="flex flex-wrap gap-2">
-          {STREAMING_LANDING_PLATFORMS.filter(
+          {landingPlatforms(locale).filter(
             (p) => p.slug !== platform?.slug,
           ).map((p) => (
             <Link

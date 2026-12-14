@@ -18,7 +18,7 @@ interface Props {
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return genrePlatformParams("tv");
+  return genrePlatformParams("tv", "cs");
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

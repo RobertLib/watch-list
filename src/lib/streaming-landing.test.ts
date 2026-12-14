@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   STREAMING_LANDING_PLATFORMS,
   findStreamingPlatform,
+  landingPlatforms,
   onPlatform,
   streamingPlatformProviderFilter,
 } from "./streaming-landing";
+import { LOCALES } from "@/i18n/locale";
 
 /**
  * These slugs are URL segments on indexable pages, which makes the table's
@@ -48,6 +50,49 @@ describe("STREAMING_LANDING_PLATFORMS", () => {
   });
 });
 
+/**
+ * Each tree counts its landings in its own region, so each offers the services
+ * that region has. A service listed for the wrong tree is a set of pages with
+ * nothing on them – linked from every genre page there all the same.
+ */
+describe("landingPlatforms", () => {
+  const slugs = (locale: "en" | "cs") => landingPlatforms(locale).map((p) => p.slug);
+
+  it("offers the US services in English and the Czech ones in Czech", () => {
+    expect(slugs("en")).toEqual([
+      "netflix",
+      "disney-plus",
+      "prime-video",
+      "hbo-max",
+      "apple-tv-plus",
+      "hulu",
+      "paramount-plus",
+    ]);
+    expect(slugs("cs")).toEqual([
+      "netflix",
+      "disney-plus",
+      "prime-video",
+      "hbo-max",
+      "apple-tv-plus",
+      "oneplay",
+      "prima-plus",
+    ]);
+  });
+
+  it("leaves no platform without a tree", () => {
+    const offered = new Set(LOCALES.flatMap((locale) => slugs(locale)));
+    expect(STREAMING_LANDING_PLATFORMS.filter((p) => !offered.has(p.slug))).toEqual([]);
+  });
+
+  // Every platform a tree adds is one more landing per genre and per mood with
+  // platforms – a hundred-odd pages against the export's size budget.
+  it("keeps each tree's set as small as the whole table's", () => {
+    for (const locale of LOCALES) {
+      expect(landingPlatforms(locale).length, locale).toBeLessThanOrEqual(8);
+    }
+  });
+});
+
 describe("streamingPlatformProviderFilter", () => {
   it("includes both regional Prime Video IDs with OR semantics", () => {
     expect(streamingPlatformProviderFilter(findStreamingPlatform("prime-video")!)).toBe("9|119");
@@ -82,6 +127,16 @@ describe("findStreamingPlatform", () => {
     expect(findStreamingPlatform("britbox")).toBeUndefined();
     expect(findStreamingPlatform("")).toBeUndefined();
     expect(findStreamingPlatform("NETFLIX")).toBeUndefined();
+  });
+
+  it("finds only a tree's own platforms when given its locale", () => {
+    expect(findStreamingPlatform("oneplay", "cs")?.id).toBe(2536);
+    expect(findStreamingPlatform("oneplay", "en")).toBeUndefined();
+    expect(findStreamingPlatform("hulu", "en")?.id).toBe(15);
+    expect(findStreamingPlatform("hulu", "cs")).toBeUndefined();
+    expect(findStreamingPlatform("netflix", "cs")?.id).toBe(8);
+    // Without a locale, any landing at all – the table as it is.
+    expect(findStreamingPlatform("oneplay")?.id).toBe(2536);
   });
 
   it("resolves every slug in the table", () => {

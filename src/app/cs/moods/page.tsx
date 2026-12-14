@@ -15,7 +15,7 @@ import { StructuredData } from "@/components/StructuredData";
 
 const TITLE = "Co sledovat podle nálady";
 const DESCRIPTION =
-  "Vyberte si večer, ne žánr: pro dobrou náladu, na přemýšlení, do 90 minut, o loupežích nebo z 90. let. Šedesát ručně sestavených výběrů, co sledovat.";
+  "Vyberte si večer, ne žánr: pro dobrou náladu, na přemýšlení, do 90 minut, o loupežích nebo z 90. let. Přes šedesát ručně sestavených výběrů, co sledovat.";
 
 export const metadata: Metadata = pageMetadata({
   title: TITLE,

@@ -347,11 +347,29 @@ export const MOOD_TEXT_CS: Record<
     description:
       "Filmy a seriály ve španělštině – ze Španělska, Mexika i Argentiny. Hlavně thrillery, ty jim jdou opravdu skvěle.",
   },
+  czech: {
+    label: "Z Česka",
+    title: "Nejlepší české filmy a seriály",
+    description:
+      "To nejlepší z české kinematografie a televize: komedie, které se citují u každé rodinné večeře, nová vlna i seriály, u kterých seděla celá republika.",
+  },
+  "czech-fairy-tales": {
+    label: "České pohádky",
+    title: "Nejlepší české pohádky",
+    description:
+      "Princezny, čerti a chytří chasníci: filmové pohádky, bez kterých si české Vánoce neumíme představit. Od Tří oříšků pro Popelku dál.",
+  },
   classics: {
     label: "Před rokem 1970",
     title: "Nejlepší klasické filmy",
     description:
       "Filmy, od kterých se učili všichni ostatní. Všechno tady vzniklo před rokem 1970 a pořád to funguje.",
+  },
+  "czechoslovak-classics": {
+    label: "Československá klasika",
+    title: "Klasické československé filmy",
+    description:
+      "České a slovenské filmy z doby před rozdělením v roce 1993: nová vlna, komedie, které pořád citujeme, a pohádky, na kterých vyrostly celé generace.",
   },
   "best-of-the-1970s": {
     label: "Sedmdesátky",

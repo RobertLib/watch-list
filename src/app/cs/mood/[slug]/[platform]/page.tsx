@@ -18,7 +18,7 @@ interface Props {
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return moodPlatformParams();
+  return moodPlatformParams("cs");
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

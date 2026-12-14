@@ -7,7 +7,7 @@ import {
   prefixLocale,
   titleQueryHref,
 } from "@/lib/routes";
-import { localeFromPathname, stripLocale } from "@/i18n/locale";
+import { localeFromPathname, stripLocale, type Locale } from "@/i18n/locale";
 import { findGenreById, genreSlug } from "@/lib/genre-catalog";
 import { findStreamingPlatform } from "@/lib/streaming-landing";
 import { extractIdFromSlug } from "@/lib/utils";
@@ -80,7 +80,7 @@ const LISTING_PATHS = new Map([
  * A slug is read the way the old pages read it, through `extractIdFromSlug`,
  * and handed on whole so the page reads it the same way again.
  */
-export function legacyPathTarget(pathname: string): string | null {
+export function legacyPathTarget(pathname: string, locale: Locale = "en"): string | null {
   const listing = LISTING_PATHS.get(pathname.replace(/(.)\/$/, "$1").toLowerCase());
   if (listing) return listing;
 
@@ -90,7 +90,7 @@ export function legacyPathTarget(pathname: string): string | null {
   }
 
   const genre = GENRE_PATH.exec(pathname);
-  if (genre) return genrePathTarget(genre);
+  if (genre) return genrePathTarget(genre, locale);
 
   return null;
 }
@@ -104,15 +104,17 @@ export function legacyPathTarget(pathname: string): string | null {
  * it is not one of ours. Never back to the path that just failed, which with
  * real paths on both sides would be a redirect loop.
  */
-function genrePathTarget(match: RegExpExecArray): string | null {
+function genrePathTarget(match: RegExpExecArray, locale: Locale): string | null {
   if (!isTitleSlug(match[2])) return null;
 
   const mediaType = match[1].toLowerCase() === "movie" ? "movie" : "tv";
   const found = findGenreById(mediaType, extractIdFromSlug(match[2]));
   if (!found) return null;
 
+  // A platform is one of ours only in the tree that has landings for it: the
+  // Czech tree's Hulu pages are gone, and their genre is what is left.
   const platform = match[3]
-    ? findStreamingPlatform(match[3].toLowerCase())
+    ? findStreamingPlatform(match[3].toLowerCase(), locale)
     : undefined;
   const target = genreHref(mediaType, genreSlug(found), {
     provider: platform?.slug,
@@ -189,8 +191,9 @@ export function slugNamesTitle(rest: string, names: string[]): boolean {
 export async function resolveLegacyTarget(
   pathname: string,
   lookupTitle: LegacyTitleLookup,
+  locale: Locale = "en",
 ): Promise<string | null> {
-  const fallback = legacyPathTarget(pathname);
+  const fallback = legacyPathTarget(pathname, locale);
   const entity = ENTITY_PATH.exec(pathname);
   if (!fallback || !entity) return fallback;
 
@@ -242,7 +245,7 @@ export function LegacyPathRedirect() {
     // without the prefix, and sent back into the tree they came from.
     const pathname = window.location.pathname;
     const locale = localeFromPathname(pathname);
-    void resolveLegacyTarget(stripLocale(pathname), lookupLegacyTitle).then((target) => {
+    void resolveLegacyTarget(stripLocale(pathname), lookupLegacyTitle, locale).then((target) => {
       if (!cancelled && target) window.location.replace(prefixLocale(target, locale));
     });
     return () => {

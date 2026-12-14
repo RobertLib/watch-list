@@ -392,6 +392,26 @@ describe("the Czech tree", () => {
       "/cs/genres/movie/action-28?year=2020",
     );
   });
+
+  it("switches a platform landing the other tree lacks to the page without it", () => {
+    prerender();
+    // Both trees have Netflix.
+    expect(switchLocaleHref("/genres/movie/action-28/netflix", "cs")).toBe(
+      "/cs/genres/movie/action-28/netflix",
+    );
+    expect(switchLocaleHref("/cs/mood/czech/netflix", "en")).toBe("/mood/czech/netflix");
+    // Only English has Hulu, only Czech has Oneplay and Prima+.
+    expect(switchLocaleHref("/genres/movie/action-28/hulu", "cs")).toBe(
+      "/cs/genres/movie/action-28",
+    );
+    expect(switchLocaleHref("/cs/genres/tv/drama-18/oneplay?page=2", "en")).toBe(
+      "/genres/tv/drama-18?page=2",
+    );
+    expect(switchLocaleHref("/cs/mood/czech/prima-plus", "en")).toBe("/mood/czech");
+    expect(switchLocaleHref("/mood/christmas/paramount-plus#top", "cs")).toBe(
+      "/cs/mood/christmas#top",
+    );
+  });
 });
 
 describe("isQueryShellHref", () => {

@@ -11,6 +11,7 @@ import { sanitizeWatchProvidersFilter } from "@/lib/watch-provider-settings";
 import { genreHref, moodHref, prefixLocale } from "@/lib/routes";
 import { useLocale, useT } from "@/i18n/LocaleProvider";
 import { extractIdFromSlug } from "@/lib/utils";
+import type { Locale } from "@/i18n/locale";
 import type { MediaType } from "@/types/tmdb";
 
 /**
@@ -28,6 +29,7 @@ import type { MediaType } from "@/types/tmdb";
 export function legacyGenreQueryTarget(
   mediaType: MediaType,
   params: URLSearchParams,
+  locale: Locale = "en",
 ): string | null {
   // `/genres/movie` on its own names no genre: the index of them is the answer.
   if (!params.has("genre")) return "/genres";
@@ -43,7 +45,7 @@ export function legacyGenreQueryTarget(
   // own value (`?provider=8`, `?provider=mine`), which is still a filter and
   // has to survive the move. Anything that is neither is dropped.
   const rest = new URLSearchParams(params);
-  const platform = findStreamingPlatform(rest.get("provider") ?? "");
+  const platform = findStreamingPlatform(rest.get("provider") ?? "", locale);
   const providerFilter = platform
     ? ""
     : sanitizeWatchProvidersFilter(rest.get("provider"));
@@ -68,6 +70,7 @@ export function legacyMoodQueryTarget(params: URLSearchParams): string | null {
 
 export function LegacyGenreQueryRedirect({ mediaType }: { mediaType: MediaType }) {
   const t = useT();
+  const locale = useLocale();
   const heading =
     mediaType === "movie"
       ? t("Movies by genre", "Filmy podle žánru")
@@ -76,7 +79,7 @@ export function LegacyGenreQueryRedirect({ mediaType }: { mediaType: MediaType }
     <Suspense fallback={<RedirectPending heading={heading} />}>
       <QueryRedirect
         heading={heading}
-        target={(params) => legacyGenreQueryTarget(mediaType, params)}
+        target={(params) => legacyGenreQueryTarget(mediaType, params, locale)}
         notFound={
           <NotFoundNotice
             title={t("Genre not found", "Žánr nenalezen")}

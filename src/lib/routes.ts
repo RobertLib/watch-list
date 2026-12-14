@@ -25,6 +25,7 @@ import {
   hasPrerenderedPage,
   type PrerenderedKind,
 } from "./prerendered-titles";
+import { findStreamingPlatform } from "./streaming-landing";
 
 function withParams(path: string, params: Record<string, string | undefined>) {
   const search = new URLSearchParams();
@@ -282,6 +283,8 @@ export function absoluteLocalizedUrl(path: string, locale: Locale): string {
 
 const TITLE_HREF = /^\/(movie|tv|person)(?:\/([^/?#]+))?\/?(\?[^#]*)?(#.*)?$/;
 const LIKE_HREF = /^\/(movies-like|shows-like)\/([^/?#]+)\/?(\?[^#]*)?(#.*)?$/;
+/** A genre's or a mood's landing for one platform: `/genres/movie/action-28/netflix`. */
+const PLATFORM_LANDING_HREF = /^(\/genres\/(?:movie|tv)\/[^/?#]+|\/mood\/[^/?#]+)\/([^/?#]+)(\?[^#]*)?(#.*)?$/;
 
 /**
  * An English href, moved into another language's tree.
@@ -370,6 +373,13 @@ export function switchLocaleHref(href: string, target: Locale): string {
   if (like) {
     const mediaType: MediaType = like[1] === "movies-like" ? "movie" : "tv";
     return likeHref(mediaType, like[2], target) ?? titleHref(mediaType, like[2], target);
+  }
+
+  // A platform the other tree has no landings for – Oneplay in English, Hulu
+  // in Czech – goes to the same genre or mood without it, rather than to a 404.
+  const landing = PLATFORM_LANDING_HREF.exec(bare);
+  if (landing && !findStreamingPlatform(landing[2], target)) {
+    return prefixLocale(`${landing[1]}${landing[3] ?? ""}${landing[4] ?? ""}`, target);
   }
 
   // An A–Z list the other tree does not have – Czech has no people – goes

@@ -13,7 +13,7 @@ import { useSettingsKey } from "@/hooks/useSettings";
 import { MOODS, localizeMood, type Mood } from "@/lib/moods";
 import { MAX_MOOD_PAGE, loadMoodPicks, type MoodPicksPage } from "@/lib/mood-data";
 import {
-  STREAMING_LANDING_PLATFORMS,
+  landingPlatforms,
   onPlatform,
   type StreamingPlatform,
 } from "@/lib/streaming-landing";
@@ -341,7 +341,7 @@ function MoodPicksView({
                 )}
           </h2>
           <ul className="flex flex-wrap gap-2">
-            {STREAMING_LANDING_PLATFORMS.filter(
+            {landingPlatforms(locale).filter(
               (other) => other.slug !== platform?.slug,
             ).map((other) => (
               <li key={other.slug}>

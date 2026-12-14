@@ -19,7 +19,7 @@ nothing runs on a server at request time. See [Architecture](#architecture).
 - **Episode tracking** — Tick individual episodes or a whole aired season; per-season progress bars and a "Continue Watching" row on the home page that offers the next unwatched episode of every series in progress
 - **Release calendar** — Upcoming episode air dates and film release dates for everything you follow, using regional cinema dates where available, grouped by planning horizon, with an `.ics` export into your own calendar app
 - **What to watch tonight** — One pick off your own list, filtered by the time you actually have, whether it is streaming on your platforms right now, and the mood you are in. A grid is what you were already stuck in
-- **Browse by mood** — Sixty curated lists for the way people really choose: something easy, something mind-bending, something under ninety minutes, lights off – and by theme (heists, time travel, whodunits), time of year, language and decade. The broadest ones also have a page per streaming platform ("feel-good movies on Netflix")
+- **Browse by mood** — Sixty-three curated lists for the way people really choose: something easy, something mind-bending, something under ninety minutes, lights off – and by theme (heists, time travel, whodunits), time of year, language and decade, Czech films, fairy tales and classics among them. The broadest ones also have a page per streaming platform ("feel-good movies on Netflix"), for the services of each tree's own region: Hulu and Paramount+ in English, Oneplay and Prima+ in Czech
 - **Movies like …** — For the best-known films and series, a page of twenty titles to watch next, with what each has in common with the one you liked
 - **Import from Letterboxd, IMDb, Trakt or TV Time** — Choose the export file as it was downloaded and bring across a watchlist, a watched history, scores and ticked episodes. Read in the browser, matched to TMDb, and only ever added to what is already here
 - **Rank your watchlist** — Pairwise duels ("which of these two?") folded into an Elo rating, ending in a personal top ten that shares as a link
@@ -371,7 +371,10 @@ own HTML file, with its content in it.
   `MIN_INDEXABLE_LANDING_RESULTS` titles, or a "like this" page with fewer than
   `MIN_INDEXABLE_LIKE_RESULTS` (both counted at build time), is `noindex` and
   left out of the sitemap; the visitor who follows a link to it still gets the
-  page. Only twelve of the sixty moods have platform landings at all.
+  page. Only thirteen of the sixty-three moods have platform landings at all,
+  and each tree has them only for the services its own region has
+  (`landingPlatforms` in `src/lib/streaming-landing.ts`): a landing for a
+  service the region lacks is an empty page, whatever its `noindex`.
 - **The sitemap lists exactly the indexable pages**, and its test fails if a
   listed route declares `noindex`.
 - **Personal pages and query-addressed title pages are `noindex, follow`**,

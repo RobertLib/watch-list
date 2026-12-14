@@ -10,7 +10,7 @@ import { StructuredData } from "@/components/StructuredData";
 export const metadata: Metadata = pageMetadata({
   title: "What to Watch, by Mood",
   description:
-    "Pick an evening rather than a genre: feel-good, mind-bending, under 90 minutes, heists, the best of the 1990s. Sixty hand-built lists of what to watch.",
+    "Pick an evening rather than a genre: feel-good, mind-bending, under 90 minutes, heists, the best of the 1990s. Over sixty hand-built lists of what to watch.",
   path: "/moods",
 });
 
@@ -33,7 +33,7 @@ export default function MoodIndexPage() {
           url: absoluteUrl("/moods"),
           name: "What to Watch, by Mood",
           overview:
-            "Pick an evening rather than a genre: feel-good, mind-bending, under 90 minutes, heists, the best of the 1990s. Sixty hand-built lists of what to watch.",
+            "Pick an evening rather than a genre: feel-good, mind-bending, under 90 minutes, heists, the best of the 1990s. Over sixty hand-built lists of what to watch.",
           listItems: MOODS.map((mood) => ({
             name: mood.title,
             description: mood.description,

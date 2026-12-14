@@ -37,6 +37,14 @@ describe("legacyGenreQueryTarget", () => {
     expect(params.has("genre")).toBe(false);
   });
 
+  it("turns a platform slug into a landing only in a tree that has one", () => {
+    const czech = (query: string) =>
+      legacyGenreQueryTarget("movie", new URLSearchParams(query), "cs");
+    expect(czech("genre=action-28&provider=oneplay")).toBe("/genres/movie/action-28/oneplay");
+    expect(czech("genre=action-28&provider=hulu")).toBe("/genres/movie/action-28");
+    expect(target("genre=action-28&provider=oneplay")).toBe("/genres/movie/action-28");
+  });
+
   it("drops a provider that is neither a platform nor a filter value", () => {
     expect(target("genre=action-28&provider=nonsense&page=3")).toBe(
       "/genres/movie/action-28?page=3",

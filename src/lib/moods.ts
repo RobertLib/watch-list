@@ -1160,6 +1160,59 @@ export const MOODS: Mood[] = [
       minRating: 7.8,
     },
   },
+  // Czech titles have a fraction of the votes the others do: TMDB is not where
+  // Czechs rate films (ČSFD is), so the floors that keep the other languages
+  // honest would leave a shelf of eighteen. These keep "Pelíšky", "Kolja" and
+  // "Okresní přebor" and still drop what four people rated. At these floors
+  // (checked 2026-12-14) the films reach 160, and each service people in
+  // Czechia use clears the indexing bar with them – Oneplay 110, Prima+ 77,
+  // Netflix 40, HBO Max 32 – which is the search that wants a page per platform:
+  // „české filmy na Netflixu“.
+  {
+    slug: "czech",
+    label: "From Czechia",
+    title: "Best Czech Movies & TV Shows",
+    description:
+      "Czech cinema and television at their best: comedies quoted at every family dinner, the New Wave, and the series the whole country watched.",
+    emoji: "🇨🇿",
+    accent: ACCENT.red,
+    group: "world",
+    platforms: true,
+    movie: {
+      withOriginalLanguage: "cs",
+      sortBy: "vote_average.desc",
+      voteCountGte: 20,
+      minRating: 6.5,
+    },
+    tv: {
+      withOriginalLanguage: "cs",
+      sortBy: "vote_average.desc",
+      voteCountGte: 8,
+      minRating: 7,
+    },
+  },
+  // The live-action fairy tale is a Czech genre of its own, and the reason
+  // Czech television's Christmas schedule looks the way it does. TMDB's "fairy
+  // tale" keyword alone also tags "The Painted Bird"; asking for family or
+  // fantasy as well leaves the princesses and the devils.
+  {
+    slug: "czech-fairy-tales",
+    label: "Czech fairy tales",
+    title: "Best Czech Fairy Tale Movies",
+    description:
+      "Princesses, devils and clever farmhands: the live-action fairy tales Czech television fills every Christmas with, from Three Wishes for Cinderella on.",
+    emoji: "👑",
+    accent: ACCENT.pink,
+    group: "world",
+    movie: {
+      withOriginalLanguage: "cs|sk",
+      withKeywords: "3205",
+      genre: "10751|14",
+      sortBy: "vote_average.desc",
+      voteCountGte: 10,
+      minRating: 6,
+    },
+  },
   {
     slug: "classics",
     label: "Before 1970",
@@ -1174,6 +1227,25 @@ export const MOODS: Mood[] = [
       sortBy: "vote_average.desc",
       voteCountGte: VOTE_FLOOR * 2,
       minRating: 7.8,
+    },
+  },
+  // Czech and Slovak both, up to the end of Czechoslovakia – the same low
+  // floors as "czech", for the same reason. 108 films at the time of writing.
+  {
+    slug: "czechoslovak-classics",
+    label: "Czechoslovak classics",
+    title: "Best Czechoslovak Classic Movies",
+    description:
+      "Czech and Slovak films from before the 1993 split: the New Wave, the comedies everyone still quotes and the fairy tales a nation grew up on.",
+    emoji: "📽️",
+    accent: ACCENT.teal,
+    group: "era",
+    movie: {
+      withOriginalLanguage: "cs|sk",
+      primaryReleaseDateLte: "1992-12-31",
+      sortBy: "vote_average.desc",
+      voteCountGte: 20,
+      minRating: 6.5,
     },
   },
   {

@@ -43,6 +43,17 @@ describe("legacyPathTarget", () => {
     expect(legacyPathTarget(path)).toBe(target);
   });
 
+  // Each tree has landings only for its own region's services: Czech dropped
+  // Hulu and Paramount+, and English never had Oneplay.
+  it.each([
+    ["/genres/movie/horror-27/hulu", "cs", "/genres/movie/horror-27"],
+    ["/genres/tv/drama-18/paramount-plus/", "cs", "/genres/tv/drama-18"],
+    ["/genres/movie/horror-27/oneplay", "en", "/genres/movie/horror-27"],
+    ["/genres/movie/horror-movies-27/oneplay", "cs", "/genres/movie/horror-27/oneplay"],
+  ] as const)("sends the genre page %s in the %s tree to %s", (path, locale, target) => {
+    expect(legacyPathTarget(path, locale)).toBe(target);
+  });
+
   it.each([
     // A real page answers with itself, never with the 404 – but should one
     // ever reach it, sending it back to itself would be a redirect loop.

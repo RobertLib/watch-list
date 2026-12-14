@@ -5,9 +5,9 @@ import { StructuredData } from "@/components/StructuredData";
 import { pageMetadata } from "@/lib/page-metadata";
 import { MOODS, findMood, localizeMood, moodsWithPlatforms } from "@/lib/moods";
 import {
-  STREAMING_LANDING_PLATFORMS,
   findStreamingPlatform,
   isIndexableLanding,
+  landingPlatforms,
   onPlatform,
 } from "@/lib/streaming-landing";
 import { getMoodSnapshot } from "@/lib/build-time-tmdb";
@@ -29,9 +29,11 @@ export function moodParams(): { slug: string }[] {
 }
 
 /** Only the moods that have platform pages – see `Mood.platforms`. */
-export function moodPlatformParams(): { slug: string; platform: string }[] {
+export function moodPlatformParams(
+  locale: Locale = "en",
+): { slug: string; platform: string }[] {
   return moodsWithPlatforms().flatMap((mood) =>
-    STREAMING_LANDING_PLATFORMS.map((platform) => ({
+    landingPlatforms(locale).map((platform) => ({
       slug: mood.slug,
       platform: platform.slug,
     })),
@@ -41,7 +43,7 @@ export function moodPlatformParams(): { slug: string; platform: string }[] {
 /** The mood and platform a route's params name, or a 404. */
 function resolve(slug: string, platformSlug: string | undefined, locale: Locale) {
   const mood = findMood(slug);
-  const platform = platformSlug ? findStreamingPlatform(platformSlug) : undefined;
+  const platform = platformSlug ? findStreamingPlatform(platformSlug, locale) : undefined;
   if (!mood || (platformSlug && (!platform || !mood.platforms))) notFound();
   return { mood: localizeMood(mood, locale), platform };
 }

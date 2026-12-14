@@ -11,10 +11,7 @@ import {
 import { LOCALES, type Locale } from "@/i18n/locale";
 import { genreSlug, genresFor } from "@/lib/genre-catalog";
 import { MOODS, moodsWithPlatforms } from "@/lib/moods";
-import {
-  STREAMING_LANDING_PLATFORMS,
-  isIndexableLanding,
-} from "@/lib/streaming-landing";
+import { isIndexableLanding, landingPlatforms } from "@/lib/streaming-landing";
 import {
   buildTimeTmdbAvailable,
   getGenreSnapshot,
@@ -223,7 +220,7 @@ async function indexableLandingPaths(locale: Locale): Promise<string[]> {
 
   const candidates = MEDIA_TYPES.flatMap((mediaType) =>
     genresFor(mediaType).flatMap((genre) =>
-      STREAMING_LANDING_PLATFORMS.map((platform) => ({ mediaType, genre, platform })),
+      landingPlatforms(locale).map((platform) => ({ mediaType, genre, platform })),
     ),
   );
 
@@ -247,7 +244,7 @@ async function indexableMoodLandingPaths(locale: Locale): Promise<string[]> {
   if (!buildTimeTmdbAvailable()) return [];
 
   const candidates = moodsWithPlatforms().flatMap((mood) =>
-    STREAMING_LANDING_PLATFORMS.map((platform) => ({ mood, platform })),
+    landingPlatforms(locale).map((platform) => ({ mood, platform })),
   );
 
   const paths = await Promise.all(
