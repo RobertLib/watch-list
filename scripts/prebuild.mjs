@@ -50,6 +50,19 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import nextEnv from "@next/env";
+import {
+  CATALOG_LANGUAGES,
+  CATALOG_REGIONS,
+  CATALOG_SERVICES,
+  advanceService,
+  arrivalsOf,
+  dayNumber,
+  dayString,
+  emptyRegionState,
+  isRegionState,
+  readCatalogue,
+  statePath,
+} from "./catalog-news.mjs";
 import { creditedPeople, rankPeople } from "./prerender-people.mjs";
 import {
   LINKED_FROM_ELSEWHERE,
@@ -62,6 +75,13 @@ import {
 
 const CACHE_DIR = new URL("../.next/cache/", import.meta.url);
 const OUTPUT = new URL("prerendered-titles.json", CACHE_DIR);
+/** What the "new on" pages list (`src/lib/platform-news-server.ts`). */
+const NEWS_OUTPUT = new URL("catalog-news.json", CACHE_DIR);
+/**
+ * Today's catalogue state, one file per region, which `postbuild.mjs` copies
+ * into `out/data/` for the next build to read back (`catalog-news.mjs`).
+ */
+const STATE_DIR = new URL("catalog-state/", CACHE_DIR);
 
 /** Pages of twenty, per list. Raising these grows `out/` – see above. */
 const LISTS = {
@@ -139,6 +159,8 @@ const RETRIES = 4;
 const MAX_RETRY_AFTER_MS = 60_000;
 
 rmSync(new URL("fetch-cache", CACHE_DIR), { recursive: true, force: true });
+// A state left by an earlier build is not today's, and postbuild would publish it.
+rmSync(STATE_DIR, { recursive: true, force: true });
 mkdirSync(CACHE_DIR, { recursive: true });
 
 // npm does not load `.env` for a script; Next's own loader reads the same files
@@ -155,11 +177,11 @@ if (!token) {
     OUTPUT,
     JSON.stringify({ movie: [], tv: [], person: [], cs: { movie: [], tv: [], person: [] } }),
   );
-  console.log("prebuild: no TMDB token – no title pages will be prerendered.");
+  writeFileSync(NEWS_OUTPUT, JSON.stringify({}));
+  console.log("prebuild: no TMDB token – no title pages will be prerendered, and no service's arrivals tracked.");
 } else {
-  const published = await loadPublished(
-    (process.env.NEXT_PUBLIC_BASE_URL || "https://www.watch-list.me").replace(/\/+$/, ""),
-  );
+  const origin = (process.env.NEXT_PUBLIC_BASE_URL || "https://www.watch-list.me").replace(/\/+$/, "");
+  const published = await loadPublished(origin);
 
   const result = {};
   for (const [kind, lists] of Object.entries(LISTS)) {
@@ -310,6 +332,86 @@ if (!token) {
   const counts = (lists) =>
     KINDS.map((kind) => `${lists[kind].length} ${kind} (${countKept(lists[kind])} already published)`).join(", ");
   console.log(`prebuild: prerendering ${counts(result)}; in Czech: ${counts(result.cs)}.`);
+
+  await trackCatalogues(origin);
+}
+
+/**
+ * Each service's catalogue today against the one the live site published, for
+ * the "new on" pages (`catalog-news.mjs` says how, and why so). About four
+ * thousand requests: a minute or two of the build.
+ */
+async function trackCatalogues(origin) {
+  const today = dayNumber();
+  const news = {};
+  mkdirSync(STATE_DIR, { recursive: true });
+  for (const [locale, region] of Object.entries(CATALOG_REGIONS)) {
+    const previous = await loadCatalogState(origin, region);
+    const state = emptyRegionState(region);
+    const services = {};
+    for (const service of CATALOG_SERVICES[locale]) {
+      const listed = await readCatalogue(
+        { tmdb, mapLimit, inFlight: MAX_IN_FLIGHT },
+        service,
+        region,
+        CATALOG_LANGUAGES[locale],
+      );
+      const todayIds = { movie: new Set(), tv: new Set() };
+      for (const key of listed.keys()) {
+        const [kind, id] = key.split(":");
+        todayIds[kind].add(Number(id));
+      }
+      const advanced = advanceService(previous.services[service.slug], todayIds, today);
+      if (advanced.note) console.log(`prebuild: ${service.slug} in ${region}: ${advanced.note}.`);
+      state.services[service.slug] = advanced.state;
+      services[service.slug] = {
+        since: dayString(advanced.state.since),
+        items: arrivalsOf(advanced.state, listed, today),
+      };
+    }
+    writeFileSync(new URL(statePath(region).split("/").pop(), STATE_DIR), JSON.stringify(state));
+    news[locale] = { updated: dayString(today), region, services };
+    const summary = Object.entries(services)
+      .map(([slug, { items }]) => `${slug} ${items.length}`)
+      .join(", ");
+    console.log(`prebuild: new in ${region} over the last days – ${summary}.`);
+  }
+  writeFileSync(NEWS_OUTPUT, JSON.stringify(news));
+}
+
+/**
+ * The catalogue state the live site published for one region.
+ *
+ * None yet (404) starts tracking today. Any other failure stops a deploy
+ * build, as `loadPublished` does: building without it would start over and
+ * forget every arrival so far. A local build only warns.
+ */
+async function loadCatalogState(origin, region) {
+  const url = `${origin}${statePath(region)}`;
+  let problem;
+  for (let attempt = 0; attempt <= RETRIES; attempt++) {
+    if (attempt > 0) await sleep(1000 * 2 ** attempt);
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+      if (response.status === 404) {
+        console.log(`prebuild: ${url} answered 404 – tracking ${region}'s catalogues from today.`);
+        return emptyRegionState(region);
+      }
+      if (response.ok) {
+        const state = await response.json();
+        if (isRegionState(state, region)) return state;
+        console.warn(`prebuild: ${url} is not a catalogue state this build can read; starting over.`);
+        return emptyRegionState(region);
+      }
+      problem = `answered ${response.status}`;
+    } catch (error) {
+      problem = error instanceof Error ? error.message : String(error);
+    }
+  }
+  const message = `prebuild: could not read ${url} (${problem}).`;
+  if (process.env.CI) throw new Error(`${message} Not building a site that would forget every arrival so far.`);
+  console.warn(`${message} Tracking from today.`);
+  return emptyRegionState(region);
 }
 
 /**

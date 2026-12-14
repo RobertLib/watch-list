@@ -20,6 +20,7 @@ nothing runs on a server at request time. See [Architecture](#architecture).
 - **Release calendar** — Upcoming episode air dates and film release dates for everything you follow, using regional cinema dates where available, grouped by planning horizon, with an `.ics` export into your own calendar app
 - **What to watch tonight** — One pick off your own list, filtered by the time you actually have, whether it is streaming on your platforms right now, and the mood you are in. A grid is what you were already stuck in
 - **Browse by mood** — Sixty-four curated lists for the way people really choose: something easy, something mind-bending, something under ninety minutes, lights off – and by theme (heists, time travel, whodunits), time of year, language, decade and year, Czech films, fairy tales and classics among them. The broadest ones also have a page per streaming platform ("feel-good movies on Netflix"), for the services of each tree's own region: Hulu and Paramount+ in English, Oneplay and Prima+ in Czech
+- **What's new on each service** — A page per streaming service ("what to watch on Netflix") with what it added lately, its most popular films and series, and the service by genre and by mood; and a "new on Netflix" page listing everything it added over the last thirty days, day by day. TMDb has no "added on" date, so every daily build compares each service's whole catalogue with the one the live site published the day before (`scripts/catalog-news.mjs`). Each tree tracks its own region's services: the US in English, Czechia in Czech
 - **Movies like …** — For the best-known films and series, a page of twenty titles to watch next, with what each has in common with the one you liked
 - **Import from Letterboxd, IMDb, Trakt or TV Time** — Choose the export file as it was downloaded and bring across a watchlist, a watched history, scores and ticked episodes. Read in the browser, matched to TMDb, and only ever added to what is already here
 - **Rank your watchlist** — Pairwise duels ("which of these two?") folded into an Elo rating, ending in a personal top ten that shares as a link
@@ -120,10 +121,15 @@ export. The same script runs in CI.
 
 `npm run build` runs `scripts/prebuild.mjs` first: it empties Next's fetch cache
 (so the TMDb snapshots are taken fresh) and, with a token, picks the titles and
-people to prerender into `.next/cache/prerendered-titles.json`. Without a token it
-prerenders none, and the build still succeeds. `scripts/postbuild.mjs` then
+people to prerender into `.next/cache/prerendered-titles.json`. With a token it
+also reads every tracked streaming service's catalogue (about four thousand
+requests, a few minutes) and compares it with the state the live site published
+at `/data/catalog-<region>.json`, for the "new on" pages
+(`scripts/catalog-news.mjs`). Without a token it prerenders none and tracks
+nothing, and the build still succeeds. `scripts/postbuild.mjs` then
 deletes the files Next writes for its prefetcher, which the app never runs
-(`<page>/__next.*.txt`, about 30% of `out/`; see [SEO](#seo)), and fails the
+(`<page>/__next.*.txt`, about 30% of `out/`; see [SEO](#seo)), publishes the new
+catalogue state into `out/data/` for the next build, and fails the
 build if what is left has grown close to GitHub Pages' 1 GB limit. `next dev` reads
 the list the last build left behind, so title paths work in development only
 after a `npm run build`.
@@ -190,7 +196,10 @@ repository's Pages settings.
   CI run on a push of exactly that commit has succeeded, so a commit whose CI
   failed never reaches the site that way. GitHub pauses schedules in a
   repository with no activity for sixty days; a push or a manual run resumes
-  them.
+  them. The rebuild is also what dates the "new on" pages: an arrival is dated
+  to the first build that sees it, so a day without a deploy moves that day's
+  arrivals to the next one. A deploy that cannot read the live catalogue state
+  fails rather than start over (`loadCatalogState` in `scripts/prebuild.mjs`).
 - **Only the publishing job can publish.** `pages: write` and `id-token: write`
   belong to the deploy job alone; the build job, which runs `npm ci` and with it
   every dependency's install scripts, can only read the repository.
@@ -515,7 +524,8 @@ src/
 scripts/
 ├── prebuild.mjs             # Fresh fetch cache; picks the titles and people to prerender
 ├── prerender-people.mjs     # Which people: the ones the chosen titles credit most
-├── postbuild.mjs            # Deletes the prefetch files; fails when out/ nears Pages' 1 GB
+├── catalog-news.mjs         # What each streaming service added since the last build
+├── postbuild.mjs            # Deletes the prefetch files, publishes the catalogue state; fails near 1 GB
 └── indexnow.mjs             # Tells IndexNow which URLs a deploy added or removed
 ```
 

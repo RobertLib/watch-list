@@ -31,7 +31,15 @@ import {
 } from "./genre-listing-data";
 import { loadMoodPicks, type MoodPicksPage } from "./mood-data";
 import { parseDiscoverFilters } from "./discover-filters";
-import { findStreamingPlatform } from "./streaming-landing";
+import {
+  findStreamingPlatform,
+  streamingPlatformProviderFilter,
+} from "./streaming-landing";
+import { tmdbDiscoverApi } from "./tmdb-discover";
+import {
+  convertMovieToMediaItem,
+  convertTVShowToMediaItem,
+} from "./media-converters";
 import { findMood } from "./moods";
 import { HOME_ROWS, loadHomeRow, type HomeRow } from "./home-rows";
 import {
@@ -256,6 +264,49 @@ export const getMoodSnapshot = cache(
           );
         }
         return picks;
+      },
+      { locale },
+    );
+  },
+);
+
+/** What a service's hub lists: its most popular films and series right now. */
+export interface PlatformHubSnapshot {
+  movies: MediaItem[];
+  shows: MediaItem[];
+  /** Films and series it has in all, in the tree's region. */
+  totalResults: number;
+}
+
+/**
+ * Page one of a service's films and of its series, most popular first, in the
+ * tree's region – `/streaming/netflix`. Wrapped in `cache` because the page's
+ * metadata reads it too: a hub with too few titles would be `noindex`.
+ */
+export const getPlatformHubSnapshot = cache(
+  (platformSlug: string, locale: Locale = "en"): Promise<PlatformHubSnapshot | null> => {
+    const platform = findStreamingPlatform(platformSlug, locale);
+    if (!platform) return Promise.resolve(null);
+    const filters = {
+      watchProviders: streamingPlatformProviderFilter(platform),
+      sortBy: "popularity.desc",
+      // TMDB's popularity is worldwide traffic, and without a floor the top of
+      // Netflix in Czechia was a Tamil film nobody there had rated (December
+      // 2026). A hundred votes keeps the week's releases and drops those.
+      voteCountGte: 100,
+    };
+    return buildTimeLoad(
+      `what is on ${platform.name}`,
+      async () => {
+        const [movies, shows] = await Promise.all([
+          tmdbDiscoverApi.discoverMovies(1, filters),
+          tmdbDiscoverApi.discoverTVShows(1, filters),
+        ]);
+        return {
+          movies: movies.results.map(convertMovieToMediaItem),
+          shows: shows.results.map(convertTVShowToMediaItem),
+          totalResults: movies.total_results + shows.total_results,
+        };
       },
       { locale },
     );

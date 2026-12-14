@@ -412,6 +412,14 @@ describe("the Czech tree", () => {
       "/cs/mood/christmas#top",
     );
   });
+
+  it("switches a service's own pages to the other tree's list of services where it lacks the service", () => {
+    expect(switchLocaleHref("/streaming/netflix", "cs")).toBe("/cs/streaming/netflix");
+    expect(switchLocaleHref("/cs/streaming/netflix/new", "en")).toBe("/streaming/netflix/new");
+    expect(switchLocaleHref("/streaming/hulu", "cs")).toBe("/cs/streaming");
+    expect(switchLocaleHref("/cs/streaming/oneplay/new", "en")).toBe("/streaming");
+    expect(switchLocaleHref("/cs/streaming", "en")).toBe("/streaming");
+  });
 });
 
 describe("isQueryShellHref", () => {

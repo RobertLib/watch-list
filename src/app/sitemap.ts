@@ -7,6 +7,7 @@ import {
   likePath,
   moodHref,
   prefixLocale,
+  streamingHref,
 } from "@/lib/routes";
 import { LOCALES, type Locale } from "@/i18n/locale";
 import { genreSlug, genresFor } from "@/lib/genre-catalog";
@@ -17,8 +18,11 @@ import {
   getGenreSnapshot,
   getMoodSnapshot,
   getMovieLikeSnapshot,
+  getPlatformHubSnapshot,
   getTVLikeSnapshot,
 } from "@/lib/build-time-tmdb";
+import { platformNews } from "@/lib/platform-news-server";
+import { isIndexableNews } from "@/lib/platform-news";
 import {
   likePageTitles,
   prerenderedTitles,
@@ -73,6 +77,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/tv-shows", priority: 0.9 },
     { path: "/genres", priority: 0.8 },
     { path: "/moods", priority: 0.8 },
+    { path: streamingHref(), priority: 0.8 },
     { path: "/people", priority: 0.7 },
     { path: "/daily", priority: 0.7 },
     { path: "/daily/archive", priority: 0.5 },
@@ -124,6 +129,28 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   //
   // Each tree prerenders its own titles under its own slugs, so the two pages
   // of one title are paired by id rather than by path.
+  // A service's hub and its "new on" page, each where its tree's region has
+  // enough to show – the "new on" pages only once they have filled up.
+  const streaming = await pagesByKey(
+    async (locale) =>
+      (
+        await Promise.all(
+          landingPlatforms(locale).map(async (platform) => {
+            const hub = await getPlatformHubSnapshot(platform.slug, locale);
+            return [
+              ...(isIndexableLanding(hub?.totalResults) ? [streamingHref(platform.slug)] : []),
+              ...(isIndexableNews(platformNews(platform.slug, locale))
+                ? [streamingHref(platform.slug, "new")]
+                : []),
+            ];
+          }),
+        )
+      )
+        .flat()
+        .map((path) => ({ key: path, path: prefixLocale(path, locale) })),
+    0.7,
+  );
+
   const titles = await pagesByKey(
     async (locale) =>
       KINDS.flatMap((kind) =>
@@ -150,7 +177,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }));
   }, 0.5);
 
-  return [...shared, ...landings, ...titles, ...likePages, ...azPages].flatMap(
+  return [...shared, ...landings, ...streaming, ...titles, ...likePages, ...azPages].flatMap(
     ({ paths, priority }) => {
       const languages = alternatesOf(paths);
       return LOCALES.flatMap((locale) => {

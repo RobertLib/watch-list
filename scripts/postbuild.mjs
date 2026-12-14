@@ -1,10 +1,15 @@
 /**
  * Run by npm after every `npm run build` (the `postbuild` script).
  *
- * Two jobs, in this order.
+ * Three jobs, in this order.
  *
  * First it deletes the files Next writes for the client router's prefetcher,
  * which this app never runs (see `dropPrefetchFiles`) – about 30% of `out/`.
+ *
+ * Then it publishes the catalogue state the prebuild wrote, as
+ * `out/data/catalog-<region>.json`, for the next build to compare its own
+ * with (`scripts/catalog-news.mjs`). A build that tracked nothing – no TMDB
+ * token – publishes none.
  *
  * Then it fails the build when what is left of `out/` is close to GitHub
  * Pages' limit of 1 GB for a published site. Nearly all of it is the
@@ -14,7 +19,7 @@
  * line, with the size and what to change.
  */
 
-import { readdirSync, rmSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -96,6 +101,16 @@ export function dropPrefetchFiles(outDir) {
   return { files: files.length, bytes };
 }
 
+/** Copies each state file in `stateDir` into `outDir/data/`; answers how many. */
+export function publishCatalogState(stateDir, outDir) {
+  if (!existsSync(stateDir)) return 0;
+  const files = readdirSync(stateDir).filter((name) => /^catalog-[a-z]+\.json$/.test(name));
+  if (files.length === 0) return 0;
+  mkdirSync(join(outDir, "data"), { recursive: true });
+  for (const name of files) copyFileSync(join(stateDir, name), join(outDir, "data", name));
+  return files.length;
+}
+
 function sizeOf(dir) {
   let total = 0;
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -119,6 +134,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.error(`postbuild: ${error instanceof Error ? error.message : error}`);
     process.exit(1);
   }
+
+  const published = publishCatalogState(
+    fileURLToPath(new URL("../.next/cache/catalog-state", import.meta.url)),
+    out,
+  );
+  if (published > 0) console.log(`postbuild: published ${published} catalogue states under out/data/.`);
 
   const bytes = sizeOf(out);
   if (bytes > LIMIT_BYTES) {

@@ -189,6 +189,15 @@ export function moodHref(
 }
 
 /**
+ * The streaming services: their index, one service's hub (`/streaming/netflix`,
+ * "what to watch on Netflix"), or what it added lately (`/streaming/netflix/new`).
+ */
+export function streamingHref(platformSlug?: string, page?: "new"): string {
+  if (!platformSlug) return "/streaming";
+  return page ? `/streaming/${platformSlug}/${page}` : `/streaming/${platformSlug}`;
+}
+
+/**
  * A genre listing, optionally narrowed to one platform, optionally filtered.
  *
  * The genre and the platform are path segments – `/genres/movie/action-28` and
@@ -285,6 +294,8 @@ const TITLE_HREF = /^\/(movie|tv|person)(?:\/([^/?#]+))?\/?(\?[^#]*)?(#.*)?$/;
 const LIKE_HREF = /^\/(movies-like|shows-like)\/([^/?#]+)\/?(\?[^#]*)?(#.*)?$/;
 /** A genre's or a mood's landing for one platform: `/genres/movie/action-28/netflix`. */
 const PLATFORM_LANDING_HREF = /^(\/genres\/(?:movie|tv)\/[^/?#]+|\/mood\/[^/?#]+)\/([^/?#]+)(\?[^#]*)?(#.*)?$/;
+/** A service's hub or its "new on" page: `/streaming/netflix`, `/streaming/netflix/new`. */
+const STREAMING_HREF = /^\/streaming\/([^/?#]+)(?:\/new)?\/?(?:[?#].*)?$/;
 
 /**
  * An English href, moved into another language's tree.
@@ -380,6 +391,11 @@ export function switchLocaleHref(href: string, target: Locale): string {
   const landing = PLATFORM_LANDING_HREF.exec(bare);
   if (landing && !findStreamingPlatform(landing[2], target)) {
     return prefixLocale(`${landing[1]}${landing[3] ?? ""}${landing[4] ?? ""}`, target);
+  }
+  // And a service's own pages go to the list of the services that tree has.
+  const streaming = STREAMING_HREF.exec(bare);
+  if (streaming && !findStreamingPlatform(streaming[1], target)) {
+    return prefixLocale(streamingHref(), target);
   }
 
   // An A–Z list the other tree does not have – Czech has no people – goes

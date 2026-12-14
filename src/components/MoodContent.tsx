@@ -17,7 +17,7 @@ import {
   onPlatform,
   type StreamingPlatform,
 } from "@/lib/streaming-landing";
-import { moodHref } from "@/lib/routes";
+import { moodHref, streamingHref } from "@/lib/routes";
 import { useLocale, useT } from "@/i18n/LocaleProvider";
 
 function parsePage(raw: string | null) {
@@ -200,7 +200,17 @@ function MoodHeading({
               Only what {platform.name} is streaming in your region right now,
               best-rated first.
             </>
-          )}
+          )}{" "}
+          <Link
+            href={streamingHref(platform.slug)}
+            prefetch={false}
+            className="font-medium text-accent hover:underline"
+          >
+            {t(
+              `What else is on ${platform.name}`,
+              `Co dalšího ${onPlatform(platform, "cs")}`,
+            )}
+          </Link>
         </p>
       )}
     </div>

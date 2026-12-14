@@ -15,7 +15,7 @@ import { LoadFailureNotice } from "@/components/LoadFailureNotice";
 import { SnapshotRefreshNotice } from "@/components/SnapshotRefreshNotice";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { useSettingsKey } from "@/hooks/useSettings";
-import { genreHref } from "@/lib/routes";
+import { genreHref, streamingHref } from "@/lib/routes";
 import {
   genrePhrase,
   genreSlug,
@@ -466,7 +466,19 @@ function GenreListingFrame({
       <div className="max-w-3xl">
         <p className="eyebrow mb-3">
           {t("Genre", "Žánr")}
-          {platform && ` · ${platform.name}`}
+          {platform && (
+            <>
+              {" · "}
+              {/* The service's own page: what else is on it, and what it added. */}
+              <Link
+                href={streamingHref(platform.slug)}
+                prefetch={false}
+                className="transition-colors hover:text-accent hover:underline"
+              >
+                {platform.name}
+              </Link>
+            </>
+          )}
         </p>
         <h1 className="heading-display text-[2.75rem] text-fg sm:text-6xl">
           {title}
