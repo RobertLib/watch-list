@@ -121,8 +121,10 @@ export. The same script runs in CI.
 `npm run build` runs `scripts/prebuild.mjs` first: it empties Next's fetch cache
 (so the TMDb snapshots are taken fresh) and, with a token, picks the titles and
 people to prerender into `.next/cache/prerendered-titles.json`. Without a token it
-prerenders none, and the build still succeeds. `scripts/postbuild.mjs` then fails
-the build if `out/` has grown close to GitHub Pages' 1 GB limit. `next dev` reads
+prerenders none, and the build still succeeds. `scripts/postbuild.mjs` then
+deletes the files Next writes for its prefetcher, which the app never runs
+(`<page>/__next.*.txt`, about 30% of `out/`; see [SEO](#seo)), and fails the
+build if what is left has grown close to GitHub Pages' 1 GB limit. `next dev` reads
 the list the last build left behind, so title paths work in development only
 after a `npm run build`.
 
@@ -336,7 +338,15 @@ own HTML file, with its content in it.
   HTML: heading, summary, cast and crew, similar titles, JSON-LD, a title like
   "Fight Club (1999) – Where to Watch", and its backdrop as the social card. The
   snapshot is cut to what the first render shows (`src/lib/title-details.ts`):
-  a page carries it four times on disk, and a Pages site may be at most 1 GB.
+  a page carries it twice on disk – inline in the HTML, and in the `.txt`
+  payload a Link navigation fetches – and a Pages site may be at most 1 GB.
+  Next writes it twice more, into the per-segment files its prefetcher reads
+  (`<page>/__next.*.txt`), but nothing in the app prefetches: every Link is
+  `prefetch={false}`, which `eslint.config.mjs` enforces, because in a static
+  export each prefetch is requests for a shell the data arrives after anyway.
+  So `scripts/postbuild.mjs` deletes those files, about 30% of the export. A
+  prefetch that slipped back in would get a 404 and the click would still
+  navigate, on the `.txt`.
   The list ships in the bundle as compact ids, each with a two-character hash of
   its slug (`src/lib/prerendered-titles.ts`), so every title link — in the HTML
   and in the browser alike — points at the path only when its slug is the one
@@ -502,7 +512,7 @@ src/
 scripts/
 ├── prebuild.mjs             # Fresh fetch cache; picks the titles and people to prerender
 ├── prerender-people.mjs     # Which people: the ones the chosen titles credit most
-├── postbuild.mjs            # Fails the build when out/ nears Pages' 1 GB
+├── postbuild.mjs            # Deletes the prefetch files; fails when out/ nears Pages' 1 GB
 └── indexnow.mjs             # Tells IndexNow which URLs a deploy added or removed
 ```
 

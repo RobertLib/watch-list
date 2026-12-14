@@ -27,12 +27,13 @@ import type { MediaType } from "@/types/tmdb";
  * the page fetches nothing and the only thing on it that responds to a click
  * is the watchlist button. It is about what Next writes to disk. A Server
  * Component's payload is its whole rendered tree, every element and class name,
- * and a static export writes that payload three times beside the HTML; as one,
- * this page was 360 KB. A Client Component's payload is its props – the
- * twenty titles as data, a fifth of the size – and the same page is about half
- * that. With several hundred of these competing with the title pages for
- * GitHub Pages' 1 GB (`LIKE_PAGE_LIMITS`), that is the difference between
- * affording them and not.
+ * and a static export writes that payload into the HTML and again beside it;
+ * as one, this page was 360 KB (counting the prefetch copies of the payload
+ * that `scripts/postbuild.mjs` now deletes). A Client Component's payload is
+ * its props – the twenty titles as data, a fifth of the size – and the same
+ * page is about half that. With several hundred of these competing with the
+ * title pages for GitHub Pages' 1 GB (`LIKE_PAGE_LIMITS`), that is the
+ * difference between affording them and not.
  *
  * The links are built here from the same inlined lists the title pages use
  * (`routes.ts`), so the prerendered HTML and the hydrating browser agree.

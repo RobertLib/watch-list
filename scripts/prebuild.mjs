@@ -87,18 +87,21 @@ const LISTS = {
  * The most of each kind to keep: titles in list order, people most-credited
  * first.
  *
- * Sized against GitHub Pages' 1 GB. Measured on a build: a prerendered title is
- * about 270 KB on disk and a person about 260 KB (the HTML, and the payload
- * files Next writes beside it for client navigation – most of that the page's
- * shell, the rest the snapshot that `src/lib/title-details.ts` cuts down), a
- * "movies like this" page about 190 KB (`LIKE_PAGE_LIMITS`), and everything
- * else – genres, moods, their platform landings, the app – about 120 MB. With
- * these limits the whole site was roughly 665 MB when they were set; with the
- * Czech tree and the redesign it is about 886 MB (December 2026), close to the
- * 900 MB `scripts/postbuild.mjs` allows. That is why these are not raised: the
+ * Sized against GitHub Pages' 1 GB. Measured on a build (December 2026): a
+ * prerendered film is about 225 KB on disk, a series about 200 KB and a person
+ * about 180 KB (the HTML and the payload a Link navigation fetches – most of
+ * that the page's shell, the rest the snapshot that `src/lib/title-details.ts`
+ * cuts down), a "movies like this" page about 155 KB (`LIKE_PAGE_LIMITS`), and
+ * everything else – genres, moods, their platform landings, the app – about
+ * 80 MB. With these limits the whole site was roughly 665 MB when they were
+ * set; the Czech tree and the redesign took it to about 872 MB, close to the
+ * 900 MB `scripts/postbuild.mjs` allows, and deleting the files Next writes for
+ * a prefetcher the app never runs (also `postbuild.mjs`) brought it back to
+ * about 606 MB. The deploy builds about 11 MB more than a local build. The
  * lists are full, and since published pages are kept (see above), a full list
- * no longer takes new titles at all. Making room means making pages smaller,
- * or a host without the 1 GB limit.
+ * no longer takes new titles at all: raising these spends the room under the
+ * guard for good, at the sizes above. Making more of it means making pages
+ * smaller, or a host without the 1 GB limit.
  *
  * The people are the ones worth raising first. Six hundred of them are who
  * the prerendered titles credit on four or more of their pages; a title page
@@ -115,11 +118,11 @@ const KINDS = ["movie", "tv", "person"];
  * list, so the best-known titles, under slugs made from their Czech names.
  *
  * Far fewer, because the Czech tree also doubles everything else – genres,
- * moods and their platform landings, about 120 MB – and the two trees share
- * the one gigabyte: roughly 665 MB for English, 120 MB for the rest of the
- * Czech tree, and these at about 270 KB a page. A person's page is left out
- * (TMDB rarely has a Czech biography, so the page would mostly repeat the
- * English one) and links to them reach the `/cs/person?id=` page instead.
+ * moods and their platform landings, about 70 MB – and the two trees share
+ * the one gigabyte: about 490 MB for English, 70 MB for the rest of the Czech
+ * tree, and these at about 225 KB a page (December 2026). A person's page is
+ * left out (TMDB rarely has a Czech biography, so the page would mostly repeat
+ * the English one) and links to them reach the `/cs/person?id=` page instead.
  * Raise these only with `scripts/postbuild.mjs`'s total in view.
  */
 const CS_LIMITS = { movie: 150, tv: 75, person: 0 };

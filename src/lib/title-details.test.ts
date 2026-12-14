@@ -15,7 +15,7 @@ import {
 import type { MovieDetails, PersonDetails } from "@/types/tmdb";
 
 /**
- * A title page's snapshot is written into its HTML and three payload files,
+ * A title page's snapshot is written into its HTML and its payload file,
  * for every prerendered title – so it is cut to what the first render shows.
  * The cuts must keep exactly what the page displays, or the prerendered page
  * shows less than the browser then does.
