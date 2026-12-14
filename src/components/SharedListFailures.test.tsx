@@ -154,7 +154,9 @@ describe("shared lists through the real resolver", () => {
       ...movie, id, title: id === 550 ? "Fight Club" : "Recovered title",
     }));
     await act(async () => { window.dispatchEvent(new Event("online")); });
-    expect(screen.getByText("Recovered title")).toBeDefined();
+    // Waited for, like the retry above: one act() flush did not always reach
+    // the end of the reload on a loaded CI runner.
+    expect(await screen.findByText("Recovered title")).toBeDefined();
     expect(screen.queryByRole("alert")).toBeNull();
 
     await act(async () => { window.dispatchEvent(new Event("online")); });
