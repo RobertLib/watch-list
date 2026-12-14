@@ -87,9 +87,13 @@ jobs:
             fi
           done
 
-          # IndexNow refuses submissions whose key file it cannot read.
+          # IndexNow refuses submissions whose key file it cannot read. The key
+          # is the one .txt in public/ that holds its own name; others live
+          # there too (Seznam's verification file), and a file that is not the
+          # key must not end the loop with a failed test, which `bash -e`
+          # would take as the whole check failing.
           key=$(find public -maxdepth 1 -name '*.txt' -exec sh -c \
-            'for f; do n=$(basename "$f" .txt); [ "$(tr -d "[:space:]" < "$f")" = "$n" ] && echo "$n"; done' sh {} +)
+            'for f; do n=$(basename "$f" .txt); if [ "$(tr -d "[:space:]" < "$f")" = "$n" ]; then echo "$n"; fi; done' sh {} +)
           if [ -n "$key" ]; then
             check "$SITE/$key.txt" 200
           fi
