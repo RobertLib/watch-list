@@ -12,6 +12,7 @@ nothing runs on a server at request time. See [Architecture](#architecture).
 
 - **Browse & Discover** — Trending content, now playing in theaters, popular and top-rated movies and TV shows
 - **Detail pages** — Full info for movies, TV shows, and people: cast, crew, trailers, gallery, reviews, seasons, similar content, streaming providers, ratings and Wikipedia insights
+- **Quick answers** — Each film and series page answers what people search for about it, in a sentence for the page's own region (the US in English, Czechia in Czech): where it streams or can be rented, when it came out in cinemas there, how long it is, how many seasons there are, whether another is coming or when the next episode airs, and how long it takes to watch the whole series. That last figure adds up every aired episode, read season by season at build time, since TMDb's typical episode length is empty for most series
 - **People pages** — Actor/director filmographies with movie and TV credits
 - **Collection pages** — Movie collection groupings (e.g. film series)
 - **Personal Watchlist** — Add/remove titles, persisted in browser storage; real-time counter in navigation

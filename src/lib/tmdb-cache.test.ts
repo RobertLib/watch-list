@@ -921,3 +921,45 @@ describe("getCachedMovieDetails append_to_response", () => {
     expect(kept.length).toBeGreaterThan(1);
   });
 });
+
+describe("getCachedSeasonRuntimes", () => {
+  it("asks for the seasons in one request and keeps each episode's day and length", async () => {
+    const fetchMock = vi.fn(async () =>
+      jsonResponse({
+        id: 1396,
+        name: "Breaking Bad",
+        "season/1": {
+          episodes: [
+            { air_date: "2008-01-20", runtime: 58, overview: "…", crew: [{ id: 1 }], guest_stars: [{ id: 2 }] },
+            { air_date: "2008-01-27", runtime: null, overview: "…" },
+          ],
+        },
+        "season/2": { episodes: [{ air_date: null, runtime: 47 }] },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const { getCachedSeasonRuntimes } = await freshModule();
+
+    await expect(getCachedSeasonRuntimes(1396, [1, 2, 3])).resolves.toEqual({
+      1: [
+        { air_date: "2008-01-20", runtime: 58 },
+        { air_date: "2008-01-27", runtime: null },
+      ],
+      2: [{ air_date: null, runtime: 47 }],
+      3: [],
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const url = new URL(String((fetchMock.mock.calls[0] as unknown[])[0]));
+    expect(url.pathname).toBe("/3/tv/1396");
+    expect(url.searchParams.get("append_to_response")).toBe("season/1,season/2,season/3");
+  });
+
+  it("refuses more seasons than TMDB appends to one request, or none", async () => {
+    vi.stubGlobal("fetch", vi.fn());
+    const { getCachedSeasonRuntimes } = await freshModule();
+    const many = Array.from({ length: 21 }, (_, i) => i + 1);
+
+    await expect(getCachedSeasonRuntimes(1, many)).rejects.toThrow(RangeError);
+    await expect(getCachedSeasonRuntimes(1, [])).rejects.toThrow(RangeError);
+  });
+});

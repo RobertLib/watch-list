@@ -582,6 +582,46 @@ export const getCachedSeasonDetails = (
   return tmdbFetchJson<SeasonDetails>(url, TTL.LONG, options);
 };
 
+/** One episode as `getCachedSeasonRuntimes` keeps it: its day and its length. */
+export interface EpisodeRuntime {
+  air_date: string | null;
+  runtime: number | null;
+}
+
+/**
+ * The air date and runtime of every episode in up to twenty seasons of a
+ * series, in one request – TMDB's cap on appended responses – for the build's
+ * "how long to watch it all" (`build-time-tmdb.ts`). Reduced before it is
+ * shared or cached: each season's answer carries every episode's overview,
+ * crew and guest stars, and twenty of them run to megabytes.
+ */
+export const getCachedSeasonRuntimes = (
+  tvId: number,
+  seasons: readonly number[],
+  options: TMDBRequestOptions = {},
+): Promise<Record<number, EpisodeRuntime[]>> => {
+  if (seasons.length === 0 || seasons.length > MAX_APPENDED) {
+    return Promise.reject(
+      new RangeError(`one to ${MAX_APPENDED} seasons per request, not ${seasons.length}`),
+    );
+  }
+  const numbers = seasons.map((n) => pathId(n, "seasonNumber", 0));
+  const append = numbers.map((n) => `season/${n}`).join(",");
+  const url = `${TMDB_CONFIG.BASE_URL}/tv/${pathId(tvId, "tvId")}?append_to_response=${encodeURIComponent(append)}`;
+  return cachedFetchJson(url, TTL.LONG, options, (data) => {
+    const response = data as Record<string, { episodes?: EpisodeRuntime[] } | undefined>;
+    return Object.fromEntries(
+      numbers.map((n) => [
+        Number(n),
+        (response?.[`season/${n}`]?.episodes ?? []).map(({ air_date, runtime }) => ({
+          air_date,
+          runtime,
+        })),
+      ]),
+    );
+  });
+};
+
 /** Discovery listings. The URL already carries region, platforms and filters. */
 export const getCachedDiscoveryRequest = (
   url: string,

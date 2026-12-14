@@ -21,6 +21,7 @@ import { LanguageSupport } from "@/components/LanguageSupport";
 import { StructuredData } from "@/components/StructuredData";
 import { MediaBreadcrumbs } from "@/components/Breadcrumbs";
 import { MediaKeywords } from "@/components/MediaKeywords";
+import { TitleAnswers } from "@/components/TitleAnswers";
 import { MediaFullCrew } from "@/components/MediaFullCrew";
 import { MediaReviews } from "@/components/MediaReviews";
 import { WikipediaInsights } from "@/components/WikipediaInsights";
@@ -60,6 +61,7 @@ import {
   personHref,
 } from "@/lib/routes";
 import { crewJobLabel } from "@/lib/person-credits";
+import { movieAnswers } from "@/lib/title-answers";
 import { useLocale, useT } from "@/i18n/LocaleProvider";
 import { formatNumber, formatRating } from "@/i18n/format";
 import type { Locale } from "@/i18n/locale";
@@ -551,6 +553,7 @@ function MovieDetail({
             />
             <MovieCast credits={credits} />
             <MediaFullCrew credits={credits} />
+            <TitleAnswers answers={movieAnswers(details, locale, details.snapshot_date ?? today)} />
             <MediaKeywords keywords={details.keywords?.keywords ?? []} />
             <MediaVideos videos={videos.results} />
             <MediaReviews reviews={details.reviews} />

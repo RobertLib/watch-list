@@ -22,6 +22,7 @@ import { LanguageSupport } from "@/components/LanguageSupport";
 import { StructuredData } from "@/components/StructuredData";
 import { MediaBreadcrumbs } from "@/components/Breadcrumbs";
 import { MediaKeywords } from "@/components/MediaKeywords";
+import { TitleAnswers } from "@/components/TitleAnswers";
 import { MediaFullCrew } from "@/components/MediaFullCrew";
 import { MediaReviews } from "@/components/MediaReviews";
 import { WikipediaInsights } from "@/components/WikipediaInsights";
@@ -60,6 +61,7 @@ import {
   likeHref,
   personHref,
 } from "@/lib/routes";
+import { tvAnswers } from "@/lib/title-answers";
 import { useLocale, useT } from "@/i18n/LocaleProvider";
 import { formatCount, formatNumber, type PluralForms, formatRating } from "@/i18n/format";
 import type { Locale } from "@/i18n/locale";
@@ -257,6 +259,19 @@ function TVDetail({
 
   const trailer = findYouTubeTrailer(videos.results);
 
+  // The build's sum of the aired episodes (`snapshot_runtime`). The browser's
+  // own answer has none, so the snapshot's stays once that has loaded – this
+  // series' as long as the ids agree.
+  const seriesRuntime =
+    details.snapshot_runtime ??
+    (snapshot?.id === details.id ? snapshot.snapshot_runtime : undefined);
+  // TMDB's typical episode length is empty for most series now: the average
+  // of the aired episodes stands in rather than "unknown runtime".
+  const episodeRuntimes =
+    details.episode_run_time?.length || !seriesRuntime
+      ? details.episode_run_time
+      : [Math.round(seriesRuntime.minutes / seriesRuntime.episodes)];
+
   const creators = details.created_by ?? [];
 
   const certification = resolveTVCertification(
@@ -431,7 +446,7 @@ function TVDetail({
                       ? formatCount(details.number_of_episodes, locale, EPISODES)
                       : `${details.number_of_episodes} episodes`}
                   </span>
-                  <span className="tabular">{formatRuntime(details.episode_run_time, locale)}</span>
+                  <span className="tabular">{formatRuntime(episodeRuntimes, locale)}</span>
                   {certification && (
                     <span>
                       <CertificationBadge rating={certification.rating} />
@@ -584,6 +599,9 @@ function TVDetail({
             )}
             <TVCast credits={credits} />
             <MediaFullCrew credits={credits} />
+            <TitleAnswers
+              answers={tvAnswers(details, locale, seriesRuntime)}
+            />
             <MediaKeywords keywords={details.keywords?.results ?? []} />
             <MediaVideos videos={videos.results} />
             <MediaReviews reviews={details.reviews} />

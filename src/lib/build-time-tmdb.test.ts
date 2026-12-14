@@ -6,8 +6,13 @@ const api = vi.hoisted(() => ({
 }));
 const people = vi.hoisted(() => ({ loadPopularPeople: vi.fn() }));
 const homeRows = vi.hoisted(() => ({ loadHomeRow: vi.fn() }));
+const seasons = vi.hoisted(() => ({ getCachedSeasonRuntimes: vi.fn() }));
 
 vi.mock("./tmdb", () => ({ tmdbApi: api }));
+vi.mock("./tmdb-cache", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./tmdb-cache")>()),
+  getCachedSeasonRuntimes: seasons.getCachedSeasonRuntimes,
+}));
 vi.mock("./home-rows", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./home-rows")>()),
   loadHomeRow: homeRows.loadHomeRow,
@@ -96,5 +101,59 @@ describe("the home page snapshot", () => {
       expect(items).toHaveLength(HOME_SNAPSHOT_ROW_LENGTH);
       expect(items[0]).toMatchObject({ id: 0 });
     }
+  });
+});
+
+describe("a series snapshot's runtime", () => {
+  const season = (season_number: number, episode_count = 2) => ({
+    id: season_number,
+    season_number,
+    episode_count,
+    name: "",
+    overview: "",
+    air_date: null,
+    poster_path: null,
+    vote_average: 0,
+  });
+
+  it("adds up the aired episodes of every season but the specials, twenty seasons a request", async () => {
+    api.getTVShowDetails.mockResolvedValue({
+      id: 1416,
+      name: "Grey's Anatomy",
+      seasons: [season(0), ...Array.from({ length: 23 }, (_, i) => season(i + 1)), season(24, 0)],
+    });
+    seasons.getCachedSeasonRuntimes.mockImplementation(async (_id: number, batch: number[]) =>
+      Object.fromEntries(
+        batch.map((n) => [
+          n,
+          [
+            { air_date: "2005-03-27", runtime: 40 },
+            // Aired but untimed: counted at the average of the rest.
+            { air_date: "2005-04-03", runtime: n === 1 ? null : 40 },
+            // Not aired yet: not counted.
+            { air_date: "2999-01-01", runtime: 40 },
+            { air_date: null, runtime: 40 },
+          ],
+        ]),
+      ),
+    );
+
+    const snapshot = await getTVSnapshot(1416);
+
+    expect(seasons.getCachedSeasonRuntimes.mock.calls.map(([, batch]) => batch)).toEqual([
+      Array.from({ length: 20 }, (_, i) => i + 1),
+      [21, 22, 23],
+    ]);
+    expect(snapshot?.snapshot_runtime).toEqual({ episodes: 46, minutes: 46 * 40 });
+  });
+
+  it("has none for a series with fewer than two aired episodes", async () => {
+    api.getTVShowDetails.mockResolvedValue({ id: 7, name: "Pilot", seasons: [season(1, 1)] });
+    seasons.getCachedSeasonRuntimes.mockResolvedValue({ 1: [{ air_date: "2020-01-01", runtime: 30 }] });
+
+    const snapshot = await getTVSnapshot(7);
+
+    expect(snapshot).not.toBeNull();
+    expect(snapshot?.snapshot_runtime).toBeUndefined();
   });
 });

@@ -451,6 +451,12 @@ export interface MovieDetails extends Omit<Movie, "genre_ids"> {
   };
 }
 
+/** A series end to end: `TVShowDetails.snapshot_runtime`. */
+export interface SeriesRuntime {
+  episodes: number;
+  minutes: number;
+}
+
 export interface TVShowDetails extends Omit<TVShow, "genre_ids"> {
   genres: Genre[];
   created_by: { id: number; name: string; profile_path: string | null }[];
@@ -476,6 +482,13 @@ export interface TVShowDetails extends Omit<TVShow, "genre_ids"> {
    * `build-time-tmdb.ts`, and absent from an answer the browser loaded itself.
    */
   snapshot_date?: string;
+  /**
+   * Every episode aired by `snapshot_date`, specials aside, and their runtimes
+   * added up. Not TMDB's either: the build reads it season by season
+   * (`build-time-tmdb.ts`), because TMDB's `episode_run_time` is empty for
+   * nearly every series now.
+   */
+  snapshot_runtime?: SeriesRuntime;
   // append_to_response fields
   credits?: Credits;
   videos?: VideosResponse;

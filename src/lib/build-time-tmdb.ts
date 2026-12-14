@@ -50,6 +50,7 @@ import {
   type TVSectionsSnapshot,
 } from "./listing-sections";
 import { tmdbApi } from "./tmdb";
+import { getCachedSeasonRuntimes } from "./tmdb-cache";
 import { snapshotImagePaths } from "./tmdb-image";
 import { movieLikePage, tvLikePage, type LikePageData } from "./like-titles";
 import {
@@ -66,6 +67,7 @@ import type {
   MediaType,
   MovieDetails,
   Person,
+  SeriesRuntime,
   TVShowDetails,
 } from "@/types/tmdb";
 
@@ -379,13 +381,65 @@ export const getTVSnapshot = cache(
   (id: number, locale: Locale = "en"): Promise<TVShowDetails | null> =>
     buildTimeLoad(
       `series ${id}`,
-      async () => ({
-        ...tvSnapshot(await tmdbApi.getTVShowDetails(id, TV_APPENDED_SECTIONS)),
-        snapshot_date: snapshotDate(),
-      }),
+      async () => {
+        const details = await tmdbApi.getTVShowDetails(id, TV_APPENDED_SECTIONS);
+        const today = snapshotDate();
+        return {
+          ...tvSnapshot(details),
+          snapshot_date: today,
+          snapshot_runtime: await seriesRuntime(details, today),
+        };
+      },
       { missingIsNull: true, locale },
     ),
 );
+
+/** TMDB's cap on appended responses, so the seasons one request can carry. */
+const SEASONS_PER_REQUEST = 20;
+
+/**
+ * A series' aired episodes end to end, specials aside, for the "how long to
+ * watch it all" answer (`title-answers.ts`). One episode's runtime is no
+ * stand-in for the rest – Stranger Things' finale ran 129 minutes – so every
+ * season is read, twenty to a request. An aired episode TMDB has no runtime
+ * for counts at the average of the rest.
+ */
+async function seriesRuntime(
+  details: TVShowDetails,
+  today: string,
+): Promise<SeriesRuntime | undefined> {
+  const seasons = (details.seasons ?? [])
+    .filter((season) => season.season_number > 0 && season.episode_count > 0)
+    .map((season) => season.season_number);
+  const batches: number[][] = [];
+  for (let start = 0; start < seasons.length; start += SEASONS_PER_REQUEST) {
+    batches.push(seasons.slice(start, start + SEASONS_PER_REQUEST));
+  }
+  const answers = await Promise.all(
+    batches.map((batch) => getCachedSeasonRuntimes(details.id, batch)),
+  );
+
+  let aired = 0;
+  let timed = 0;
+  let minutes = 0;
+  for (const answer of answers) {
+    for (const episodes of Object.values(answer)) {
+      for (const episode of episodes) {
+        if (!episode.air_date || episode.air_date > today) continue;
+        aired += 1;
+        if (episode.runtime && episode.runtime > 0) {
+          timed += 1;
+          minutes += episode.runtime;
+        }
+      }
+    }
+  }
+  if (aired < 2 || timed === 0) return undefined;
+  return {
+    episodes: aired,
+    minutes: Math.round(minutes + (minutes / timed) * (aired - timed)),
+  };
+}
 
 /**
  * A title's "movies like this" page (`like-titles.ts`). The same TMDB request
