@@ -96,10 +96,12 @@ describe("PickTogether", () => {
     expect(screen.getByText("An invitation from Petr")).toBeTruthy();
     await waitFor(() => expect(shown()).toBe("Title 1"));
 
-    // Title 3 could not be loaded: it is skipped, and counts as a no.
-    keyDown("ArrowRight");
-    keyDown("ArrowRight");
-    keyDown("ArrowRight");
+    // Title 3 could not be loaded: it is skipped, and counts as a no. The
+    // buttons, not the keys: a card can be on screen a moment before its key
+    // listener is, and a key pressed in that moment would be lost (CI, once).
+    for (let card = 0; card < 3; card++) {
+      fireEvent.click(screen.getByRole("button", { name: /Want to watch/ }));
+    }
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("You both want to watch");
     expect(screen.getByText("You agreed on 2 of 4.")).toBeTruthy();
