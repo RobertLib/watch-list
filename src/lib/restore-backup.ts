@@ -8,6 +8,7 @@ import {
   profileRestoreChanges,
 } from "./profiles";
 import { notifyRatingsChanged } from "./ratings";
+import { notifyNotInterestedChanged } from "./not-interested";
 import {
   HAS_SETTINGS_KEY,
   REGION_KEY,
@@ -103,6 +104,7 @@ function restoreBackupLocked(data: PortableData, owner: string): StorageTransact
   // and the identities of the existing external-store snapshots.
   if (hasSettings || !result.ok) refreshSettings();
   notifyRatingsChanged();
+  notifyNotInterestedChanged();
   notifyCollectionsChanged();
   notifyGameStateChanged();
   notifyGoalChanged();

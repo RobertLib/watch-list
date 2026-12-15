@@ -7,6 +7,8 @@ import type { WatchlistItem } from "@/lib/watchlist";
 import type { WatchedItem } from "@/lib/watched";
 import type { TMDBRequestOptions } from "@/lib/tmdb-cache";
 import { RecommendedForYou } from "./RecommendedForYou";
+import { getNotInterestedSnapshot, saveNotInterested } from "@/lib/not-interested";
+import { createProfileLockManager } from "@/test/profile-locks";
 import {
   REGION_KEY,
   setRegion,
@@ -43,11 +45,15 @@ vi.mock("@/lib/tmdb", () => ({
 // A control per card, so a test can tell a card that stayed mounted – focus
 // and all – from one rebuilt in its place.
 vi.mock("@/components/MediaCarousel", () => ({
-  MediaCarousel: ({ items }: { items: MediaItem[] }) => (
+  MediaCarousel: ({ items, renderItem }: {
+    items: MediaItem[];
+    renderItem?: (item: MediaItem, card: React.ReactNode) => React.ReactNode;
+  }) => (
     <ul>
-      {items.map((item) => (
-        <li key={`${item.id}-${item.media_type}`}><button>{item.title}</button></li>
-      ))}
+      {items.map((item) => {
+        const card = <button>{item.title}</button>;
+        return <li key={`${item.id}-${item.media_type}`}>{renderItem ? renderItem(item, card) : card}</li>;
+      })}
     </ul>
   ),
 }));
@@ -120,6 +126,13 @@ it.each(["watchlist", "watched"] as const)(
   },
 );
 
+/** The cards in the row, without the controls under them. */
+function cardTitles() {
+  return screen.getAllByRole("button")
+    .map((button) => button.textContent)
+    .filter((text) => text?.startsWith("Movie"));
+}
+
 function savedFilm(): WatchlistItem {
   return {
     id: 1,
@@ -184,7 +197,7 @@ describe("after acting on a recommended card", () => {
 
     await act(async () => { await vi.advanceTimersByTimeAsync(550); });
     expect(getMovieRecommendations).toHaveBeenCalledTimes(3);
-    expect(screen.getAllByRole("button").map((button) => button.textContent))
+    expect(cardTitles())
       .toEqual(["Movie 100", "Movie 200", "Movie 300", "Movie 400"]);
     expect(screen.getByRole("button", { name: "Movie 200" })).toBe(clicked);
     expect(document.activeElement).toBe(clicked);
@@ -208,7 +221,7 @@ describe("after acting on a recommended card", () => {
 
     // 100 fell out; 200 is the saved one and stays; 300 now tops the ranking
     // but keeps its place behind the card that was clicked; 500 joins last.
-    expect(screen.getAllByRole("button").map((button) => button.textContent))
+    expect(cardTitles())
       .toEqual(["Movie 200", "Movie 300", "Movie 500"]);
   });
 
@@ -222,7 +235,7 @@ describe("after acting on a recommended card", () => {
     view.rerender(<RecommendedForYou />);
     await act(async () => { await vi.advanceTimersByTimeAsync(550); });
 
-    expect(screen.getAllByRole("button").map((button) => button.textContent))
+    expect(cardTitles())
       .toEqual(["Movie 100", "Movie 200", "Movie 300"]);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(errors).toHaveBeenCalled();
@@ -398,3 +411,49 @@ it.each(["unmount", "empty list", "new list"] as const)(
     }
   },
 );
+
+describe("why, and not interested", () => {
+  beforeEach(() => {
+    vi.stubGlobal("navigator", { locks: createProfileLockManager() });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("says what each pick is like, and hides one behind an undo that brings it back", async () => {
+    lists.watchlist = [savedFilm()];
+    getMovieRecommendations.mockResolvedValue({ results: [recommended(100), recommended(200)] });
+    render(<RecommendedForYou />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(550); });
+    expect(screen.getAllByText("Like Saved film")).toHaveLength(2);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Not interested: Movie 100" }));
+    });
+    const undo = screen.getByRole("button", { name: "Undo hiding: Movie 100" });
+    expect(screen.getByText("We won’t recommend “Movie 100” again.")).toBeTruthy();
+    expect(document.activeElement).toBe(undo);
+    expect(getNotInterestedSnapshot().map((entry) => entry.title)).toEqual(["Movie 100"]);
+
+    // The refresh leaves it out, but the tile keeps its place.
+    await act(async () => { await vi.advanceTimersByTimeAsync(550); });
+    expect(getMovieRecommendations).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole("button", { name: "Undo hiding: Movie 100" })).toBeTruthy();
+
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Undo hiding: Movie 100" })); });
+    expect(getNotInterestedSnapshot()).toEqual([]);
+    expect(screen.getByRole("button", { name: "Movie 100" })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Not interested: Movie 100" }));
+  });
+
+  it("leaves out a title hidden before the row came up", async () => {
+    saveNotInterested([{ id: 100, mediaType: "movie", title: "Movie 100", posterPath: null, hiddenAt: "" }]);
+    lists.watchlist = [savedFilm()];
+    getMovieRecommendations.mockResolvedValue({ results: [recommended(100), recommended(200)] });
+    render(<RecommendedForYou />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(550); });
+
+    expect(screen.getByRole("button", { name: "Movie 200" })).toBeTruthy();
+    expect(screen.queryByText(/Movie 100/)).toBeNull();
+  });
+});

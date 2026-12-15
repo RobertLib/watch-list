@@ -3,6 +3,7 @@ import { pageMetadata } from "@/lib/page-metadata";
 import { User } from "lucide-react";
 import { ProfileSettings } from "@/components/ProfileSettings";
 import { DataPortability } from "@/components/DataPortability";
+import { HiddenRecommendations } from "@/components/HiddenRecommendations";
 import { ProfileSwitcher } from "@/components/ProfileSwitcher";
 
 /**
@@ -36,6 +37,7 @@ export default function ProfilePage() {
       <div className="space-y-5 sm:space-y-6">
         <ProfileSwitcher />
         <ProfileSettings />
+        <HiddenRecommendations />
         <DataPortability />
       </div>
     </div>

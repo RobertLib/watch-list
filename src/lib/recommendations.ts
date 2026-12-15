@@ -34,13 +34,31 @@ export interface RecommendationSeed {
   rating?: number;
 }
 
+/** A title on the viewer's lists, or hidden from the picks, by identity alone. */
+export interface TitleRef {
+  id: number;
+  mediaType: MediaType;
+}
+
+/**
+ * Why a title is on the row: the saved or watched titles it was recommended
+ * from, strongest first – or, for a pick topped up by genre, the genres.
+ */
+export type RecommendationReason =
+  | { kind: "like"; titles: string[] }
+  | { kind: "genres"; mediaType: MediaType; genreIds: number[] };
+
 export interface RecommendationsResult {
   items: MediaItem[];
   /** Titles the picks were actually derived from, for the "Based on ..." line */
   basedOn: string[];
+  /** Keyed by `${mediaType}-${id}`; a pick without a nameable reason has none. */
+  reasons: Record<string, RecommendationReason>;
 }
 
-const EMPTY_RESULT: RecommendationsResult = { items: [], basedOn: [] };
+const EMPTY_RESULT: RecommendationsResult = { items: [], basedOn: [], reasons: {} };
+// The two strongest seeds are a reason; a list of six is a bibliography.
+const MAX_REASON_TITLES = 2;
 
 // Only the most recent entries drive the query – further seeds cost another
 // TMDB round trip while barely moving the ranking. This is the only cap that
@@ -108,18 +126,29 @@ export function sanitizeSeeds(input: unknown): RecommendationSeed[] {
   return seeds;
 }
 
+/** Well-formed references only, as `sanitizeSeeds` – the list is browser storage too. */
+export function sanitizeTitleRefs(input: unknown): TitleRef[] {
+  return sanitizeSeeds(
+    Array.isArray(input)
+      ? input.map((entry) => (entry && typeof entry === "object" ? { ...entry, title: "" } : entry))
+      : input,
+  ).map(({ id, mediaType }) => ({ id, mediaType }));
+}
+
 /**
  * Build a "Recommended for You" list from the user's watchlist and watched list.
  *
  * Both lists are expected newest-first: the most recently saved titles say the
  * most about what someone wants to watch right now. `watched` titles are never
  * recommended back, and they keep the carousel alive once a watchlist has been
- * worked through – they still describe the same taste.
+ * worked through – they still describe the same taste. `hidden` are the titles
+ * the viewer said they are not interested in: never recommended, never a seed.
  */
 export async function getRecommendationsFromWatchlist(
   watchlist: RecommendationSeed[],
   watched: RecommendationSeed[] = [],
   signal?: AbortSignal,
+  hidden: TitleRef[] = [],
 ): Promise<RecommendationsResult> {
   signal?.throwIfAborted();
   if (watchlist.length === 0 && watched.length === 0) return EMPTY_RESULT;
@@ -149,6 +178,10 @@ export async function getRecommendationsFromWatchlist(
   const seeds = combined
     .filter((entry) => entry.rating === undefined || entry.rating >= MIN_SEED_RATING)
     .slice(0, MAX_SEEDS);
+
+  // Hidden titles join the exclusions only after the seeds are chosen: one that
+  // is also on a list was put there later, and the list is the newer word.
+  for (const entry of hidden) alreadySaved.add(itemKey(entry.id, entry.mediaType));
 
   if (seeds.length === 0) return EMPTY_RESULT;
 
@@ -190,10 +223,12 @@ export async function getRecommendationsFromWatchlist(
         ratingWeight(seed.rating) *
         rankWeight(rank, results.length);
       const existing = candidates.get(key);
+      const because = { title: seed.title, weight: contribution };
 
       if (existing) {
         existing.score += contribution;
         existing.seedCount += 1;
+        existing.because.push(because);
         return;
       }
 
@@ -204,6 +239,7 @@ export async function getRecommendationsFromWatchlist(
             : convertTVShowToMediaItem(result as TVShow),
         score: contribution,
         seedCount: 1,
+        because: [because],
       });
     });
   });
@@ -241,13 +277,51 @@ export async function getRecommendationsFromWatchlist(
   // proof that failed seeds, availability checks or top-ups had nothing to add.
   if (items.length === 0) throwIfAllRequestsFailed(failedRequests);
 
-  return { items: items.slice(0, MAX_RESULTS), basedOn };
+  const shown = items.slice(0, MAX_RESULTS);
+  return { items: shown, basedOn, reasons: reasonsFor(shown, candidates, ranked) };
 }
 
 interface Candidate {
   item: MediaItem;
   score: number;
   seedCount: number;
+  /** Each seed that recommended it, and how much that seed's vote counted. */
+  because: { title: string; weight: number }[];
+}
+
+/**
+ * What to tell the viewer about each pick. A recommended title names the seeds
+ * that pulled hardest for it; a genre top-up names the genres it was found by,
+ * which are the same two `topUpWithGenreMatches` searched.
+ */
+function reasonsFor(
+  items: MediaItem[],
+  candidates: Map<string, Candidate>,
+  ranked: Candidate[],
+): Record<string, RecommendationReason> {
+  const reasons: Record<string, RecommendationReason> = {};
+  const genres: Record<MediaType, number[]> = {
+    movie: topGenres(ranked, "movie").map(Number),
+    tv: topGenres(ranked, "tv").map(Number),
+  };
+
+  for (const item of items) {
+    const key = itemKey(item.id, item.media_type);
+    const candidate = candidates.get(key);
+
+    if (candidate) {
+      const titles = [...candidate.because]
+        .sort((a, b) => b.weight - a.weight)
+        .map((entry) => entry.title)
+        .filter((title, index, all) => title && all.indexOf(title) === index)
+        .slice(0, MAX_REASON_TITLES);
+      if (titles.length > 0) reasons[key] = { kind: "like", titles };
+    } else if (genres[item.media_type].length > 0) {
+      reasons[key] = { kind: "genres", mediaType: item.media_type, genreIds: genres[item.media_type] };
+    }
+  }
+
+  return reasons;
 }
 
 function itemKey(id: number, mediaType: MediaType): string {

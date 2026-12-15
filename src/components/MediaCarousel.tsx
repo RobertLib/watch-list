@@ -22,6 +22,11 @@ interface MediaCarouselProps {
    * are subsections, and an `h2` there would put them level with the group.
    */
   headingLevel?: 2 | 3;
+  /**
+   * Wraps or replaces each card – a line under it, a control beside it. Given
+   * the card as rendered, so the row's own card stays the default.
+   */
+  renderItem?: (item: MediaItem, card: React.ReactNode) => React.ReactNode;
 }
 
 function CarouselHeader({
@@ -131,6 +136,7 @@ export function MediaCarousel({
   onCardClick,
   id,
   headingLevel = 2,
+  renderItem,
 }: MediaCarouselProps) {
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -314,14 +320,17 @@ export function MediaCarousel({
         >
           {items.map((item) => {
             const key = `${item.id}-${item.media_type}`;
+            const card = (
+              <MemoizedMediaCard
+                item={item}
+                size="medium"
+                onCardClick={onCardClick}
+              />
+            );
 
             return (
               <div key={key} className="shrink-0 snap-start">
-                <MemoizedMediaCard
-                  item={item}
-                  size="medium"
-                  onCardClick={onCardClick}
-                />
+                {renderItem ? renderItem(item, card) : card}
               </div>
             );
           })}

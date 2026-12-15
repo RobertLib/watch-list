@@ -8,6 +8,7 @@ import { useWatched } from "@/contexts/WatchedContext";
 import { useEpisodeProgress } from "@/contexts/EpisodeProgressContext";
 import { toast } from "@/components/Toast";
 import { getRatingsSnapshot } from "@/lib/ratings";
+import { getNotInterestedSnapshot } from "@/lib/not-interested";
 import {
   getCollectionsSnapshot,
   getServerCollectionsSnapshot,
@@ -53,6 +54,7 @@ function liveStores(): PortableStores {
     watched: getWatched(),
     episodeProgress: getEpisodeProgress(),
     ratings: getRatingsSnapshot(),
+    notInterested: getNotInterestedSnapshot(),
     collections: getCollectionsSnapshot(),
     ranking: getRanking(),
     goal: getGoal(),

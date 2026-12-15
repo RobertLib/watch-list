@@ -106,7 +106,7 @@ const api = await import("./api");
 describe("recommendations cancellation", () => {
   it("sanitizes both lists and passes the caller's cancellation signal", async () => {
     const controller = new AbortController();
-    const result = { items: [], basedOn: [] };
+    const result = { items: [], basedOn: [], reasons: {} };
     vi.mocked(getRecommendationsFromWatchlist).mockResolvedValue(result);
 
     await expect(api.getWatchlistRecommendations([

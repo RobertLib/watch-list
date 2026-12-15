@@ -18,6 +18,7 @@ import { tmdbApi } from "./tmdb";
 import {
   getRecommendationsFromWatchlist,
   sanitizeSeeds,
+  sanitizeTitleRefs,
   type RecommendationsResult,
 } from "./recommendations";
 import { getContinueWatchingEpisodes } from "./continue-watching-data";
@@ -177,9 +178,12 @@ export function getWatchlistRecommendations(
   watchlist: unknown,
   watched: unknown,
   signal?: AbortSignal,
+  hidden?: unknown,
 ): Promise<RecommendationsResult> {
   const saved = sanitizeSeeds(watchlist);
   const seen = sanitizeSeeds(watched);
+  const skipped = sanitizeTitleRefs(hidden);
+  if (skipped.length > 0) return getRecommendationsFromWatchlist(saved, seen, signal, skipped);
   return signal
     ? getRecommendationsFromWatchlist(saved, seen, signal)
     : getRecommendationsFromWatchlist(saved, seen);

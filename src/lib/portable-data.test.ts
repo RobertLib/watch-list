@@ -57,6 +57,9 @@ function fullBackup() {
       watched: [watchedItem],
       episodeProgress: progress,
       ratings: { "movie-550": { rating: 9, ratedAt: EXPORTED_AT } },
+      notInterested: [
+        { id: 27205, mediaType: "movie", title: "Inception", posterPath: "/inception.jpg", hiddenAt: EXPORTED_AT },
+      ],
       collections: [
         {
           id: "list-1",

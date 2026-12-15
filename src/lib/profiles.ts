@@ -8,6 +8,7 @@ import { HIGHER_LOWER_STORAGE_KEY } from "./higher-lower";
 import { LAST_VISIT_STORAGE_KEY, LEGACY_LAST_VISIT_STORAGE_KEY } from "./last-visit";
 import { RANKING_STORAGE_KEY } from "./ranking";
 import { RATINGS_STORAGE_KEY, notifyRatingsChanged } from "./ratings";
+import { NOT_INTERESTED_STORAGE_KEY, notifyNotInterestedChanged } from "./not-interested";
 import { WATCHED_STORAGE_KEY } from "./watched";
 import { WATCHLIST_COOKIE_RECOVERY_KEY, WATCHLIST_STORAGE_KEY, prepareWatchlistForProfileSwitch } from "./watchlist";
 import { DEFAULT_PROFILE, DELETED_PROFILE_PREFIX, deletedProfileKey, getLegacyProfileStorageOwner, getProfileStorageOwner, initializeProfileStorage, initializeProfileStorageAfterRelease, initializeProfileStorageForRelease, inspectProfileStore, isProfileDeleted, isProfileStorageOwnerAvailable, MAX_PROFILES, PROFILE_STORAGE_OWNER_KEY, profileIdsInStorage, profileStoreChanges, profileStoreKey, publishProfileStorageChange, resolveProfileStorageOwner, sanitizeProfileId, sanitizeProfileName, sanitizeProfiles, withProfileStorage, type Profile } from "./profile-storage";
@@ -79,6 +80,8 @@ const OWNED_KEYS = [
   WATCHED_STORAGE_KEY,
   EPISODE_PROGRESS_STORAGE_KEY,
   RATINGS_STORAGE_KEY,
+  // "Not interested" is one person's taste, like the scores beside it.
+  NOT_INTERESTED_STORAGE_KEY,
   COLLECTIONS_STORAGE_KEY,
   RANKING_STORAGE_KEY,
   DAILY_GAME_STORAGE_KEY,
@@ -394,6 +397,7 @@ function switchProfileLocked(
 
 function notifyProfileStoresChanged(): void {
   notifyRatingsChanged();
+  notifyNotInterestedChanged();
   notifyCollectionsChanged();
   notifyGameStateChanged();
   notifyGoalChanged();

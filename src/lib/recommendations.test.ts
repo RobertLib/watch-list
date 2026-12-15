@@ -284,11 +284,11 @@ describe("recommendation load failures", () => {
   it("keeps a genuinely empty answer and removed seeds as an empty result", async () => {
     vi.mocked(tmdbApi.getMovieRecommendations).mockResolvedValue({ results: [] } as never);
     await expect(getRecommendationsFromWatchlist([seed(1)]))
-      .resolves.toEqual({ items: [], basedOn: [] });
+      .resolves.toEqual({ items: [], basedOn: [], reasons: {} });
 
     vi.mocked(tmdbApi.getMovieRecommendations).mockRejectedValue(new Error("TMDB API error: 404 Not Found"));
     await expect(getRecommendationsFromWatchlist([seed(1)]))
-      .resolves.toEqual({ items: [], basedOn: [] });
+      .resolves.toEqual({ items: [], basedOn: [], reasons: {} });
   });
 
   it.each([
@@ -310,7 +310,7 @@ describe("recommendation load failures", () => {
       .mockRejectedValueOnce(new Error("TMDB API error: 404 Not Found"));
 
     await expect(getRecommendationsFromWatchlist([seed(1), seed(2)]))
-      .resolves.toEqual({ items: [], basedOn: [] });
+      .resolves.toEqual({ items: [], basedOn: [], reasons: {} });
   });
 
   it("keeps recommendations from a successful seed when another seed fails", async () => {
@@ -438,5 +438,72 @@ describe("recommendation load failures", () => {
     const result = await getRecommendationsFromWatchlist([seed(1)]);
 
     expect(result.items.map((item) => item.id)).toEqual([100]);
+  });
+});
+
+describe("titles the viewer is not interested in", () => {
+  it("are never recommended, from a seed or a genre top-up", async () => {
+    vi.mocked(tmdbApi.getMovieRecommendations).mockResolvedValue({
+      results: [recommended(10), { ...recommended(11), genre_ids: [18] }],
+    } as never);
+    vi.mocked(tmdbDiscoverApi.discoverMovies).mockResolvedValue({
+      results: [{ ...recommended(10), genre_ids: [18] }, { ...recommended(12), genre_ids: [18] }],
+    } as never);
+
+    const result = await getRecommendationsFromWatchlist([seed(1)], [], undefined, [
+      { id: 10, mediaType: "movie" },
+    ]);
+
+    expect(result.items.map((item) => item.id)).toEqual([11, 12]);
+  });
+
+  it("still lets a hidden title seed the row once it is saved", async () => {
+    vi.mocked(tmdbApi.getMovieRecommendations).mockResolvedValue({ results: [recommended(10)] } as never);
+
+    const result = await getRecommendationsFromWatchlist([seed(1)], [], undefined, [
+      { id: 1, mediaType: "movie" },
+    ]);
+
+    expect(tmdbApi.getMovieRecommendations).toHaveBeenCalledWith(1, expect.anything());
+    expect(result.items.map((item) => item.id)).toEqual([10]);
+  });
+});
+
+describe("why each title is recommended", () => {
+  it("names the seeds that pulled hardest for it, strongest first", async () => {
+    vi.mocked(tmdbApi.getMovieRecommendations).mockImplementation(async (id: number) => ({
+      // Movie 10 is second for the first seed and first for the second one.
+      results: id === 1 ? [recommended(11), recommended(10)] : [recommended(10)],
+    }) as never);
+
+    const result = await getRecommendationsFromWatchlist(
+      [{ id: 1, mediaType: "movie", title: "Dune" }, { id: 2, mediaType: "movie", title: "Arrival" }],
+    );
+
+    expect(result.reasons["movie-11"]).toEqual({ kind: "like", titles: ["Dune"] });
+    expect(result.reasons["movie-10"]).toEqual({ kind: "like", titles: ["Arrival", "Dune"] });
+  });
+
+  it("names the genres a topped-up title was found by", async () => {
+    vi.mocked(tmdbApi.getMovieRecommendations).mockResolvedValue({
+      results: [{ ...recommended(10), genre_ids: [878, 53] }],
+    } as never);
+    vi.mocked(tmdbDiscoverApi.discoverMovies).mockResolvedValue({
+      results: [{ ...recommended(20), genre_ids: [878, 53] }],
+    } as never);
+
+    const result = await getRecommendationsFromWatchlist([seed(1)]);
+
+    expect(result.items.map((item) => item.id)).toEqual([10, 20]);
+    expect(result.reasons["movie-20"]).toEqual({ kind: "genres", mediaType: "movie", genreIds: [878, 53] });
+  });
+
+  it("gives no reason it cannot put a name to", async () => {
+    vi.mocked(tmdbApi.getMovieRecommendations).mockResolvedValue({ results: [recommended(10)] } as never);
+
+    const result = await getRecommendationsFromWatchlist([{ id: 1, mediaType: "movie", title: "" }]);
+
+    expect(result.items.map((item) => item.id)).toEqual([10]);
+    expect(result.reasons).toEqual({});
   });
 });
