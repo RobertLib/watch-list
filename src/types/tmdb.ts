@@ -102,6 +102,17 @@ export interface MediaItem {
   ["watch/providers"]?: WatchProvidersResponse;
 }
 
+/**
+ * TMDB's `/find/{id}`: the titles another site's id (IMDb's, Wikidata's)
+ * belongs to. An episode's or a season's id answers with its series' id.
+ */
+export interface FindResults {
+  movie_results: Movie[];
+  tv_results: TVShow[];
+  tv_episode_results?: { show_id: number }[];
+  tv_season_results?: { show_id: number }[];
+}
+
 export interface ProductionCompany {
   id: number;
   name: string;

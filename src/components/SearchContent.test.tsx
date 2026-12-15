@@ -38,6 +38,14 @@ vi.mock("./PersonGrid", () => ({
     </ul>
   ),
 }));
+const links = vi.hoisted(() => ({ resolveTitleLink: vi.fn() }));
+vi.mock("@/lib/title-link-data", () => links);
+vi.mock("./DetailPageWatchlistButton", () => ({
+  DetailPageWatchlistButton: ({ title }: { title: string }) => <button>Add {title}</button>,
+}));
+vi.mock("next/image", () => ({
+  default: ({ alt }: { alt: string }) => <span>{alt}</span>,
+}));
 vi.mock("./LoadingSpinner", () => ({
   LoadingSection: () => <p role="status">Loading search results</p>,
 }));
@@ -206,5 +214,69 @@ describe("empty search results", () => {
     expect(screen.getByText("There are only 2 pages of results for this search.")).toBeDefined();
     expect(screen.getByRole("link", { name: "Back to the first page" }).getAttribute("href")).toBe("/search?q=Heat");
     expect(screen.queryByText("No results on this page")).toBeNull();
+  });
+});
+
+describe("a pasted or shared link", () => {
+  it("shows the title an IMDb link leads to, ready to save", async () => {
+    navigation.query = `q=${encodeURIComponent("https://www.imdb.com/title/tt0113277/")}`;
+    links.resolveTitleLink.mockResolvedValue([film]);
+    await act(async () => {
+      render(<SearchContent />);
+    });
+
+    expect(links.resolveTitleLink).toHaveBeenCalledWith(
+      expect.objectContaining({ externalSource: "imdb_id", externalId: "tt0113277" }),
+    );
+    expect(api.searchMultiWithPeople).not.toHaveBeenCalled();
+    expect(screen.getByRole("heading", { level: 1, name: "Heat" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add Heat" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Open the film's page/ }).getAttribute("href")).toBe("/movie?id=heat-949");
+  });
+
+  it("says so when TMDB does not know the linked title", async () => {
+    navigation.query = `url=${encodeURIComponent("https://www.themoviedb.org/movie/99999999")}`;
+    links.resolveTitleLink.mockResolvedValue([]);
+    await act(async () => {
+      render(<SearchContent />);
+    });
+    expect(screen.getByRole("heading", { level: 1, name: "TMDB doesn't know this title" })).toBeTruthy();
+  });
+
+  it("searches for the name a ČSFD link carries, shared inside a sentence", async () => {
+    navigation.query = new URLSearchParams({
+      title: "Pelíšky",
+      text: "Mrkni na https://www.csfd.cz/film/5911-pelisky/prehled/",
+    }).toString();
+    await act(async () => {
+      render(<SearchContent />);
+    });
+
+    expect(api.searchMultiWithPeople).toHaveBeenCalledWith("pelisky", 1);
+    expect(screen.getByText("ČSFD · the title read from your link")).toBeTruthy();
+  });
+
+  it("puts the year and kind a Letterboxd link names first", async () => {
+    navigation.query = `q=${encodeURIComponent("https://letterboxd.com/film/heat-1995/")}`;
+    const series = { ...film, id: 1, title: "Heat (series)", media_type: "tv" as const, release_date: "1995-01-01" };
+    const remake = { ...film, id: 2, title: "Heat (2013)", release_date: "2013-01-01" };
+    api.searchMultiWithPeople.mockResolvedValue(results([remake, series, film]));
+    await act(async () => {
+      render(<SearchContent />);
+    });
+
+    const titles = screen.getByRole("list", { name: "Title results" }).textContent;
+    expect(titles).toBe("HeatHeat (series)Heat (2013)");
+  });
+
+  it("explains a Netflix link instead of searching for its address", async () => {
+    navigation.query = `q=${encodeURIComponent("https://www.netflix.com/title/80057281")}`;
+    await act(async () => {
+      render(<SearchContent />);
+    });
+
+    expect(api.searchMultiWithPeople).not.toHaveBeenCalled();
+    expect(screen.getByRole("heading", { level: 1, name: "This link doesn't say which title it is" })).toBeTruthy();
+    expect(screen.getByText(/only a number that Netflix alone can read/)).toBeTruthy();
   });
 });

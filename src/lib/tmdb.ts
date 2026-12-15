@@ -16,6 +16,7 @@ import {
   Person,
   CollectionDetails,
   SeasonDetails,
+  FindResults,
   ReviewsResponse,
 } from "@/types/tmdb";
 import { currentLocale } from "@/i18n/locale";
@@ -292,6 +293,21 @@ export const tmdbApi = {
   // Get image URL – lives in tmdb-image.ts so a component that only wants a
   // poster URL does not have to pull in the whole TMDB client for it.
   getImageUrl,
+
+  // A title by another site's id – IMDb's `tt…` or Wikidata's `Q…` – for a
+  // pasted or shared link (`title-link-data.ts`). The id goes into the path,
+  // so it is checked against its own shape first.
+  findByExternalId: async (
+    externalSource: "imdb_id" | "wikidata_id",
+    externalId: string,
+  ): Promise<FindResults> => {
+    const shape = externalSource === "imdb_id" ? /^tt\d{5,10}$/ : /^Q\d{1,12}$/;
+    if (!shape.test(externalId)) {
+      throw new RangeError(`not an ${externalSource}: ${externalId}`);
+    }
+    const url = buildDetailUrl(`/find/${externalId}`, { external_source: externalSource });
+    return tmdbFetchJson(url, TTL.LONG) as Promise<FindResults>;
+  },
 
   // Get movie details with optional append_to_response
   getMovieDetails: async (

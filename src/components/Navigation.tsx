@@ -32,6 +32,8 @@ import { WatchlistCounter } from "./WatchlistCounter";
 import { PersonGrid } from "./PersonGrid";
 import { MediaItem, Person } from "@/types/tmdb";
 import { searchMulti, searchPerson } from "@/lib/api";
+import { parseTitleLink } from "@/lib/title-links";
+import { resolveTitleLink } from "@/lib/title-link-data";
 
 /**
  * Whether the search shortcut is Cmd+K (Apple) rather than Ctrl+K.
@@ -202,9 +204,25 @@ export function Navigation() {
       setPersonResults([]);
       // Close mobile menu when search starts
       setIsMobileMenuOpen(false);
+
+      // A pasted link (`title-links.ts`): its title, not a search for the
+      // address. An id goes straight to the title; a name read out of the
+      // address is searched for instead; a link neither can read finds
+      // nothing here, and Enter opens the page that says why.
+      const link = parseTitleLink(query);
+      if (link && link.kind !== "search") {
+        const titles = link.kind === "unreadable" || link.kind === "unknown"
+          ? []
+          : await resolveTitleLink(link);
+        if (isStale()) return;
+        setSearchResults(titles);
+        setPersonResults([]);
+        return;
+      }
+      const searched = link?.kind === "search" ? link.query : query;
       const [mediaResponse, peopleResponse] = await Promise.allSettled([
-        searchMulti(query, 1),
-        searchPerson(query, 1),
+        searchMulti(searched, 1),
+        searchPerson(searched, 1),
       ]);
       if (isStale()) return;
       setSearchResults(

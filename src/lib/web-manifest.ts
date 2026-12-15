@@ -34,6 +34,16 @@ export function webManifest(locale: Locale): MetadataRoute.Manifest {
     // advertises a wide-form-factor screenshot below, which would sit oddly
     // beside a promise never to be wide.
     orientation: "any",
+    // Shared to from another app – a film's page in IMDb's or ČSFD's app, a
+    // link in a chat – the installed app opens its search page with what came
+    // along, and that page finds the title the link leads to
+    // (`title-links.ts`). GET, so a static page can read it; apps put the
+    // link in `url` or inside `text`, and the page reads both.
+    share_target: {
+      action: locale === "cs" ? "/cs/search" : "/search",
+      method: "GET",
+      params: { title: "title", text: "text", url: "url" },
+    },
     scope: "/",
     lang: locale,
     dir: "ltr",

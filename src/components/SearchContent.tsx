@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useMemo } from "react";
 import Link from "@/i18n/Link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -9,6 +9,7 @@ import {
   Clapperboard,
   FileSearch,
   Film,
+  Link2,
   Search,
   SearchX,
   Shapes,
@@ -16,6 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import { MediaGrid } from "@/components/MediaGrid";
+import { LinkedTitle, UnreadableLink, isIdLink } from "@/components/LinkedTitle";
 import { PersonGrid } from "@/components/PersonGrid";
 import { LoadingSection } from "@/components/LoadingSpinner";
 import { LoadFailureNotice } from "@/components/LoadFailureNotice";
@@ -24,10 +26,13 @@ import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useSettingsKey } from "@/hooks/useSettings";
 import { tmdbApi } from "@/lib/tmdb";
 import { sanitizePage } from "@/lib/discover-filters";
+import { parseTitleLink, sharedQuery } from "@/lib/title-links";
+import type { MediaItem, MediaType } from "@/types/tmdb";
 import { useLocale, useT } from "@/i18n/LocaleProvider";
 import { formatCount, formatNumber } from "@/i18n/format";
 
 const MAX_QUERY_LENGTH = 200;
+const MAX_SHARED_LENGTH = 2000;
 
 function readQuery(value: string | null): string {
   return (value ?? "").slice(0, MAX_QUERY_LENGTH).trim();
@@ -61,7 +66,16 @@ function SearchSkeleton() {
 
 function SearchResults() {
   const searchParams = useSearchParams();
-  const query = readQuery(searchParams.get("q"));
+  // `q` from the search box; `url`, `text` or `title` when another app shared
+  // a link to this one (the manifest's share target).
+  const shared = sharedQuery(searchParams);
+  const typed = readQuery(shared);
+  // Read before the query's length cap: shared text can put a long sentence
+  // in front of its link.
+  const link = useMemo(() => parseTitleLink(shared.slice(0, MAX_SHARED_LENGTH)), [shared]);
+  // A link with the title's name in its address is a search for that name; a
+  // link with an id is looked up instead (`LinkedTitle`), and searches nothing.
+  const query = link?.kind === "search" ? link.query : link ? "" : typed;
   const page = sanitizePage(Number(searchParams.get("page")) || 1);
   const settingsKey = useSettingsKey();
   const locale = useLocale();
@@ -76,11 +90,15 @@ function SearchResults() {
     [query, page, settingsKey],
   );
 
+  if (isIdLink(link)) return <LinkedTitle link={link} />;
+  if (link?.kind === "unreadable" || link?.kind === "unknown") return <UnreadableLink link={link} />;
   if (!query) return <EmptyQuery />;
   if (isLoading) return <SearchSkeleton />;
 
   const failed = Boolean(error);
-  const items = data?.results ?? [];
+  const items = link?.kind === "search"
+    ? preferLinked(data?.results ?? [], link.year, link.mediaType)
+    : data?.results ?? [];
   const persons = data?.people ?? [];
   const totalPages = Math.min(data?.total_pages ?? 1, 500);
   const totalResults = data?.total_results ?? 0;
@@ -140,6 +158,15 @@ function SearchResults() {
           {query}
           <span aria-hidden="true" className="text-accent">”</span>
         </h1>
+        {link?.kind === "search" && (
+          <p className="mt-3 flex items-center gap-2 text-sm text-fg-subtle">
+            <Link2 className="size-3.5 shrink-0" aria-hidden="true" />
+            {t(
+              `${link.source} · the title read from your link`,
+              `${link.source} · název vyčtený z vašeho odkazu`,
+            )}
+          </p>
+        )}
         {!failed && (
           <p className="tabular mt-4 text-base text-fg-muted sm:mt-5 sm:text-lg">
             {totalResults > 0
@@ -224,6 +251,26 @@ function SearchResults() {
       </div>
     </div>
   );
+}
+
+/**
+ * A link's search, with what the address said first: a Letterboxd or Trakt
+ * slug often ends with the year ("dune-2021"), and most say film or series.
+ * Stable, so TMDB's own order holds within each.
+ */
+function preferLinked(
+  items: MediaItem[],
+  year: number | null,
+  mediaType: MediaType | null,
+): MediaItem[] {
+  if (year === null && mediaType === null) return items;
+  const score = (item: MediaItem) =>
+    (year !== null && item.release_date.startsWith(String(year)) ? 2 : 0) +
+    (mediaType !== null && item.media_type === mediaType ? 1 : 0);
+  return items
+    .map((item, index) => ({ item, index, score: score(item) }))
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .map(({ item }) => item);
 }
 
 function searchHref(query: string, page: number): string {
@@ -371,11 +418,15 @@ function EmptyQuery() {
           <>
             Vyhledejte jakýkoli film, seriál nebo osobnost. Použijte
             vyhledávací pole v záhlaví, nebo kdekoli na webu stiskněte {slash}.
+            Vložit můžete i odkaz z IMDb, ČSFD, Letterboxdu nebo Wikipedie –
+            najdeme titul, na který vede.
           </>
         ) : (
           <>
             Look up any film, series or person. Use the search box in the
             header, or press {slash} from anywhere on the site.
+            You can paste a link from IMDb, ČSFD, Letterboxd or Wikipedia
+            too, and we will find the title it leads to.
           </>
         )}
       </p>
