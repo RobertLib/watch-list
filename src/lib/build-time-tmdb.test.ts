@@ -209,6 +209,19 @@ describe("a public calendar feed", () => {
     expect(api.getMovieDetails.mock.calls.map(([id]) => id)).toEqual([1, 2, 3]);
   });
 
+  it("reads the live feed without opting the route out of static rendering", async () => {
+    // A static export renders with `dynamic = "error"`: a `no-store` or
+    // `revalidate: 0` fetch throws there, and the feed was built without its
+    // carry-over on every deploy while this suite, with fetch stubbed, passed.
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response(published(2)));
+    vi.stubGlobal("fetch", fetch);
+
+    await titles();
+    const init = fetch.mock.calls[0][1];
+    expect(init?.cache).toBeUndefined();
+    expect((init as { next?: { revalidate?: number } } | undefined)?.next?.revalidate).toBeUndefined();
+  });
+
   it("builds from today's films alone on the first deploy", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("Not Found", { status: 404 })));
 

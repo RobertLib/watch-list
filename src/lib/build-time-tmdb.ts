@@ -773,10 +773,13 @@ const PUBLISHED_FEED_TIMEOUT_MS = 15_000;
 async function readPublishedFeedIds(kind: CalendarFeedKind, locale: Locale): Promise<number[]> {
   const url = calendarFeedUrl(kind, locale);
   try {
+    // No `cache` option, as no TMDB request here has one: the static export
+    // renders every route with `dynamic = "error"`, and a `no-store` (or
+    // `revalidate: 0`) fetch makes the route throw rather than render – which
+    // the catch below took for an unreadable feed on every deploy. Uncached is
+    // already the default, and a CI build starts with no data cache to serve
+    // an earlier copy from.
     const response = await fetch(url, {
-      // The live file as of this build, never a copy Next's data cache kept
-      // from an earlier one; `force-static` routes do not bail on `no-store`.
-      cache: "no-store",
       signal: AbortSignal.timeout(PUBLISHED_FEED_TIMEOUT_MS),
     });
     if (response.status === 404) return [];
