@@ -52,6 +52,14 @@ import {
 } from "./award-page";
 import { HOME_ROWS, loadHomeRow, type HomeRow } from "./home-rows";
 import {
+  CZECH_STARTERS,
+  movieStarter,
+  showStarter,
+  starterPool,
+  type QuickRateTitle,
+} from "./quick-rate";
+import { ANY_PROVIDERS } from "./watch-provider-settings";
+import {
   MOVIE_SECTIONS,
   TV_SECTIONS,
   loadPopularPeople,
@@ -365,6 +373,72 @@ export const getAwardSnapshot = cache(
     );
   },
 );
+
+/**
+ * The cards of `/rate`: the most-voted films and series, the films of the last
+ * few years, and in Czech `CZECH_STARTERS` – dealt into one deck by
+ * `starterPool`. Not the visitor's platforms: the question is what they have
+ * seen, wherever they saw it.
+ */
+export const getQuickRateSnapshot = cache(
+  (locale: Locale = "en"): Promise<QuickRateTitle[] | null> =>
+    buildTimeLoad(
+      "the titles to rate",
+      async () => {
+        const today = new Date();
+        const anywhere = { watchProviders: ANY_PROVIDERS, sortBy: "vote_count.desc" };
+        // From the start of three years back to half a year ago: out long enough
+        // to have been seen, new enough to say something the classics do not.
+        const until = new Date(today.getTime() - 182 * 24 * 60 * 60 * 1000);
+        const recentFilters = {
+          ...anywhere,
+          primaryReleaseDateGte: `${today.getUTCFullYear() - 3}-01-01`,
+          primaryReleaseDateLte: until.toISOString().slice(0, 10),
+        };
+        const [movies, recent, shows, local] = await Promise.all([
+          Promise.all([1, 2, 3].map((page) => tmdbDiscoverApi.discoverMovies(page, anywhere))),
+          tmdbDiscoverApi.discoverMovies(1, recentFilters),
+          Promise.all([1, 2].map((page) => tmdbDiscoverApi.discoverTVShows(page, anywhere))),
+          locale === "cs" ? loadCzechStarters() : Promise.resolve([]),
+        ]);
+        return starterPool(
+          {
+            movies: movies.flatMap((page) => page.results.filter((movie) => movie.poster_path)).map(movieStarter),
+            recent: recent.results.filter((movie) => movie.poster_path).map(movieStarter),
+            shows: shows.flatMap((page) => page.results.filter((show) => show.poster_path)).map(showStarter),
+            local,
+          },
+          locale,
+        );
+      },
+      { locale },
+    ),
+);
+
+async function loadCzechStarters(): Promise<QuickRateTitle[]> {
+  const titles: (QuickRateTitle | null)[] = [];
+  for (let i = 0; i < CZECH_STARTERS.length; i += AWARD_TITLES_AT_ONCE) {
+    titles.push(
+      ...(await Promise.all(
+        CZECH_STARTERS.slice(i, i + AWARD_TITLES_AT_ONCE).map(async ([id, mediaType]) => {
+          try {
+            if (mediaType === "movie") {
+              const movie = await tmdbApi.getMovieDetails(id);
+              return movieStarter({ ...movie, genre_ids: movie.genres.map((genre) => genre.id) });
+            }
+            const show = await tmdbApi.getTVShowDetails(id);
+            return showStarter({ ...show, genre_ids: show.genres.map((genre) => genre.id) });
+          } catch (error) {
+            if (!isNotFound(error)) throw error;
+            console.warn(`${mediaType} ${id} of the Czech titles to rate is gone from TMDB (404); leaving it out.`);
+            return null;
+          }
+        }),
+      )),
+    );
+  }
+  return titles.filter((title): title is QuickRateTitle => title !== null && title.posterPath !== null);
+}
 
 /**
  * How many of each home row's titles the prerendered page carries.

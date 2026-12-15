@@ -15,6 +15,7 @@ vi.mock("@/components/WelcomeBack", () => ({ WelcomeBack: () => null }));
 vi.mock("@/components/NewlyAvailable", () => ({ NewlyAvailable: () => null }));
 vi.mock("@/components/KeepYourDataNudge", () => ({ KeepYourDataNudge: () => null }));
 vi.mock("@/components/RecommendedForYou", () => ({ RecommendedForYou: () => null }));
+vi.mock("@/components/QuickRateInvite", () => ({ QuickRateInvite: () => null }));
 vi.mock("@/components/GenreQuickNav", () => ({ GenreQuickNav: () => null }));
 vi.mock("@/components/StructuredData", () => ({ StructuredData: () => null }));
 // The rows' build-time snapshot is TMDB; a build without it renders the same

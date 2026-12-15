@@ -12,6 +12,7 @@ import { WelcomeBack } from "@/components/WelcomeBack";
 import { NewlyAvailable } from "@/components/NewlyAvailable";
 import { KeepYourDataNudge } from "@/components/KeepYourDataNudge";
 import { RecommendedForYou } from "@/components/RecommendedForYou";
+import { QuickRateInvite } from "@/components/QuickRateInvite";
 import { GenreQuickNav } from "@/components/GenreQuickNav";
 import { StructuredData } from "@/components/StructuredData";
 import { getHomeSnapshot } from "@/lib/build-time-tmdb";
@@ -104,6 +105,9 @@ export default async function Home() {
         <ContinueWatching />
 
         <HomeWatchlistPanel />
+
+        {/* Where the picks will be, until there is anything to pick from. */}
+        <QuickRateInvite />
 
         <RecommendedForYou />
 

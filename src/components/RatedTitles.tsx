@@ -422,10 +422,15 @@ function NothingRated() {
           "Cokoli můžete ohodnotit na jeho stránce, na stupnici do deseti. Hodnocení zůstávají v tomto prohlížeči, objeví se tady a posunou vaše doporučení k tomu, co se vám opravdu líbilo.",
         )}
       </p>
-      <Link href="/" prefetch={false} className="btn btn-primary mt-7">
-        {t("Discover Content", "Procházet filmy a seriály")}
-        <ArrowRight className="size-[18px]" aria-hidden="true" />
-      </Link>
+      <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+        <Link href="/rate" prefetch={false} className="btn btn-primary">
+          {t("Rate a few you have seen", "Ohodnotit pár známých titulů")}
+          <ArrowRight className="size-[18px]" aria-hidden="true" />
+        </Link>
+        <Link href="/" prefetch={false} className="btn btn-ghost">
+          {t("Discover Content", "Procházet filmy a seriály")}
+        </Link>
+      </div>
     </div>
   );
 }
