@@ -1191,6 +1191,27 @@ export const MOODS: Mood[] = [
       minRating: 7,
     },
   },
+  // Slovak has fewer votes on TMDB still, and its series almost none: at a
+  // floor of ten votes the films reach 37 (checked 2026-12-15) – "The Shop on
+  // Main Street", Jakubisko, "Perinbaba", "Invalida" – while the series that
+  // clear even three votes are a list of a few people's favourites. Films
+  // only, and no platform pages: no service in Czechia has ten of them.
+  {
+    slug: "slovak",
+    label: "From Slovakia",
+    title: "Best Slovak Movies",
+    description:
+      "Slovak cinema at its best: the Oscar-winning Shop on Main Street, Jakubisko's fables, the fairy tales and the films of recent years.",
+    emoji: "🇸🇰",
+    accent: ACCENT.sky,
+    group: "world",
+    movie: {
+      withOriginalLanguage: "sk",
+      sortBy: "vote_average.desc",
+      voteCountGte: 10,
+      minRating: 6,
+    },
+  },
   // The live-action fairy tale is a Czech genre of its own, and the reason
   // Czech television's Christmas schedule looks the way it does. TMDB's "fairy
   // tale" keyword alone also tags "The Painted Bird"; asking for family or

@@ -353,6 +353,12 @@ export const MOOD_TEXT_CS: Record<
     description:
       "To nejlepší z české kinematografie a televize: komedie, které se citují u každé rodinné večeře, nová vlna i seriály, u kterých seděla celá republika.",
   },
+  slovak: {
+    label: "Ze Slovenska",
+    title: "Nejlepší slovenské filmy",
+    description:
+      "To nejlepší ze slovenské kinematografie: oscarový Obchod na korze, Jakubiskovy filmy, pohádky jako Perinbaba i snímky posledních let.",
+  },
   "czech-fairy-tales": {
     label: "České pohádky",
     title: "Nejlepší české pohádky",
