@@ -129,6 +129,13 @@ export function Footer({ locale = "en" }: { locale?: Locale }) {
                 {t("What should we watch?", "Na co se podíváme?")}
               </Link>
               <Link
+                href="/pick"
+                prefetch={false}
+                className="footer-link"
+              >
+                {t("Pick a movie together", "Výběr filmu ve dvou")}
+              </Link>
+              <Link
                 href="/daily"
                 prefetch={false}
                 className="footer-link"

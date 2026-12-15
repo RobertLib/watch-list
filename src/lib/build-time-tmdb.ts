@@ -33,6 +33,7 @@ import { loadMoodPicks, type MoodPicksPage } from "./mood-data";
 import { parseDiscoverFilters } from "./discover-filters";
 import {
   findStreamingPlatform,
+  landingPlatforms,
   streamingPlatformProviderFilter,
 } from "./streaming-landing";
 import { tmdbDiscoverApi } from "./tmdb-discover";
@@ -53,12 +54,14 @@ import {
 import { HOME_ROWS, loadHomeRow, type HomeRow } from "./home-rows";
 import {
   CZECH_STARTERS,
+  franchiseKey,
   movieStarter,
   showStarter,
   starterPool,
   type QuickRateTitle,
 } from "./quick-rate";
 import { ANY_PROVIDERS } from "./watch-provider-settings";
+import { PICK_DECK_SIZE, shortOverview, type PickCard, type PickDeckKind } from "./pick-together";
 import {
   MOVIE_SECTIONS,
   TV_SECTIONS,
@@ -410,6 +413,86 @@ export const getQuickRateSnapshot = cache(
           },
           locale,
         );
+      },
+      { locale },
+    ),
+);
+
+/**
+ * The two decks of `/pick`: what is popular right now on the services of the
+ * tree's region, films in one and series in the other, well enough rated to be
+ * worth an evening. The deck someone answers travels in their link, so a deck
+ * that changes with tomorrow's build changes nothing for a round under way.
+ */
+/** Animation, Kids, News, Reality, Soap, Talk – TMDB's TV genre ids. */
+const PICK_SKIPPED_TV_GENRES = new Set([16, 10762, 10763, 10764, 10766, 10767]);
+
+export const getPickDecksSnapshot = cache(
+  (locale: Locale = "en"): Promise<Record<PickDeckKind, PickCard[]> | null> =>
+    buildTimeLoad(
+      "the decks to pick from",
+      async () => {
+        const filters = {
+          watchProviders: landingPlatforms(locale).map(streamingPlatformProviderFilter).join("|"),
+          sortBy: "popularity.desc",
+          minRating: 6.5,
+        };
+        const [movies, shows] = await Promise.all([
+          Promise.all([1, 2, 3].map((page) => tmdbDiscoverApi.discoverMovies(page, { ...filters, voteCountGte: 300 }))),
+          // Series that began in the last five years. Without it the most popular
+          // are the procedurals that have run for twenty – "Law & Order: SVU" and
+          // "NCIS" led the Czech deck (December 2026) – and an evening's pick is
+          // something to start, not season twenty-seven.
+          Promise.all(
+            [1, 2, 3].map((page) =>
+              tmdbDiscoverApi.discoverTVShows(page, {
+                ...filters,
+                voteCountGte: 200,
+                firstAirDateGte: `${new Date().getUTCFullYear() - 5}-01-01`,
+              }),
+            ),
+          ),
+        ]);
+        const card = (item: MediaItem): PickCard => ({
+          id: item.id,
+          mediaType: item.media_type,
+          title: item.title,
+          releaseDate: item.release_date ?? "",
+          posterPath: item.poster_path,
+          voteAverage: item.vote_average ?? 0,
+          overview: shortOverview(item.overview ?? ""),
+        });
+        // One film of a franchise, as on `/rate`: three Avengers and two Dunes
+        // are one question asked five times.
+        const deck = (items: MediaItem[], originalTitles: Map<number, string>) => {
+          const seen = new Set<string>();
+          return items
+            .filter((item) => {
+              if (!item.poster_path) return false;
+              const franchise = franchiseKey(originalTitles.get(item.id) ?? item.title);
+              if (seen.has(franchise)) return false;
+              seen.add(franchise);
+              return true;
+            })
+            .slice(0, PICK_DECK_SIZE)
+            .map(card);
+        };
+        const movieResults = movies.flatMap((page) => page.results);
+        // Not anime, children's, reality, talk, news or soap: a deck for two
+        // adults deciding on an evening.
+        const showResults = shows
+          .flatMap((page) => page.results)
+          .filter((show) => !show.genre_ids?.some((genre) => PICK_SKIPPED_TV_GENRES.has(genre)));
+        return {
+          movie: deck(
+            movieResults.map(convertMovieToMediaItem),
+            new Map(movieResults.map((movie) => [movie.id, movie.original_title])),
+          ),
+          tv: deck(
+            showResults.map(convertTVShowToMediaItem),
+            new Map(showResults.map((show) => [show.id, show.original_name])),
+          ),
+        };
       },
       { locale },
     ),

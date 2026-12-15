@@ -159,6 +159,16 @@ export function MatchStarter() {
           {t("Your watchlist", "Váš seznam")}
         </Link>
       </p>
+
+      <p className="text-sm leading-relaxed text-fg-subtle">
+        {t(
+          "No lists to compare? Go through the same twenty movies or shows, each on your own phone, and see what you both said yes to.",
+          "Nemáte seznamy k porovnání? Projděte každý na svém telefonu stejných dvacet filmů nebo seriálů a uvidíte, co jste chtěli oba.",
+        )}{" "}
+        <Link href="/pick" prefetch={false} className="link">
+          {t("Pick together", "Výběr ve dvou")}
+        </Link>
+      </p>
     </div>
   );
 }

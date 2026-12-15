@@ -80,6 +80,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/genres", priority: 0.8 },
     { path: "/moods", priority: 0.8 },
     { path: "/rate", priority: 0.5 },
+    { path: "/pick", priority: 0.5 },
     { path: streamingHref(), priority: 0.8 },
     { path: awardHref(), priority: 0.7 },
     { path: "/people", priority: 0.7 },

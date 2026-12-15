@@ -257,6 +257,26 @@ export function matchHref(
 }
 
 /**
+ * A round of picking together: the deck, and whichever answers there are yet –
+ * one person's, then both. See `pick-together.ts`.
+ */
+export function pickHref(params: {
+  deck: string;
+  first?: string;
+  firstName?: string;
+  second?: string;
+  secondName?: string;
+}): string {
+  return withParams("/pick", {
+    deck: params.deck,
+    a: params.first,
+    an: params.firstName,
+    b: params.second,
+    bn: params.secondName,
+  });
+}
+
+/**
  * The site's own origin, for the places a link has to be absolute: structured
  * data, the sitemap, the calendar export and shared text.
  *
