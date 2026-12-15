@@ -264,6 +264,23 @@ describe("buildCalendarIcs", () => {
     );
   });
 
+  it("writes a season released at once as one range", () => {
+    const output = lines(
+      buildCalendarIcs([{ ...episode, episodeNumber: 1, episodeName: null, lastEpisodeNumber: 8 }], OPTIONS),
+    );
+
+    expect(output).toContain("SUMMARY:Breaking Bad · S03E01–E08");
+  });
+
+  it("describes the calendar when asked, and only then", () => {
+    expect(
+      lines(buildCalendarIcs([], { ...OPTIONS, calendarDescription: "Films, weekly" })),
+    ).toContain("X-WR-CALDESC:Films\\, weekly");
+    expect(
+      lines(buildCalendarIcs([], OPTIONS)).some((line) => line.startsWith("X-WR-CALDESC")),
+    ).toBe(false);
+  });
+
   it("names the calendar, escaping the name like any other text value", () => {
     const output = lines(
       buildCalendarIcs([], { ...OPTIONS, calendarName: "Rob; releases" }),

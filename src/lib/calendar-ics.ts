@@ -101,7 +101,12 @@ function summaryFor(event: CalendarEvent, locale: Locale): string {
     event.seasonNumber !== null && event.episodeNumber !== null
       ? episodeCode(event.seasonNumber, event.episodeNumber)
       : "";
-  const parts = [event.title, code, event.episodeName].filter(Boolean);
+  // A season released in one go is one event, "S05E01–E08", not eight.
+  const range =
+    code && event.lastEpisodeNumber && event.lastEpisodeNumber > (event.episodeNumber ?? 0)
+      ? `${code}–E${String(event.lastEpisodeNumber).padStart(2, "0")}`
+      : code;
+  const parts = [event.title, range, event.episodeName].filter(Boolean);
 
   return parts.join(" · ");
 }
@@ -113,6 +118,8 @@ export interface IcsOptions {
   now: Date;
   /** Name the calendar app shows for the whole feed. */
   calendarName?: string;
+  /** What the feed holds, for calendar apps that show a description. */
+  calendarDescription?: string;
   /**
    * The language the visitor saved the file from: the events' wording, the
    * feed's default name, and which tree each event links back to.
@@ -155,6 +162,7 @@ export function buildCalendarIcs(
     now,
     locale = "en",
     calendarName = t(locale, "WatchList releases", "WatchList – premiéry"),
+    calendarDescription,
     alarms = false,
     refreshHours,
   }: IcsOptions,
@@ -169,6 +177,10 @@ export function buildCalendarIcs(
     "METHOD:PUBLISH",
     `X-WR-CALNAME:${escapeText(calendarName)}`,
   ];
+
+  if (calendarDescription) {
+    lines.push(`X-WR-CALDESC:${escapeText(calendarDescription)}`);
+  }
 
   if (refreshHours && refreshHours > 0) {
     const duration = `PT${Math.round(refreshHours)}H`;

@@ -590,6 +590,55 @@ export const tmdbDiscoverApi = {
     )) as TMDBResponse<Movie>;
   },
 
+  /**
+   * Films opening in the region's cinemas between two days, most popular first.
+   *
+   * `release_date` with a release type reads the region's own dates (types 2
+   * and 3: limited and wide theatrical), not the primary release – a film that
+   * opened in the US in October and reaches Czech cinemas in December is in
+   * the Czech window. The region is the one the build or the visitor is in.
+   */
+  discoverCinemaReleases: async (
+    page: number,
+    from: string,
+    to: string,
+    options?: TMDBRequestOptions,
+  ): Promise<TMDBResponse<Movie>> => {
+    return (await makeDiscoveryRequest(
+      "/discover/movie",
+      {
+        page,
+        sort_by: "popularity.desc",
+        with_release_type: "2|3",
+        "release_date.gte": from,
+        "release_date.lte": to,
+      },
+      {},
+      options,
+    )) as TMDBResponse<Movie>;
+  },
+
+  /** Series with an episode airing between two days, most popular first. */
+  discoverAiringBetween: async (
+    page: number,
+    from: string,
+    to: string,
+    filters: FilterOptions = {},
+    options?: TMDBRequestOptions,
+  ): Promise<TMDBResponse<TVShow>> => {
+    return (await makeDiscoveryRequest(
+      "/discover/tv",
+      {
+        page,
+        sort_by: "popularity.desc",
+        "air_date.gte": from,
+        "air_date.lte": to,
+      },
+      filters,
+      options,
+    )) as TMDBResponse<TVShow>;
+  },
+
   // Discover TV shows with advanced filters
   discoverTVShows: async (
     page: number = 1,

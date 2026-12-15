@@ -19,6 +19,7 @@ nothing runs on a server at request time. See [Architecture](#architecture).
 - **Watchlist sorting, filtering & grouping** — Sort by date added, title, rating or release; filter by media type or title search; or group the whole list by where each title can be watched right now ("ready on your platforms", "rent or buy only", "not streaming in your region")
 - **Episode tracking** — Tick individual episodes or a whole aired season; per-season progress bars and a "Continue Watching" row on the home page that offers the next unwatched episode of every series in progress
 - **Release calendar** — Upcoming episode air dates and film release dates for everything you follow, using regional cinema dates where available, grouped by planning horizon, with an `.ics` export into your own calendar app
+- **Calendars to subscribe to** — Two public calendars per language that a calendar app keeps current by itself: films opening in the region's cinemas over the next three months, and new episodes of the most popular series on its streaming services six weeks ahead. Static `.ics` files the daily build writes again, offered with `webcal:`, Google Calendar and a copyable address on the release calendar page
 - **What to watch tonight** — One pick off your own list, filtered by the time you actually have, whether it is streaming on your platforms right now, and the mood you are in. A grid is what you were already stuck in
 - **Browse by mood** — Sixty-five curated lists for the way people really choose: something easy, something mind-bending, something under ninety minutes, lights off – and by theme (heists, time travel, whodunits), time of year, language, decade and year, Czech and Slovak films, fairy tales and classics among them. The broadest ones also have a page per streaming platform ("feel-good movies on Netflix"), for the services of each tree's own region: Hulu and Paramount+ in English, Oneplay and Prima+ in Czech
 - **What's new on each service** — A page per streaming service ("what to watch on Netflix") with what it added lately, its most popular films and series, and the service by genre and by mood; and a "new on Netflix" page listing everything it added over the last thirty days, day by day. TMDb has no "added on" date, so every daily build compares each service's whole catalogue with the one the live site published the day before (`scripts/catalog-news.mjs`). Each tree tracks its own region's services: the US in English, Czechia in Czech
@@ -299,8 +300,11 @@ It is now a static export, and the shape of everything follows from that:
 
 What the migration cost, in full:
 
-- **The subscribable calendar feed is gone.** `webcal://` needs a URL a server
-  answers on the calendar app's schedule. The `.ics` download next to it is
+- **The subscribable calendar is no longer your own.** `webcal://` needs a URL
+  a server answers on the calendar app's schedule, so a feed of one person's
+  list is gone. What is left are feeds that are the same for everyone – cinema
+  releases and new episodes – written by the daily build
+  (`src/lib/calendar-feeds.ts`). The `.ics` download of your own calendar is
   unaffected — it is built in the browser.
 - **The daily puzzle is on the honour system.** The film pool ships to the
   client and the schedule is a pure function of the date. The pool only grows
@@ -424,6 +428,7 @@ src/
 │   │  # The routes, in each tree:
 │   ├── about/               # About page
 │   ├── calendar/            # Release calendar
+│   │   └── <kind>.ics/      # The public calendars to subscribe to
 │   ├── collection/          # A film series          — ?id=
 │   ├── daily/               # Daily film puzzle      — ?day= for the archive
 │   │   ├── archive/         # Every puzzle that has run
@@ -501,6 +506,7 @@ src/
 │   ├── continue-watching*.ts # Resolves the next unwatched aired episode per show
 │   ├── release-calendar*.ts # Upcoming air dates & film releases for followed titles
 │   ├── calendar-ics.ts      # iCalendar (.ics) export, with alarms
+│   ├── calendar-feeds.ts    # The public cinema and episode calendars
 │   ├── daily-puzzle*.ts     # Daily puzzle rules, film pool and answer resolution
 │   ├── daily-game.ts        # Board, streak, history and archive (localStorage)
 │   ├── daily-badges.ts      # Badges, derived from the game state

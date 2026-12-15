@@ -35,6 +35,11 @@ export interface CalendarEvent {
   episodeNumber: number | null;
   episodeName: string | null;
   stillPath: string | null;
+  /**
+   * The last of several episodes released together on `date`, as a streaming
+   * service drops a whole season at once. Absent for a single episode.
+   */
+  lastEpisodeNumber?: number | null;
 }
 
 /** A followed film or returning show with no release date announced yet. */

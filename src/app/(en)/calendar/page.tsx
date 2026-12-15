@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/page-metadata";
 import { CalendarDays } from "lucide-react";
 import { CalendarContent } from "@/components/CalendarContent";
+import { CalendarFeeds } from "@/components/CalendarFeeds";
 
 export const metadata: Metadata = pageMetadata({
   title: "Release Calendar",
@@ -25,6 +26,7 @@ export default function CalendarPage() {
       </div>
 
       <CalendarContent />
+      <CalendarFeeds />
     </div>
   );
 }

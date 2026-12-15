@@ -70,6 +70,19 @@ import {
   type TVSectionsSnapshot,
 } from "./listing-sections";
 import { tmdbApi } from "./tmdb";
+import {
+  CINEMA_FEED_SIZE,
+  EPISODE_FEED_SHOWS,
+  calendarFeedWindow,
+  cinemaFeedEvents,
+  episodeFeedEvents,
+  feedSeasons,
+  isFeedShow,
+  type CalendarFeedKind,
+} from "./calendar-feeds";
+import type { CalendarEvent } from "./release-calendar";
+import { todayLocal } from "./dates";
+import { DEFAULT_REGION_FOR } from "@/i18n/locale";
 import { getCachedSeasonRuntimes } from "./tmdb-cache";
 import { snapshotImagePaths } from "./tmdb-image";
 import { movieLikePage, tvLikePage, type LikePageData } from "./like-titles";
@@ -727,3 +740,69 @@ export function getPeopleSnapshot(locale: Locale = "en"): Promise<Person[] | nul
     { locale },
   );
 }
+
+/**
+ * Each title's look-up, without the ones TMDB no longer has.
+ *
+ * A title removed between the listing and its details is not worth failing a
+ * deployment over; any other failure is, and goes back to `runLoad` to retry.
+ */
+async function settledFound<T, R>(items: T[], load: (item: T) => Promise<R>): Promise<R[]> {
+  const results = await Promise.allSettled(items.map(load));
+  return results.flatMap((result) => {
+    if (result.status === "fulfilled") return [result.value];
+    if (isNotFound(result.reason)) return [];
+    throw result.reason;
+  });
+}
+
+/**
+ * The events of one public calendar (`calendar-feeds.ts`), as of the build.
+ *
+ * Cinema: the region's theatrical releases from discover, then each film's own
+ * release dates, because discover lists the film but not the day it opens here.
+ * Episodes: the most popular series on the language's streaming services with
+ * something airing in the window, then the season or two around it, because a
+ * series' details name only its next episode and the feed wants all of them.
+ */
+export const getCalendarFeedSnapshot = cache(
+  (kind: CalendarFeedKind, locale: Locale = "en"): Promise<CalendarEvent[] | null> =>
+    buildTimeLoad(
+      `the ${kind} calendar feed`,
+      async () => {
+        const window = calendarFeedWindow(kind, todayLocal());
+        const pages = [1, 2, 3];
+
+        if (kind === "cinema") {
+          const listed = (
+            await Promise.all(
+              pages.map((page) => tmdbDiscoverApi.discoverCinemaReleases(page, window.from, window.to)),
+            )
+          ).flatMap((page) => page.results);
+          const ids = [...new Set(listed.filter((film) => !film.adult).map((film) => film.id))]
+            .slice(0, CINEMA_FEED_SIZE);
+          const films = await settledFound(ids, (id) => tmdbApi.getMovieDetails(id, "release_dates"));
+          return cinemaFeedEvents(films, DEFAULT_REGION_FOR[locale], window, locale);
+        }
+
+        const watchProviders = landingPlatforms(locale).map(streamingPlatformProviderFilter).join("|");
+        const listed = (
+          await Promise.all(
+            pages.map((page) =>
+              tmdbDiscoverApi.discoverAiringBetween(page, window.from, window.to, { watchProviders }),
+            ),
+          )
+        ).flatMap((page) => page.results);
+        const ids = [...new Set(listed.filter(isFeedShow).map((show) => show.id))].slice(0, EPISODE_FEED_SHOWS);
+        const shows = await settledFound(ids, async (id) => {
+          const details = await tmdbApi.getTVShowDetails(id);
+          const seasons = await settledFound(feedSeasons(details), (season) =>
+            tmdbApi.getSeasonDetails(id, season),
+          );
+          return { details, seasons };
+        });
+        return episodeFeedEvents(shows, window, locale);
+      },
+      { locale },
+    ),
+);
