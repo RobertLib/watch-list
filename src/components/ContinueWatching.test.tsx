@@ -11,6 +11,7 @@ import {
 } from "@/lib/episode-progress";
 import { STORAGE_REFUSED_MESSAGE } from "@/lib/media-list";
 import { getContinueWatching } from "@/lib/api";
+import { TITLE_JOURNAL_STORAGE_KEY } from "@/lib/title-journal";
 import { sanitizeContinueWatchingSeeds, type UpNextEpisode } from "@/lib/continue-watching";
 import { getContinueWatchingEpisodes } from "@/lib/continue-watching-data";
 import { getCachedSeasonDetails, getCachedTVShowDetails } from "@/lib/tmdb-cache";
@@ -652,5 +653,24 @@ describe("ContinueWatching storage changes", () => {
     expect(readProfileStore(EPISODE_PROGRESS_STORAGE_KEY, "default")).toBe(aliceBefore);
     expect(getEpisodeProgress()["1396"].seasons["1"]).toEqual([1, 2, 3, 4]);
     expect(toast.showToast).not.toHaveBeenCalled();
+  });
+});
+
+describe("a show on hold", () => {
+  it("sits the row out, and the row says where it went", async () => {
+    const progress = getEpisodeProgress();
+    progress["1399"] = {
+      tvId: 1399, name: "Game of Thrones", posterPath: null, seasons: { "1": [1] }, updatedAt: "2026-01-02T00:00:00.000Z",
+    };
+    writeProfileStore(EPISODE_PROGRESS_STORAGE_KEY, JSON.stringify(progress), "default");
+    writeProfileStore(TITLE_JOURNAL_STORAGE_KEY, JSON.stringify({ "tv-1399": { onHold: true } }), "default");
+
+    await renderSection();
+
+    expect(vi.mocked(getContinueWatching).mock.calls[0][0]).toEqual([
+      expect.objectContaining({ tvId: 1396 }),
+    ]);
+    expect(screen.getByText("On hold:")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Game of Thrones" }).getAttribute("href")).toContain("game-of-thrones-1399");
   });
 });

@@ -34,6 +34,7 @@ vi.mock("next/link", () => ({
 vi.mock("@/components/DetailPageWatchlistButton", () => ({ DetailPageWatchlistButton: () => null }));
 vi.mock("@/components/DetailPageWatchedButton", () => ({ DetailPageWatchedButton: () => null }));
 vi.mock("@/components/UserRating", () => ({ UserRating: () => null }));
+vi.mock("@/components/TitleJournal", () => ({ TitleJournal: () => null }));
 vi.mock("@/components/GenreTags", () => ({ GenreTags: () => null }));
 
 function cast(id: number, name: string, character: string, order: number): CastMember {

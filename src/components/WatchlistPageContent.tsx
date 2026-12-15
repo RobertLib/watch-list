@@ -24,6 +24,9 @@ import { storageRefusedMessage } from "@/lib/media-list";
 import { useProfileGuard } from "@/hooks/useProfileGuard";
 import { useViewMode } from "@/hooks/useViewMode";
 import { useRatings } from "@/hooks/useRatings";
+import { useTitleJournal } from "@/hooks/useTitleJournal";
+import { journalEntryFor } from "@/lib/title-journal";
+import { JournalLine } from "@/components/JournalLine";
 import { useSettingsKey } from "@/hooks/useSettings";
 import { getWatchlistAvailabilityFor } from "@/lib/api";
 import {
@@ -253,6 +256,7 @@ export function WatchlistPageContent() {
   );
   const { viewMode } = useViewMode();
   const { ratingFor } = useRatings();
+  const { journal } = useTitleJournal();
   const settingsKey = useSettingsKey();
 
   const [query, setQuery] = useState("");
@@ -621,10 +625,14 @@ export function WatchlistPageContent() {
     viewMode === "list" ? (
       <div className="flex flex-col gap-3">
         {sectionItems.map((item) => (
-          <MediaListRow
-            key={itemKey(item.id, item.mediaType)}
-            item={toMediaItem(item)}
-          />
+          <div key={itemKey(item.id, item.mediaType)}>
+            <MediaListRow item={toMediaItem(item)} />
+            <JournalLine
+              entry={journalEntryFor(journal, item.id, item.mediaType)}
+              showViewings={tab === "watched"}
+              className="mt-1.5 px-1"
+            />
+          </div>
         ))}
       </div>
     ) : (
@@ -643,6 +651,11 @@ export function WatchlistPageContent() {
               fluid
               showOverlay={true}
               forceShowOverlay={false}
+            />
+            <JournalLine
+              entry={journalEntryFor(journal, item.id, item.mediaType)}
+              showViewings={tab === "watched"}
+              className="mt-1 px-0.5"
             />
             {/* Added over the card rather than inside `MediaCard`: this score is
                 the visitor's own and belongs to their lists, not to every grid on

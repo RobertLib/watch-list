@@ -18,6 +18,9 @@ import { getEpisodeProgress, type ShowRef } from "@/lib/episode-progress";
 import { getActiveProfileId } from "@/lib/profiles";
 import { tvHref } from "@/lib/routes";
 import { useT, useLocale } from "@/i18n/LocaleProvider";
+import { useTitleJournal } from "@/hooks/useTitleJournal";
+import { journalEntryFor } from "@/lib/title-journal";
+import { createSlug } from "@/lib/utils";
 
 // Ticking several episodes in a row should cost one request, not one per click.
 const REFRESH_DELAY_MS = 500;
@@ -36,17 +39,30 @@ export function ContinueWatching() {
     useEpisodeProgress();
   const today = useLocalDay();
   const t = useT();
+  const { journal } = useTitleJournal();
 
+  // Shows put on hold in the diary sit this row out. Keyed by their ids, so a
+  // note written on another title does not ask for the row again.
+  const onHoldIds = shows
+    .filter((show) => journalEntryFor(journal, show.tvId, "tv").onHold)
+    .map((show) => show.tvId)
+    .join(",");
+  const onHold = useMemo(() => {
+    const ids = new Set(onHoldIds.split(",").filter(Boolean).map(Number));
+    return shows.filter((show) => ids.has(show.tvId));
+  }, [shows, onHoldIds]);
   const seeds = useMemo(
     () =>
-      shows.map((show) => ({
-        tvId: show.tvId,
-        name: show.name,
-        posterPath: show.posterPath,
-        seasons: show.seasons,
-        updatedAt: show.updatedAt,
-      })),
-    [shows],
+      shows
+        .filter((show) => !onHold.includes(show))
+        .map((show) => ({
+          tvId: show.tvId,
+          name: show.name,
+          posterPath: show.posterPath,
+          seasons: show.seasons,
+          updatedAt: show.updatedAt,
+        })),
+    [shows, onHold],
   );
 
   // The episodes on screen, together with the ticks they were resolved from.
@@ -212,6 +228,22 @@ export function ContinueWatching() {
           />
         ))}
       </div>
+
+      {/* Where a show put on hold went – and the way back to it, since its
+          page is where the hold comes off. */}
+      {onHold.length > 0 && (
+        <p className="mt-3 text-sm text-fg-subtle">
+          {t("On hold:", "Odloženo:")}{" "}
+          {onHold.map((show, index) => (
+            <span key={show.tvId}>
+              {index > 0 && ", "}
+              <Link href={tvHref(createSlug(show.name, show.tvId))} prefetch={false} className="link rounded">
+                {show.name}
+              </Link>
+            </span>
+          ))}
+        </p>
+      )}
     </section>
   );
 }

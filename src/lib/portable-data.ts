@@ -10,6 +10,11 @@ import {
   type NotInterested,
 } from "./not-interested";
 import {
+  TITLE_JOURNAL_STORAGE_KEY,
+  sanitizeTitleJournal,
+  type TitleJournal,
+} from "./title-journal";
+import {
   COLLECTIONS_STORAGE_KEY,
   sanitizeCollections,
   type Collection,
@@ -104,10 +109,12 @@ export const BACKUP_FORMAT = "watch-list-backup";
 // 4 added each profile's last-visit stamp, and `unreadable`: what the export
 //   could not read, with its stored text kept for recovery.
 // 5 added the titles each profile hid from its recommendations.
+// 6 added each profile's diary: notes, who recommended a title, rewatches and
+//   shows on hold.
 //
 // Older files still restore: every field is rebuilt by its own sanitizer, so
 // whatever a version did not have simply comes back empty.
-export const BACKUP_VERSION = 5;
+export const BACKUP_VERSION = 6;
 
 /**
  * The largest file a restore will read.
@@ -151,6 +158,8 @@ export interface PortableStores {
   ratings: Ratings;
   /** Titles hidden from the recommendations. Absent from files before version 5. */
   notInterested: NotInterested;
+  /** Notes, recommenders, rewatches and holds. Absent from files before version 6. */
+  journal: TitleJournal;
   /** Named lists. Absent from version 1 files. */
   collections: Collection[];
   /** The pairwise ranking of the watchlist. Absent from version 1 files. */
@@ -174,6 +183,7 @@ export const EMPTY_STORES: PortableStores = {
   episodeProgress: {},
   ratings: {},
   notInterested: [],
+  journal: {},
   collections: [],
   ranking: {},
   goal: null,
@@ -325,6 +335,7 @@ export function sanitizeStores(
     episodeProgress: sanitizeProgress(record.episodeProgress),
     ratings: sanitizeRatings(record.ratings),
     notInterested: sanitizeNotInterested(record.notInterested),
+    journal: sanitizeTitleJournal(record.journal),
     collections: sanitizeCollections(record.collections),
     ranking: sanitizeRanking(record.ranking),
     goal: sanitizeGoal(record.goal),
@@ -507,6 +518,7 @@ const SLOT_KEYS = {
   episodeProgress: EPISODE_PROGRESS_STORAGE_KEY,
   ratings: RATINGS_STORAGE_KEY,
   notInterested: NOT_INTERESTED_STORAGE_KEY,
+  journal: TITLE_JOURNAL_STORAGE_KEY,
   collections: COLLECTIONS_STORAGE_KEY,
   ranking: RANKING_STORAGE_KEY,
   goal: GOAL_STORAGE_KEY,
@@ -529,6 +541,7 @@ const STORE_LABELS: Record<keyof PortableStores, Localized> = {
   episodeProgress: { en: "episode progress", cs: "zhlédnuté epizody" },
   ratings: { en: "ratings", cs: "hodnocení" },
   notInterested: { en: "hidden recommendations", cs: "skrytá doporučení" },
+  journal: { en: "diary notes", cs: "poznámky v deníku" },
   collections: { en: "named lists", cs: "vlastní seznamy" },
   ranking: { en: "ranking", cs: "žebříček" },
   goal: { en: "yearly goal", cs: "roční cíl" },
@@ -778,6 +791,7 @@ export function storesFromSlot(
       episodeProgress: parseSlotValue(raw, SLOT_KEYS.episodeProgress),
       ratings: parseSlotValue(raw, SLOT_KEYS.ratings),
       notInterested: parseSlotValue(raw, SLOT_KEYS.notInterested),
+      journal: parseSlotValue(raw, SLOT_KEYS.journal),
       collections: parseSlotValue(raw, SLOT_KEYS.collections),
       ranking: parseSlotValue(raw, SLOT_KEYS.ranking),
       goal: parseSlotValue(raw, SLOT_KEYS.goal),

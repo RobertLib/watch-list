@@ -60,6 +60,10 @@ function fullBackup() {
       notInterested: [
         { id: 27205, mediaType: "movie", title: "Inception", posterPath: "/inception.jpg", hiddenAt: EXPORTED_AT },
       ],
+      journal: {
+        "movie-550": { note: "With Jana", recommendedBy: "Petr", rewatches: ["2026-02-01"], onHold: false, updatedAt: EXPORTED_AT },
+        "tv-1396": { note: "", recommendedBy: "", rewatches: [], onHold: true, updatedAt: EXPORTED_AT },
+      },
       collections: [
         {
           id: "list-1",

@@ -467,6 +467,7 @@ describe("exporting a backup", () => {
     [EPISODE_PROGRESS_STORAGE_KEY]: "episodeProgress",
     [RATINGS_STORAGE_KEY]: "ratings",
     "not-interested": "notInterested",
+    "title-journal": "journal",
     [COLLECTIONS_STORAGE_KEY]: "collections",
     ranking: "ranking",
     "yearly-goal": "goal",

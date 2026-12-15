@@ -31,6 +31,7 @@ import { MediaVideos } from "@/components/MediaVideos";
 import { MediaDetailSkeleton } from "@/components/skeletons";
 import { ShareButton } from "@/components/ShareButton";
 import { UserRating } from "@/components/UserRating";
+import { TitleJournal } from "@/components/TitleJournal";
 import { LoadFailureNotice } from "@/components/LoadFailureNotice";
 import { NotFoundNotice, isNotFoundError } from "@/components/NotFoundNotice";
 import { SnapshotRefreshNotice } from "@/components/SnapshotRefreshNotice";
@@ -593,6 +594,7 @@ function MovieDetail({
                 }}
               />
             </div>
+            <TitleJournal id={details.id} mediaType="movie" title={details.title} />
             <MovieDetails
               details={details}
               certification={certification?.rating}
