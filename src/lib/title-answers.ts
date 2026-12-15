@@ -24,10 +24,14 @@ import { formatCount, formatList, type PluralForms } from "@/i18n/format";
 import { formatTmdbDate } from "./dates";
 import { movieRelease } from "./movie-release-date";
 import { resolveRegionProviders } from "./media-converters";
+import { titleAwards, type AwardFamily, type TitleAward } from "./awards";
+import { awardHref } from "./routes";
 
 export interface TitleAnswer {
   question: string;
   answer: string;
+  /** Where the answer goes on: an award's list of winners. */
+  link?: { href: string; label: string };
 }
 
 /** Where an English page's answers are about; a Czech one's say "v Česku". */
@@ -71,10 +75,31 @@ function date(value: string | null | undefined, locale: Locale): string | null {
  * the service ("Netflix Standard with Ads" is Netflix), at most `MAX_SERVICES`.
  */
 export function serviceNames(providers: WatchProvider[], locale: Locale): string {
+  const names = foldedServiceNames(providers);
+  if (names.length <= MAX_SERVICES) return formatList(names, locale);
+  const others = locale === "cs" ? "další" : "others";
+  return formatList([...names.slice(0, MAX_SERVICES), others], locale);
+}
+
+/** A store selling another service's subscription: "Sky Showtime Amazon Channel" is SkyShowtime. */
+const RESOLD = /\s+(?:Amazon|Apple TV|Roku Premium) Channel$/i;
+
+/** A name as compared: "Sky Showtime" and "SkyShowtime" are one service. */
+const sameService = (a: string, b: string) =>
+  a.toLowerCase().replace(/[\s-]/g, "") === b.toLowerCase().replace(/[\s-]/g, "");
+
+/**
+ * Each service once – its ad tier and its resold channels folded into it – in
+ * TMDB's order.
+ */
+export function foldedServiceNames(providers: WatchProvider[]): string[] {
   const names: string[] = [];
   for (const { provider_name: name } of providers) {
-    const trimmed = name.trim();
-    if (!trimmed || names.some((kept) => trimmed === kept || trimmed.startsWith(`${kept} `))) {
+    const trimmed = name.trim().replace(RESOLD, "");
+    if (
+      !trimmed ||
+      names.some((kept) => sameService(trimmed, kept) || trimmed.startsWith(`${kept} `))
+    ) {
       continue;
     }
     // A tier listed before its service: keep the service's own name.
@@ -82,9 +107,7 @@ export function serviceNames(providers: WatchProvider[], locale: Locale): string
     if (tier !== -1) names.splice(tier, 1);
     names.push(trimmed);
   }
-  if (names.length <= MAX_SERVICES) return formatList(names, locale);
-  const others = locale === "cs" ? "další" : "others";
-  return formatList([...names.slice(0, MAX_SERVICES), others], locale);
+  return names;
 }
 
 function whereToWatch(
@@ -214,6 +237,91 @@ function movieReleaseAnswer(
       };
 }
 
+/** "2013 and 2014" after the family's own word for a year: the Czech Lion counts by its ročník. */
+function years(list: readonly number[], family: AwardFamily, locale: Locale): string {
+  const joined = formatList(list.map(String), locale);
+  if (locale === "cs") {
+    if (family === "czech-lion") return `${list.length === 1 ? "za rok" : "za roky"} ${joined}`;
+    return `${list.length === 1 ? "v roce" : "v letech"} ${joined}`;
+  }
+  return `${family === "czech-lion" ? "for" : "in"} ${joined}`;
+}
+
+const FAMILY_NAME: Record<AwardFamily, { en: string; enArticle: string; cs: string }> = {
+  oscar: { en: "Oscar", enArticle: "an", cs: "Oscara" },
+  emmy: { en: "Emmy", enArticle: "an", cs: "cenu Emmy" },
+  "czech-lion": { en: "Czech Lion", enArticle: "a", cs: "Českého lva" },
+};
+
+/**
+ * "Did it win an Oscar?" – asked only where the answer is yes, or where it was
+ * up for one in the latest year: the lists hold every winner but only the
+ * latest nominees (`awards.ts`), so a no would be a guess.
+ */
+function awardAnswers(kind: "movie" | "tv", id: number, title: string, locale: Locale): TitleAnswer[] {
+  const byFamily = new Map<AwardFamily, TitleAward[]>();
+  for (const found of titleAwards(kind, id)) {
+    byFamily.set(found.award.family, [...(byFamily.get(found.award.family) ?? []), found]);
+  }
+  return [...byFamily].map(([family, found]) => {
+    const names = FAMILY_NAME[family];
+    const wins = found.filter((entry) => entry.won.length > 0);
+    const nominations = found.filter((entry) => entry.won.length === 0 && entry.nominated !== null);
+    const target = (wins[0] ?? found[0]).award;
+    const link = {
+      href: awardHref(target.slug),
+      label: locale === "cs" ? `Všichni vítězové: ${target.name.cs}` : `Every winner of the ${target.name.en}`,
+    };
+
+    // Parasite's two Oscars came the same night: the year is said once.
+    const oneYear =
+      wins.length > 1 && wins.every((entry) => entry.won.length === 1 && entry.won[0] === wins[0].won[0])
+        ? wins[0].won[0]
+        : null;
+    const wonList = (name: (entry: TitleAward) => string) =>
+      oneYear !== null
+        ? `${formatList(wins.map(name), locale)} ${years([oneYear], family, locale)}`
+        : formatList(wins.map((entry) => `${name(entry)} ${years(entry.won, family, locale)}`), locale);
+
+    if (locale === "cs") {
+      const noun = kind === "movie" ? "film" : "seriál";
+      const Noun = kind === "movie" ? "Film" : "Seriál";
+      const won = wonList((entry) => entry.award.nameCsAccusative);
+      const up = nominations.map((entry) => entry.award.nameCsAccusative);
+      const upYear = nominations[0] ? years([nominations[0].nominated!], family, locale) : "";
+      if (wins.length > 0) {
+        const also = up.length > 0 ? ` ${upYear.charAt(0).toUpperCase()}${upYear.slice(1)} byl nominován také na ${formatList(up, locale)}.` : "";
+        return {
+          question: `Získal ${noun} ${title} ${names.cs}?`,
+          answer: `Ano. ${Noun} ${title} získal ${won}.${also}`,
+          link,
+        };
+      }
+      return {
+        question: `Byl ${noun} ${title} nominován na ${names.cs}?`,
+        answer: `Ano. ${Noun} ${title} byl ${upYear} nominován na ${formatList(up, locale)}.`,
+        link,
+      };
+    }
+
+    const won = wonList((entry) => `the ${entry.award.name.en}`);
+    const up = formatList(nominations.map((entry) => `the ${entry.award.name.en}`), locale);
+    const upYear = nominations[0] ? years([nominations[0].nominated!], family, locale) : "";
+    if (wins.length > 0) {
+      return {
+        question: `Did ${title} win ${names.enArticle} ${names.en}?`,
+        answer: `Yes. ${title} won ${won}.${nominations.length > 0 ? ` It was also nominated for ${up} ${upYear}.` : ""}`,
+        link,
+      };
+    }
+    return {
+      question: `Was ${title} nominated for ${names.enArticle} ${names.en}?`,
+      answer: `Yes. ${title} was nominated for ${up} ${upYear}.`,
+      link,
+    };
+  });
+}
+
 export function movieAnswers(
   details: MovieDetails,
   locale: Locale,
@@ -223,6 +331,7 @@ export function movieAnswers(
     whereToWatch("movie", details.title, details["watch/providers"], locale),
     movieReleaseAnswer(details, locale, asOf),
     movieLength(details, locale),
+    ...awardAnswers("movie", details.id, details.title, locale),
   ].filter((answer): answer is TitleAnswer => answer !== null);
 }
 
@@ -386,5 +495,6 @@ export function tvAnswers(
     whatsNext(details, locale),
     whereToWatch("tv", details.name, details["watch/providers"], locale),
     bingeTime(details, locale, runtime),
+    ...awardAnswers("tv", details.id, details.name, locale),
   ].filter((answer): answer is TitleAnswer => answer !== null);
 }

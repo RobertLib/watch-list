@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_REGION_FOR } from "@/i18n/locale";
 import type { Episode, MovieDetails, TVShowDetails, WatchProvider } from "@/types/tmdb";
-import { movieAnswers, serviceNames, tvAnswers } from "./title-answers";
+import {
+  foldedServiceNames,
+  movieAnswers,
+  serviceNames,
+  tvAnswers,
+  type TitleAnswer,
+} from "./title-answers";
 
 const provider = (provider_id: number, provider_name: string): WatchProvider => ({
   provider_id,
@@ -282,5 +288,64 @@ describe("tvAnswers", () => {
     // Stranger Things' finale ran 129 minutes: 42 of those would be 90 hours.
     const finale = show({ episode_run_time: [], last_episode_to_air: episode(5, 8, "2025-12-31", 129) });
     expect(answerTo(tvAnswers(finale, "en"), "How long")).toBeUndefined();
+  });
+});
+
+describe("foldedServiceNames", () => {
+  it("folds a channel resold through Amazon or Apple into its service", () => {
+    expect(
+      foldedServiceNames([
+        provider(1773, "SkyShowtime"),
+        provider(2412, "Sky Showtime Amazon Channel"),
+        provider(1899, "HBO Max"),
+        provider(2333, "Paramount+ Apple TV Channel"),
+      ]),
+    ).toEqual(["SkyShowtime", "HBO Max", "Paramount+"]);
+  });
+});
+
+describe("award answers", () => {
+  const entryFor = (answers: TitleAnswer[], start: string) =>
+    answers.find((entry) => entry.question.startsWith(start));
+
+  it("says the year once when two Oscars came the same night", () => {
+    const parasite = movie({ id: 496243, title: "Parasite" });
+    expect(entryFor(movieAnswers(parasite, "en", "2026-12-15"), "Did Parasite win")).toEqual({
+      question: "Did Parasite win an Oscar?",
+      answer: "Yes. Parasite won the Oscar for Best Picture and the Oscar for Best International Feature in 2020.",
+      link: { href: "/awards/oscar-best-picture", label: "Every winner of the Oscar for Best Picture" },
+    });
+    const parazit = movie({ id: 496243, title: "Parazit" });
+    expect(answerTo(movieAnswers(parazit, "cs", "2026-12-15"), "Získal")).toBe(
+      "Ano. Film Parazit získal Oscara za nejlepší film a Oscara za nejlepší mezinárodní film v roce 2020.",
+    );
+  });
+
+  it("lists a series' years, and asks about each award family on its own", () => {
+    expect(entryFor(tvAnswers(show(), "cs"), "Získal")).toMatchObject({
+      question: "Získal seriál Perníkový táta cenu Emmy?",
+      answer: "Ano. Seriál Perníkový táta získal cenu Emmy za nejlepší dramatický seriál v letech 2013 a 2014.",
+      link: { href: "/awards/emmy-drama-series" },
+    });
+    // Kolja won the Czech Lion for 1996 and the Oscar at the 1997 ceremony.
+    const kolja = movieAnswers(movie({ id: 784, title: "Kolja" }), "cs", "2026-12-15");
+    expect(answerTo(kolja, "Získal film Kolja Českého lva")).toBe(
+      "Ano. Film Kolja získal Českého lva za nejlepší film za rok 1996.",
+    );
+    expect(answerTo(kolja, "Získal film Kolja Oscara")).toBe(
+      "Ano. Film Kolja získal Oscara za nejlepší mezinárodní film v roce 1997.",
+    );
+  });
+
+  it("asks about a nomination only for the latest year, and never says no", () => {
+    const agent = movie({ id: 1220564, title: "Tajný agent" });
+    expect(entryFor(movieAnswers(agent, "cs", "2026-12-15"), "Byl film")).toMatchObject({
+      question: "Byl film Tajný agent nominován na Oscara?",
+      answer:
+        "Ano. Film Tajný agent byl v roce 2026 nominován na Oscara za nejlepší film a Oscara za nejlepší mezinárodní film.",
+    });
+    expect(
+      movieAnswers(movie(), "en", "2026-12-15").some((answer) => /Oscar|Emmy|Lion/.test(answer.question)),
+    ).toBe(false);
   });
 });

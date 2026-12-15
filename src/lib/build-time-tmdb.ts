@@ -41,6 +41,15 @@ import {
   convertTVShowToMediaItem,
 } from "./media-converters";
 import { findMood } from "./moods";
+import { findAward } from "./awards";
+import {
+  awardPage,
+  awardTitle,
+  awardTitleKeys,
+  titleKey,
+  type AwardPageData,
+  type AwardTitle,
+} from "./award-page";
 import { HOME_ROWS, loadHomeRow, type HomeRow } from "./home-rows";
 import {
   MOVIE_SECTIONS,
@@ -309,6 +318,48 @@ export const getPlatformHubSnapshot = cache(
           shows: shows.results.map(convertTVShowToMediaItem),
           totalResults: movies.total_results + shows.total_results,
         };
+      },
+      { locale },
+    );
+  },
+);
+
+/** How many titles of an award's page are asked for at once. */
+const AWARD_TITLES_AT_ONCE = 8;
+
+/**
+ * An award's winners and latest nominees, each with where it streams in the
+ * tree's region (`award-page.ts`) – a request a title, `watch/providers`
+ * appended, a few at a time. A title TMDB answers 404 for is left out; any
+ * other failure fails the build like the other snapshots. Wrapped in `cache`
+ * because the page's metadata and the awards index read it too.
+ */
+export const getAwardSnapshot = cache(
+  (slug: string, locale: Locale = "en"): Promise<AwardPageData | null> => {
+    const award = findAward(slug);
+    if (!award) return Promise.resolve(null);
+    return buildTimeLoad(
+      `the ${award.name.en} winners`,
+      async () => {
+        const titles = new Map<string, AwardTitle>();
+        const keys = awardTitleKeys(award);
+        for (let i = 0; i < keys.length; i += AWARD_TITLES_AT_ONCE) {
+          await Promise.all(
+            keys.slice(i, i + AWARD_TITLES_AT_ONCE).map(async ({ mediaType, id }) => {
+              try {
+                const details =
+                  mediaType === "movie"
+                    ? await tmdbApi.getMovieDetails(id, "watch/providers")
+                    : await tmdbApi.getTVShowDetails(id, "watch/providers");
+                titles.set(titleKey(mediaType, id), awardTitle(mediaType, details, locale));
+              } catch (error) {
+                if (!isNotFound(error)) throw error;
+                console.warn(`${mediaType} ${id} of the ${award.name.en} is gone from TMDB (404); leaving it out.`);
+              }
+            }),
+          );
+        }
+        return awardPage(award, titles);
       },
       { locale },
     );

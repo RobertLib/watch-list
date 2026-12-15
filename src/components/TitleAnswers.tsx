@@ -1,3 +1,5 @@
+import Link from "@/i18n/Link";
+import { ArrowRight } from "lucide-react";
 import { StructuredData } from "@/components/StructuredData";
 import { useT } from "@/i18n/LocaleProvider";
 import type { TitleAnswer } from "@/lib/title-answers";
@@ -19,10 +21,20 @@ export function TitleAnswers({ answers }: { answers: TitleAnswer[] }) {
         {t("Quick Answers", "Rychlé odpovědi")}
       </h2>
       <div className="grid gap-3 sm:grid-cols-2">
-        {answers.map(({ question, answer }) => (
+        {answers.map(({ question, answer, link }) => (
           <div key={question} className="panel p-5">
             <h3 className="font-medium text-fg">{question}</h3>
             <p className="mt-2 text-[0.9375rem] leading-relaxed text-fg-muted">{answer}</p>
+            {link && (
+              <Link
+                href={link.href}
+                prefetch={false}
+                className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline"
+              >
+                {link.label}
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+            )}
           </div>
         ))}
       </div>

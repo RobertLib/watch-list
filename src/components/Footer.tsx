@@ -66,6 +66,13 @@ export function Footer({ locale = "en" }: { locale?: Locale }) {
                 {t("What's new on Netflix & co.", "Novinky na Netflixu a spol.")}
               </Link>
               <Link
+                href="/awards"
+                prefetch={false}
+                className="footer-link"
+              >
+                {t("Oscar & Emmy winners", "Oscarové filmy a Český lev")}
+              </Link>
+              <Link
                 href="/people"
                 prefetch={false}
                 className="footer-link"

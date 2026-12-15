@@ -8,10 +8,12 @@ import {
   moodHref,
   prefixLocale,
   streamingHref,
+  awardHref,
 } from "@/lib/routes";
 import { LOCALES, type Locale } from "@/i18n/locale";
 import { genreSlug, genresFor } from "@/lib/genre-catalog";
 import { MOODS, moodsWithPlatforms } from "@/lib/moods";
+import { AWARDS } from "@/lib/awards";
 import { isIndexableLanding, landingPlatforms } from "@/lib/streaming-landing";
 import {
   buildTimeTmdbAvailable,
@@ -78,6 +80,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/genres", priority: 0.8 },
     { path: "/moods", priority: 0.8 },
     { path: streamingHref(), priority: 0.8 },
+    { path: awardHref(), priority: 0.7 },
     { path: "/people", priority: 0.7 },
     { path: "/daily", priority: 0.7 },
     { path: "/daily/archive", priority: 0.5 },
@@ -95,10 +98,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   );
 
   const moods = MOODS.map((mood) => ({ path: moodHref(mood.slug), priority: 0.7 }));
+  const awards = AWARDS.map((award) => ({ path: awardHref(award.slug), priority: 0.6 }));
 
   // The same page in both trees: the English path, and the Czech one under
   // `/cs` (`hreflang` pairs them, below).
-  const shared: SitemapPage[] = [...fixed, ...genres, ...moods].map(
+  const shared: SitemapPage[] = [...fixed, ...genres, ...moods, ...awards].map(
     ({ path, priority }) => ({
       priority,
       paths: { en: path, cs: prefixLocale(path, "cs") },

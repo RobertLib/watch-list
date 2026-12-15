@@ -188,6 +188,11 @@ export function moodHref(
   );
 }
 
+/** The awards: their index, or one award's winners (`/awards/oscar-best-picture`). */
+export function awardHref(slug?: string): string {
+  return slug ? `/awards/${slug}` : "/awards";
+}
+
 /**
  * The streaming services: their index, one service's hub (`/streaming/netflix`,
  * "what to watch on Netflix"), or what it added lately (`/streaming/netflix/new`).
