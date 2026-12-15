@@ -46,6 +46,34 @@ describe("the award lists", () => {
     const burningBush = award("czech-lion-best-film").winners.find((winner) => winner.year === 2013);
     expect(burningBush).toEqual({ year: 2013, id: 59149, mediaType: "tv" });
   });
+
+  it("list each Emmy win once, with its genre: 1957's two comedies are comedy winners only", () => {
+    const drama = award("emmy-drama-series").winners;
+    const comedy = award("emmy-comedy-series").winners;
+    const comedyIds = new Set(comedy.map((winner) => winner.id));
+    expect(drama.filter((winner) => comedyIds.has(winner.id))).toEqual([]);
+    expect(drama.some((winner) => winner.year === 1957)).toBe(false);
+    expect(comedy.filter((winner) => winner.year === 1957).map((winner) => winner.id)).toEqual([11747, 11389]);
+    expect(titleAwards("tv", 11389).map(({ award: found, won }) => [found.slug, won])).toEqual([
+      ["emmy-comedy-series", [1957]],
+    ]);
+  });
+
+  it("say the 2023 Emmys were held in January 2024", () => {
+    const note = award("emmy-drama-series").yearNote;
+    expect(note.en).toContain("January 2024");
+    expect(note.cs).toContain("v lednu 2024");
+    expect(award("emmy-comedy-series").yearNote).toBe(note);
+  });
+
+  it("keep one id per Czech Lion nominee", () => {
+    // "Promise, I'll Be Fine" is one title (Hore je nebo, v doline som ja),
+    // checked against TMDB: four nominees beside the winner.
+    expect(award("czech-lion-best-film").nominees).toEqual({
+      year: 2025,
+      ids: [1157322, 1481097, 1361935, 1483477],
+    });
+  });
 });
 
 describe("awardsFor", () => {

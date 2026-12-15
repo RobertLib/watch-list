@@ -1,10 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  FIRST_DEPLOY_ENV,
   LINKED_FROM_ELSEWHERE,
   countKept,
+  countPublished,
   emptyPublished,
   keepPublished,
+  mayStartAfresh,
+  publishedFromSitemap,
   publishedTitles,
+  startAfresh,
   withNames,
 } from "../../scripts/published-titles.mjs";
 import { isSlugOf } from "./prerendered-titles-server";
@@ -135,6 +140,124 @@ describe("keepPublished", () => {
     expect(
       keepPublished([], [{ id: 1, name: "One" }, { id: 2, name: "Two" }], 1),
     ).toEqual([{ id: 1, name: "One" }]);
+  });
+
+  // TMDB removed the person (a merged duplicate, say): the page would be an
+  // empty `noindex` one, listed in the sitemap for ever.
+  it("drops what TMDB no longer has, and gives its place to the next in line", () => {
+    expect(
+      keepPublished(
+        published,
+        [{ id: 3, name: "Three again" }, { id: 7, name: "Seven" }, { id: 8, name: "Eight" }],
+        2,
+        new Set([3]),
+      ),
+    ).toEqual([
+      { id: 1, slug: "one-1" },
+      { id: 7, name: "Seven" },
+    ]);
+  });
+});
+
+describe("countPublished", () => {
+  it("counts every page of both trees", () => {
+    const published = publishedTitles(
+      sitemap("/movie/fight-club-550", "/tv/the-wire-1438", "/cs/movie/klub-rvacu-550", "/moods"),
+      ORIGIN,
+    );
+    expect(countPublished(published)).toBe(3);
+    expect(countPublished(emptyPublished())).toBe(0);
+    // An HTML page answering 200 in place of the sitemap lists nothing.
+    expect(countPublished(publishedTitles("<!doctype html><title>Site not found</title>", ORIGIN))).toBe(0);
+  });
+});
+
+/**
+ * A sitemap answering 404, or listing no title pages, is what a site never
+ * deployed looks like – and what a site that is down looks like too. Only a
+ * person can tell the two apart, so a deploy build refuses to start over
+ * unless told this is the first deploy.
+ */
+describe("mayStartAfresh", () => {
+  it("lets a local build go on as if nothing were published", () => {
+    expect(mayStartAfresh({})).toBe(true);
+    expect(mayStartAfresh({ CI: "" })).toBe(true);
+  });
+
+  it("stops a deploy build, unless told it is the first deploy", () => {
+    expect(mayStartAfresh({ CI: "true" })).toBe(false);
+    expect(mayStartAfresh({ CI: "true", [FIRST_DEPLOY_ENV]: "" })).toBe(false);
+    expect(mayStartAfresh({ CI: "true", [FIRST_DEPLOY_ENV]: "0" })).toBe(false);
+    expect(mayStartAfresh({ CI: "true", [FIRST_DEPLOY_ENV]: "1" })).toBe(true);
+    expect(mayStartAfresh({ CI: "true", [FIRST_DEPLOY_ENV]: "true" })).toBe(true);
+  });
+
+  it("is named plainly", () => {
+    expect(FIRST_DEPLOY_ENV).toBe("FIRST_DEPLOY");
+  });
+});
+
+describe("publishedFromSitemap", () => {
+  const URL_ = `${ORIGIN}/sitemap.xml`;
+  const CI = { CI: "true" };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("reads what a sitemap that lists title pages publishes", () => {
+    const published = publishedFromSitemap(
+      { body: sitemap("/movie/fight-club-550") },
+      URL_,
+      ORIGIN,
+      CI,
+    );
+    expect(published.movie).toEqual([{ id: 550, slug: "fight-club-550" }]);
+  });
+
+  // GitHub Pages answers 404 for the whole domain when its custom domain comes
+  // loose: a scheduled build then would have dropped pages for good.
+  it("stops a deploy build at a 404, a sitemap without titles or no answer", () => {
+    for (const answer of [
+      { status: 404 as const },
+      { body: sitemap("/moods", "/genres") },
+      { body: "<!doctype html><title>Site not found</title>" },
+      { problem: "answered 503" },
+    ]) {
+      expect(() => publishedFromSitemap(answer, URL_, ORIGIN, CI)).toThrow(
+        /Not building\. .*FIRST_DEPLOY=1/,
+      );
+    }
+  });
+
+  it("starts afresh when told this is the first deploy, or on a local build", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    expect(
+      publishedFromSitemap({ status: 404 }, URL_, ORIGIN, { ...CI, [FIRST_DEPLOY_ENV]: "1" }),
+    ).toEqual(emptyPublished());
+    expect(publishedFromSitemap({ body: sitemap("/moods") }, URL_, ORIGIN, {})).toEqual(
+      emptyPublished(),
+    );
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(warn.mock.calls[0][0]).toContain("answered 404");
+  });
+});
+
+describe("startAfresh", () => {
+  it("says what it would have cost, and how to go on when there is nothing to keep", () => {
+    expect(() =>
+      startAfresh(
+        "https://www.watch-list.me/data/catalog-us.json answered 404",
+        "tracking US's catalogues from today",
+        "every arrival so far would be forgotten",
+        { CI: "true" },
+      ),
+    ).toThrow(
+      "prebuild: https://www.watch-list.me/data/catalog-us.json answered 404. A deploy build " +
+        "that went on would be tracking US's catalogues from today, and every arrival so far " +
+        "would be forgotten. Not building. If this really is the first deploy to this " +
+        "address, run it with FIRST_DEPLOY=1.",
+    );
   });
 });
 

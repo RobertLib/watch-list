@@ -69,9 +69,9 @@ import { creditedPeople, rankPeople } from "./prerender-people.mjs";
 import {
   LINKED_FROM_ELSEWHERE,
   countKept,
-  emptyPublished,
   keepPublished,
-  publishedTitles,
+  publishedFromSitemap,
+  startAfresh,
   withNames,
 } from "./published-titles.mjs";
 
@@ -256,24 +256,35 @@ if (!token) {
   result.movie = withNames(result.movie, names.movie);
   result.tv = withNames(result.tv, names.tv);
 
-  result.person = keepPublished(
-    [...published.person, ...LINKED_FROM_ELSEWHERE.person],
-    rankPeople(credited, LIMITS.person),
-    LIMITS.person,
-  );
+  const publishedPeople = [...published.person, ...LINKED_FROM_ELSEWHERE.person];
+  const rankedPeople = rankPeople(credited, LIMITS.person);
+  result.person = keepPublished(publishedPeople, rankedPeople, LIMITS.person);
   // A person's name from the credits just read – nearly every published one
   // is credited there, since that is how they were chosen – and TMDB asked
   // for the few that are not.
+  //
+  // One TMDB answers 404 for is gone, as a title is: it has removed the person
+  // – usually merged into a duplicate – and the page would be built without a
+  // snapshot, a `noindex` page the sitemap listed for ever. A credited person
+  // is never one: the credits just read name them. Nor is anything else but a
+  // 404, which fails the build like the lists above.
   for (const title of credited) {
     for (const { id, name } of creditedPeople(title)) names.person.set(id, name);
   }
   const unnamed = result.person.filter(
     (entry) => typeof entry.name !== "string" && !names.person.has(entry.id),
   );
+  const gonePeople = new Set();
   await mapLimit(unnamed, MAX_IN_FLIGHT, async ({ id }) => {
     const answer = await tmdb(`/person/${id}`, {}, { missingIsNull: true });
-    if (typeof answer?.name === "string") names.person.set(id, answer.name);
+    if (answer === null) gonePeople.add(id);
+    else if (typeof answer.name === "string") names.person.set(id, answer.name);
   });
+  if (gonePeople.size > 0) {
+    console.warn(`prebuild: TMDB no longer has person ${[...gonePeople].join(", ")}; dropping their pages.`);
+    result.person = keepPublished(publishedPeople, rankedPeople, LIMITS.person, gonePeople);
+    published.cs.person = published.cs.person.filter(({ id }) => !gonePeople.has(id));
+  }
   result.person = withNames(result.person, names.person);
 
   // The Czech tree's titles, each under its Czech name – the name the Czech
@@ -365,7 +376,8 @@ async function trackCatalogues(origin) {
         todayIds[kind].add(Number(id));
       }
       const advanced = advanceService(previous.services[service.slug], todayIds, today);
-      if (advanced.note) console.log(`prebuild: ${service.slug} in ${region}: ${advanced.note}.`);
+      // `::warning::` makes it an annotation on the Actions run, not one log line among thousands.
+      if (advanced.note) console.log(`${advanced.warning ? "::warning::" : ""}prebuild: ${service.slug} in ${region}: ${advanced.note}.`);
       state.services[service.slug] = advanced.state;
       recent[service.slug] = recentArrivalIds(advanced.state, today);
       services[service.slug] = {
@@ -390,68 +402,70 @@ async function trackCatalogues(origin) {
 /**
  * The catalogue state the live site published for one region.
  *
- * None yet (404) starts tracking today. Any other failure stops a deploy
- * build, as `loadPublished` does: building without it would start over and
- * forget every arrival so far. A local build only warns.
+ * Any failure stops a deploy build, as `loadPublished` does: building without
+ * it would start over and forget every arrival so far. That includes a 404,
+ * which is what a region never tracked before answers – and also what the
+ * whole site answers while it is down – so only `FIRST_DEPLOY` starts a
+ * region from today (`startAfresh`). A local build only warns.
  */
 async function loadCatalogState(origin, region) {
   const url = `${origin}${statePath(region)}`;
-  let problem;
-  for (let attempt = 0; attempt <= RETRIES; attempt++) {
-    if (attempt > 0) await sleep(1000 * 2 ** attempt);
-    try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
-      if (response.status === 404) {
-        console.log(`prebuild: ${url} answered 404 – tracking ${region}'s catalogues from today.`);
-        return emptyRegionState(region);
-      }
-      if (response.ok) {
-        const state = await response.json();
-        if (isRegionState(state, region)) return state;
-        console.warn(`prebuild: ${url} is not a catalogue state this build can read; starting over.`);
-        return emptyRegionState(region);
-      }
-      problem = `answered ${response.status}`;
-    } catch (error) {
-      problem = error instanceof Error ? error.message : String(error);
-    }
+  // An HTML page answering 200 fails to parse here, and is retried like a
+  // failed request: it is not a state, and not a reason to start over.
+  const answer = await fetchLive(url, (response) => response.json());
+  if ("body" in answer) {
+    if (isRegionState(answer.body, region)) return answer.body;
+    console.warn(`prebuild: ${url} is not a catalogue state this build can read; starting over.`);
+    return emptyRegionState(region);
   }
-  const message = `prebuild: could not read ${url} (${problem}).`;
-  if (process.env.CI) throw new Error(`${message} Not building a site that would forget every arrival so far.`);
-  console.warn(`${message} Tracking from today.`);
+  startAfresh(
+    "status" in answer ? `${url} answered 404` : `could not read ${url} (${answer.problem})`,
+    `tracking ${region}'s catalogues from today`,
+    "every arrival so far would be forgotten",
+    process.env,
+  );
   return emptyRegionState(region);
 }
 
 /**
  * The titles the live site publishes now, from its sitemap.
  *
- * A sitemap that is not there (404) is a site that has never been deployed –
- * there is nothing to keep. Any other failure stops a deploy build: building
- * without knowing what is published would drop pages, which is the very thing
- * this exists to prevent, and a failed build leaves the live site as it is. A
- * local build only warns, so a laptop without a network still builds.
+ * Any failure stops a deploy build: building without knowing what is
+ * published would drop pages, which is the very thing this exists to prevent,
+ * and a failed build leaves the live site as it is. A sitemap that answers 404
+ * or lists no title pages is a failure too, unless `FIRST_DEPLOY` says there is
+ * nothing to keep yet: it is what a site never deployed looks like, but also
+ * what a site that is down looks like (`startAfresh`). A local build only
+ * warns, so a laptop without a network still builds.
  */
 async function loadPublished(origin) {
   const url = `${origin}/sitemap.xml`;
+  return publishedFromSitemap(
+    await fetchLive(url, (response) => response.text()),
+    url,
+    new URL(origin).origin,
+    process.env,
+  );
+}
+
+/**
+ * One file of the live site, read with `read`: its body; a 404, at once; or,
+ * after every retry, what kept going wrong.
+ */
+async function fetchLive(url, read) {
   let problem;
   for (let attempt = 0; attempt <= RETRIES; attempt++) {
     if (attempt > 0) await sleep(1000 * 2 ** attempt);
     try {
       const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
-      if (response.status === 404) {
-        console.log(`prebuild: ${url} answered 404 – nothing published yet to keep.`);
-        return emptyPublished();
-      }
-      if (response.ok) return publishedTitles(await response.text(), new URL(origin).origin);
+      if (response.status === 404) return { status: 404 };
+      if (response.ok) return { body: await read(response) };
       problem = `answered ${response.status}`;
     } catch (error) {
       problem = error instanceof Error ? error.message : String(error);
     }
   }
-  const message = `prebuild: could not read ${url} (${problem}), so the pages already published are unknown.`;
-  if (process.env.CI) throw new Error(`${message} Not building a site that might drop them.`);
-  console.warn(`${message} Building as if none were.`);
-  return emptyPublished();
+  return { problem };
 }
 
 async function tmdb(path, params, { missingIsNull = false } = {}) {

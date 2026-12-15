@@ -22,7 +22,11 @@
  *   the day it was first seen, unless it was gone for over `RETURN_AFTER_DAYS`.
  * - A catalogue that came back much smaller than the day before
  *   (`MIN_SHARE_PRESENT`) is a bad answer rather than a purge: that service
- *   keeps yesterday's state, and its page says nothing new that day.
+ *   keeps yesterday's state, and its page says nothing new that day. Only for
+ *   `MAX_HELD_DAYS` days, though: a catalogue still that small after them is
+ *   what the service has now – TMDB moved it to another provider id, or it
+ *   really lost the titles – and is taken as it is, with nothing counted as
+ *   new. Held for ever, the service would never record an arrival again.
  * - A day that "added" a large part of a catalogue (`MAX_NEW_SHARE`) is TMDB
  *   mapping titles it already had – a service's first day here, a provider id
  *   it merged – rather than a release schedule: those are recorded as having
@@ -85,6 +89,14 @@ export const FORGET_AFTER_DAYS = 60;
 export const MIN_SHARE_PRESENT = 0.85;
 
 /**
+ * How many days running a smaller answer is held off; the next day takes it.
+ * Days rather than builds, so a second build on a held day does not bring the
+ * end nearer – a few hours of TMDB trouble and a couple of pushes would
+ * otherwise reset a service's catalogue.
+ */
+export const MAX_HELD_DAYS = 3;
+
+/**
  * Above this share of yesterday's catalogue – and above `MAX_NEW_FLOOR`
  * titles – a day's arrivals are a remapping, not news.
  */
@@ -110,8 +122,12 @@ export function dayString(day) {
  * One service's state moved on to `today`, given the ids TMDB lists today.
  *
  * `previous` is `{ since, movie: [[id, first, last], …], tv: […] }` or absent;
- * `today` maps each kind to a `Set` of ids. Answers the new state and a note
- * for the build log when the day was out of the ordinary.
+ * while a smaller answer is being held off it also has `held`, the days held
+ * so far, and `heldOn`, the last of them (a state from before these existed
+ * has neither, and counts as never held). `today` maps each kind to a `Set`
+ * of ids. Answers the new state, a note for the build log when the day was out
+ * of the ordinary, and `warning` when the note is one somebody should see – a
+ * held or a newly taken smaller catalogue, which the build log flags.
  */
 export function advanceService(previous, todayIds, today) {
   if (!previous) {
@@ -136,12 +152,24 @@ export function advanceService(previous, todayIds, today) {
   );
   const presentNow = KINDS.reduce((sum, kind) => sum + todayIds[kind].size, 0);
 
+  let held = 0;
   if (presentNow < presentBefore * MIN_SHARE_PRESENT) {
-    return {
-      state: previous,
-      note: `TMDB listed ${presentNow} titles against ${presentBefore} before; keeping the previous state`,
-    };
+    const heldBefore = Number.isInteger(previous.held) && previous.held > 0 ? previous.held : 0;
+    // A second build on a day already held is the same day held, not another.
+    held = previous.heldOn === today && heldBefore > 0 ? heldBefore : heldBefore + 1;
+    if (held <= MAX_HELD_DAYS) {
+      return {
+        state: { ...previous, held, heldOn: today },
+        note:
+          `TMDB listed ${presentNow} titles against ${presentBefore} before; keeping the previous state ` +
+          `(day ${held} of ${MAX_HELD_DAYS}, then the smaller catalogue is taken as it is)`,
+        warning: true,
+      };
+    }
   }
+  // Still that small after the days held: what the service has now. Whatever
+  // it lists that the state lacks is no more an arrival than a remapping's.
+  const taken = held > MAX_HELD_DAYS;
 
   const arrivals = KINDS.reduce(
     (sum, kind) =>
@@ -152,15 +180,16 @@ export function advanceService(previous, todayIds, today) {
       }).length,
     0,
   );
-  const remapped = arrivals > Math.max(MAX_NEW_FLOOR, presentBefore * MAX_NEW_SHARE);
+  const remapped = !taken && arrivals > Math.max(MAX_NEW_FLOOR, presentBefore * MAX_NEW_SHARE);
 
+  // Without `held`: a day believed ends any run of held days.
   const state = { since: previous.since };
   for (const kind of KINDS) {
     const entries = [];
     for (const id of todayIds[kind]) {
       const seen = before[kind].get(id);
       const returning = seen && today - seen[1] <= RETURN_AFTER_DAYS;
-      entries.push([id, returning ? seen[0] : remapped ? 0 : today, today]);
+      entries.push([id, returning ? seen[0] : remapped || taken ? 0 : today, today]);
     }
     for (const [id, [first, last]] of before[kind]) {
       if (!todayIds[kind].has(id) && today - last <= FORGET_AFTER_DAYS) {
@@ -168,6 +197,15 @@ export function advanceService(previous, todayIds, today) {
       }
     }
     state[kind] = entries;
+  }
+  if (taken) {
+    return {
+      state,
+      note:
+        `TMDB has listed ${presentNow} titles against ${presentBefore} for ${held} days; ` +
+        "taking that as the catalogue now, with nothing in it counted as new",
+      warning: true,
+    };
   }
   return {
     state,

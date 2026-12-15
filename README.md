@@ -12,20 +12,20 @@ nothing runs on a server at request time. See [Architecture](#architecture).
 
 - **Browse & Discover** — Trending content, now playing in theaters, popular and top-rated movies and TV shows
 - **Detail pages** — Full info for movies, TV shows, and people: cast, crew, trailers, gallery, reviews, seasons, similar content, streaming providers, ratings and Wikipedia insights
-- **Quick answers** — Each film and series page answers what people search for about it, in a sentence for the page's own region (the US in English, Czechia in Czech): where it streams or can be rented, when it came out in cinemas there, how long it is, how many seasons there are, whether another is coming or when the next episode airs, and how long it takes to watch the whole series. That last figure adds up every aired episode, read season by season at build time, since TMDb's typical episode length is empty for most series
+- **Quick answers** — Each film and series page answers what people search for about it, in a sentence for the page's own region (the US in English, Czechia in Czech): where it streams or can be rented, when it came out in cinemas there, how long it is, how many seasons and episodes there are (and how many have aired, while TMDb counts announced ones too), whether another is coming or when the next episode airs – a special named as one, never "season 0" – and how long it takes to watch the whole series. That last figure adds up every aired episode, read season by season at build time, since TMDb's typical episode length is empty for most series
 - **People pages** — Actor/director filmographies with movie and TV credits
 - **Collection pages** — Movie collection groupings (e.g. film series)
 - **Personal Watchlist** — Add/remove titles, persisted in browser storage; real-time counter in navigation
 - **Watchlist sorting, filtering & grouping** — Sort by date added, title, rating or release; filter by media type or title search; or group the whole list by where each title can be watched right now ("ready on your platforms", "rent or buy only", "not streaming in your region")
 - **Episode tracking** — Tick individual episodes or a whole aired season; per-season progress bars and a "Continue Watching" row on the home page that offers the next unwatched episode of every series in progress
 - **Release calendar** — Upcoming episode air dates and film release dates for everything you follow, using regional cinema dates where available, grouped by planning horizon, with an `.ics` export into your own calendar app
-- **Calendars to subscribe to** — Two public calendars per language that a calendar app keeps current by itself: films opening in the region's cinemas over the next three months, and new episodes of the most popular series on its streaming services six weeks ahead. Static `.ics` files the daily build writes again, offered with `webcal:`, Google Calendar and a copyable address on the release calendar page
+- **Calendars to subscribe to** — Two public calendars per language that a calendar app keeps current by itself: films opening in the region's cinemas over the next three months, and new episodes of the most popular series on its streaming services six weeks ahead (in the Czech one, a US cable or broadcast episode on the next day, when it can be watched there). Static `.ics` files the daily build writes again – keeping every title the published file held until its dates leave the window, so a calendar does not lose and regain it as popularity shifts – offered with `webcal:`, Google Calendar and a copyable address on the release calendar page
 - **What to watch tonight** — One pick off your own list, filtered by the time you actually have, whether it is streaming on your platforms right now, and the mood you are in. A grid is what you were already stuck in
 - **Browse by mood** — Sixty-five curated lists for the way people really choose: something easy, something mind-bending, something under ninety minutes, lights off – and by theme (heists, time travel, whodunits), time of year, language, decade and year, Czech and Slovak films, fairy tales and classics among them. The broadest ones also have a page per streaming platform ("feel-good movies on Netflix"), for the services of each tree's own region: Hulu and Paramount+ in English, Oneplay and Prima+ in Czech
-- **What's new on each service** — A page per streaming service ("what to watch on Netflix") with what it added lately, its most popular films and series, and the service by genre and by mood; and a "new on Netflix" page listing everything it added over the last thirty days, day by day. TMDb has no "added on" date, so every daily build compares each service's whole catalogue with the one the live site published the day before (`scripts/catalog-news.mjs`). Each tree tracks its own region's services: the US in English, Czechia in Czech
+- **What's new on each service** — A page per streaming service ("what to watch on Netflix") with what it added lately, its most popular films and series, and the service by genre and by mood; and a "new on Netflix" page listing everything it added over the last thirty days, day by day (the latest hundred, for a service that added more), titled with the month or months those days fall in. TMDb has no "added on" date, so every daily build compares each service's whole catalogue with the one the live site published the day before (`scripts/catalog-news.mjs`); a catalogue that comes back much smaller is held off for three days, with a warning on the run, and then taken as it is. Each tree tracks its own region's services: the US in English, Czechia in Czech
 - **Newly streaming from your watchlist** — On the home page and above the watchlist, the saved titles a service added over the last thirty days, with where and since when; only the services chosen in settings count, when any are. The daily build publishes each region's arrivals as ids and days (`/data/arrivals-us.json`, `/data/arrivals-cz.json`), so the browser checks a whole list against one small file rather than a TMDb request per title. The US and Czechia only, the two regions the build tracks
-- **Pick together** — `/pick`: one person goes through twenty movies or shows popular on the tree's services right now – a yes or no each, by button, arrow key or a swipe on a phone – and sends the link; the other goes through the same cards without seeing the first answers, and both see what both said yes to. The deck and the answers travel in the link (`?deck=m550.t1396…&a=10…&b=01…`, one digit per card), so nothing is stored anywhere. The decks are read at build time, one title per franchise, series from the last five years and no anime, children's or reality TV; `/match` links here for people without lists to compare
-- **Quick rate** — `/rate`: well-known movies and shows one card at a time – "didn't like it", "it was OK", "liked it", "loved it" (3, 6, 8 or 10 out of ten), "haven't seen it" or "want to watch", keys 1–4 and the arrows – so a new visitor's recommendations have something to start from; after ten answers they appear under the cards. A score is saved the way a title page saves one (rated and marked watched), and Back undoes the last answer. The cards are TMDB's most-voted films and series and the films of the last few years, one per franchise, and in Czech the Czech films and series in `src/lib/quick-rate.ts`. The home page invites a visitor with nothing saved, watched or rated
+- **Pick together** — `/pick`: one person goes through twenty movies or shows popular on the tree's services right now – a yes or no each, by button, arrow key or a swipe on a phone – and sends the link; the other goes through the same cards without seeing the first answers, and both see what both said yes to. The deck and the answers travel in the link (`?deck=m550.t1396…&a=10…&b=01…`, one digit per card), so nothing is stored anywhere but the tab's session, which keeps a round in progress through a refresh; the second person's answers go into the address once given, so a refresh shows the comparison. A card TMDB fails to load is held back with a retry rather than counted as a no. The decks are read at build time, one title per franchise, series from the last five years and no anime, children's or reality TV; `/match` links here for people without lists to compare
+- **Quick rate** — `/rate`: well-known movies and shows one card at a time – "didn't like it", "it was OK", "liked it", "loved it" (3, 6, 8 or 10 out of ten), "haven't seen it" or "want to watch", keys 1–4 and the arrows – so a new visitor's recommendations have something to start from; after ten answers they appear under the cards. A score is saved the way a title page saves one (rated and marked watched), and Back undoes the last answer – only while storage still holds what that answer wrote, and only for the profile that gave it. The answers and the progress are kept per profile for the tab's session, so a reload keeps them; the keys work while focus is on the page or the card, not in the recommendations under it. The cards are TMDB's most-voted films and series and the films of the last few years, one per franchise, and in Czech the Czech films and series in `src/lib/quick-rate.ts`. The home page invites a visitor with nothing saved, watched or rated
 - **Award winners** — `/awards`: every winner of the Oscars for Best Picture and Best International Feature, the Czech Lion for Best Film and the Emmys for Outstanding Drama and Comedy Series, newest first, with the latest year's nominees and where each title streams in the tree's region, narrowed by service on the page. The lists live in `src/lib/awards.ts`, written from Wikipedia's tables with each TMDb id checked against TMDb's own name and year; a new year is one line. Film and series pages answer "Did it win an Oscar?" from the same lists
 - **Movies like …** — For the best-known films and series, a page of twenty titles to watch next, with what each has in common with the one you liked
 - **Import from Letterboxd, IMDb, Trakt or TV Time** — Choose the export file as it was downloaded and bring across a watchlist, a watched history, scores and ticked episodes. Read in the browser, matched to TMDb, and only ever added to what is already here
@@ -47,7 +47,7 @@ nothing runs on a server at request time. See [Architecture](#architecture).
 - **Regional streaming info** — Where to watch per country (200+ regions supported), including subscription, free and ad-supported services, with deep-links to provider apps
 - **Genre browsing** — Browse movies and TV shows by genre with pagination
 - **Search** — Instant preview in the header plus a real `/search?q=` page, paginated with linkable URLs, reachable with `/` or ⌘K (Ctrl+K on Windows/Linux) from anywhere outside a text field
-- **Add from a link** — Paste a link into search, or share one to the installed app from IMDb's or ČSFD's app, and the title it leads to comes up ready to save. IMDb, TMDb, Wikipedia, Wikidata and WatchList links are looked up by their id (TMDb's `/find`; a Wikipedia article through its Wikidata item); ČSFD, Letterboxd, Trakt, JustWatch, Rotten Tomatoes, Metacritic, Apple TV and Prime Video links are searched by the name in their address, with the year and kind they give put first. Netflix and HBO Max links carry only their own numbers, and the page says so. The share target is in each tree's web manifest (`/search?url=…&text=…`)
+- **Add from a link** — Paste a link into search, or share one to the installed app from IMDb's or ČSFD's app, and the title it leads to comes up ready to save. IMDb, TMDb, Wikipedia, Wikidata and WatchList links are looked up by their id (TMDb's `/find`; a Wikipedia article through its Wikidata item); ČSFD, Letterboxd, Trakt, JustWatch, Rotten Tomatoes, Metacritic, Apple TV and Prime Video links are searched by the name in their address, with the year and kind they give put first. Netflix and HBO Max links (and Prime Video's that name no title) carry only their own numbers, and the page says so – searching instead for the words that came with a shared link, such as the name Netflix's share quotes or the page's title. The share target is in each tree's web manifest (`/search?url=…&text=…`)
 - **English and Czech** — The whole site in both languages: English at the root, Czech under [`/cs`](https://www.watch-list.me/cs), each indexable on its own and paired by `hreflang`. The Czech pages ask TMDb for Czech titles and overviews (falling back to English where TMDb has none) and default to the Czech region's streaming catalogue
 - **Metadata** — Structured data (JSON-LD), sitemap, robots.txt, OpenGraph/Twitter cards
 - **PWA** — App manifest for mobile installation
@@ -105,6 +105,14 @@ Everything reads it through `SITE_URL` in `src/lib/routes.ts`.
 `NEXT_PUBLIC_GA_MEASUREMENT_ID` is optional. Leave it unset — as `.env.example`
 does — and no analytics script is rendered at all, which is what a fork or a
 local checkout wants.
+
+`FIRST_DEPLOY=1` is for one deploy build only: the first to a new address, or
+the first that tracks a new region's catalogues. A deploy build keeps what the
+live site publishes — its title pages, read from its sitemap, and each
+service's catalogue state — and one whose sitemap answers 404, lists no title
+pages, or whose catalogue state answers 404 fails, because a site that is down
+answers 404 too. Running the deploy workflow by hand with "First deploy" sets
+it. A local build only warns.
 
 ```bash
 npm run dev
@@ -208,7 +216,9 @@ repository's Pages settings.
   them. The rebuild is also what dates the "new on" pages: an arrival is dated
   to the first build that sees it, so a day without a deploy moves that day's
   arrivals to the next one. A deploy that cannot read the live catalogue state
-  fails rather than start over (`loadCatalogState` in `scripts/prebuild.mjs`).
+  or the live sitemap fails rather than start over, a 404 included, unless run
+  with `FIRST_DEPLOY` (`loadCatalogState` and `loadPublished` in
+  `scripts/prebuild.mjs`).
 - **Only the publishing job can publish.** `pages: write` and `id-token: write`
   belong to the deploy job alone; the build job, which runs `npm ci` and with it
   every dependency's install scripts, can only read the repository.
@@ -363,8 +373,10 @@ own HTML file, with its content in it.
   payload a Link navigation fetches – and a Pages site may be at most 1 GB.
   Next writes it twice more, into the per-segment files its prefetcher reads
   (`<page>/__next.*.txt`), but nothing in the app prefetches: every Link is
-  `prefetch={false}`, which `eslint.config.mjs` enforces, because in a static
-  export each prefetch is requests for a shell the data arrives after anyway.
+  `prefetch={false}` – `src/i18n/Link.tsx` sets it whatever it is passed, and
+  `eslint.config.mjs` asks for it at each call and refuses `prefetch()` –
+  because in a static export each prefetch is requests for a shell the data
+  arrives after anyway.
   So `scripts/postbuild.mjs` deletes those files, about 30% of the export. A
   prefetch that slipped back in would get a 404 and the click would still
   navigate, on the `.txt`.
@@ -372,10 +384,14 @@ own HTML file, with its content in it.
   its slug (`src/lib/prerendered-titles.ts`), so every title link — in the HTML
   and in the browser alike — points at the path only when its slug is the one
   the build wrote, and at `?id=` otherwise: a title renamed since it was saved
-  goes straight to the query page. Titles with no Latin letters in their name
-  get a bare-id path. A path the build did not write (an old id-first slug, or
-  the roughly one in 1,300 renamed slugs whose hash collides) is a 404 that
-  sends the visitor to `?id=`, never to another path.
+  goes straight to the query page. A published page keeps its first slug for
+  good, so the few whose title TMDB has renamed since ship their slug whole
+  (`RENAMED_TITLE_SLUGS`), and a link from either name reaches the page; the
+  page itself always names the slug it was built under as its address. Titles
+  with no Latin letters in their name get a bare-id path. A path the build did
+  not write (an old id-first slug, or the roughly one in 1,300 renamed slugs
+  whose hash collides) is a 404 that sends the visitor to `?id=`, never to
+  another path.
 - **Prerendered pages hydrate without mismatches.** What they render cannot
   depend on the visitor: numbers and dates are formatted in `en-US` and UTC, a
   living person's age waits for the browser's own day, and a visitor outside

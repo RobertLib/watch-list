@@ -11,17 +11,26 @@
  * file rather than a fetch: a new year is a line under `winners` and a new
  * `nominees`, and a wrong id is something a reviewer can see.
  *
- * - The Oscars and the Emmys count by the year of the ceremony: the 2026
- *   Oscars, in March, honoured the films of 2025. (There were two Oscar
- *   ceremonies in 1930 and none in 1933.)
+ * - The Oscars count by the year of the ceremony: the 2026 Oscars, in March,
+ *   honoured the films of 2025. (There were two Oscar ceremonies in 1930 and
+ *   none in 1933.)
+ * - The Emmys count by their own year, as Wikipedia's tables do: each
+ *   September's ceremony honours the season before – except the 2023 Emmys,
+ *   which the strikes put off until January 2024 and are still 2023.
  * - The Czech Lion counts by the year of the films (its ročník): the Czech Lion
  *   for 2025 was handed out in 2026.
  *
  * A title TMDB keeps as the other kind than the award's – "Hořící keř", a
  * three-part series that won the Czech Lion for Best Film – says so.
- * The Emmys of the 1950s gave several series awards a year, and those years
- * list each; 1965, when the categories gave way to "program achievements"
- * that were not series, is left out.
+ * The Emmys of the 1950s gave several series awards a year, by genre – drama,
+ * western, mystery, action on the drama side – and those years list each, in
+ * the list their genre belongs to. 1957 went by length instead ("Best Series –
+ * Half Hour or Less", "– One Hour or More") and both went to comedies, The Phil
+ * Silvers Show and Caesar's Hour: Wikipedia lists the two under drama and
+ * comedy alike, here they are comedy winners only, so that no answer calls a
+ * sitcom a drama winner, and the drama list has no 1957. 1965, when the
+ * categories gave way to "program achievements" that were not series, is
+ * left out of both.
  */
 
 import type { Locale } from "@/i18n/locale";
@@ -66,8 +75,8 @@ const OSCAR_YEARS = {
 };
 
 const EMMY_YEARS = {
-  en: "Years are those of the ceremony, held each September for the season before.",
-  cs: "Roky jsou roky udílení – ceny Emmy se předávají každé září za uplynulou sezónu.",
+  en: "Years are the Emmys' own, each for the season before: the ceremony is held in September, though the 2023 Emmys, delayed by the strikes, took place in January 2024.",
+  cs: "Roky jsou ročníky cen Emmy, vždy za uplynulou sezónu: předávají se v září, jen Emmy 2023 se kvůli stávkám předávaly až v lednu 2024.",
 };
 
 
@@ -323,7 +332,7 @@ export const AWARDS: readonly Award[] = [
       [2024, 1251621], // Waves
       [2025, 1461539], // Caravan
     ]),
-    // Franz, Summer School, 2001, Promise, I'll Be Fine, Broken Voices
+    // "Franz"; "Summer School, 2001"; "Promise, I'll Be Fine" (Hore je nebo, v doline som ja); "Broken Voices"
     nominees: { year: 2025, ids: [1157322, 1481097, 1361935, 1483477] },
   },
   {
@@ -346,8 +355,7 @@ export const AWARDS: readonly Award[] = [
       [1955, 21560], // Stories of the Century
       [1956, 14668], // Producers' Showcase
       [1956, 4231], // The Wonderful World of Disney
-      [1957, 11747], // The Phil Silvers Show
-      [1957, 11389], // Caesar's Hour
+      // 1957: both series awards went to comedies, listed with them.
       [1958, 3713], // Gunsmoke
       [1958, 11168], // Playhouse 90
       [1959, 11477], // Alcoa Theatre

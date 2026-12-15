@@ -46,6 +46,46 @@ function isApplePlatform(): boolean {
   return /mac|iphone|ipad|ipod/i.test(nav.userAgentData?.platform || nav.platform || "");
 }
 
+/**
+ * Takes the page out of reach while something from the header covers it – the
+ * search results, the menu sheet – and returns the undo. The page and its skip
+ * link go inert, so neither Tab nor a screen reader wanders into what cannot be
+ * seen. Focus already in the page is moved first, to `refocus`: focus left
+ * inside an inert element is lost.
+ *
+ * `lockScroll` also stops the body scrolling under the cover. What was there
+ * before is put back on the way out, not a fixed value: `VideoOverlay` locks
+ * the same property, and two locks that each reset it to a constant undo each
+ * other – closing a trailer opened from the results used to unlock the page
+ * under a panel that was still open.
+ */
+function coverPage(refocus: () => void, lockScroll: boolean): () => void {
+  const background = Array.from(document.querySelectorAll<HTMLElement>(
+    '#main-content, footer, #tab-bar, a[href="#main-content"]',
+  ));
+  const previousInert = background.map((element) => element.getAttribute("inert"));
+
+  if (background.some((element) => element.contains(document.activeElement))) {
+    refocus();
+  }
+  background.forEach((element) => element.setAttribute("inert", ""));
+
+  const previousOverflow = document.body.style.overflow;
+  if (lockScroll) document.body.style.overflow = "hidden";
+
+  return () => {
+    if (lockScroll) document.body.style.overflow = previousOverflow;
+    background.forEach((element, index) => {
+      const previous = previousInert[index];
+      if (previous === null) element.removeAttribute("inert");
+      else element.setAttribute("inert", previous);
+    });
+  };
+}
+
+/** Tailwind's `xl`, where the menu sheet gives way to the full header. */
+const FULL_HEADER_QUERY = "(min-width: 80rem)";
+
 export function Navigation() {
   const pathname = usePathname();
   const router = useRouter();
@@ -532,45 +572,49 @@ export function Navigation() {
 
   // Block scrolling and interaction with the page covered by the results.
   // The header and its search input remain available alongside the popup.
-  //
-  // What was there before is put back, not a fixed value: `VideoOverlay` locks
-  // the same property, and two locks that each reset it to a constant on the
-  // way out undo each other – closing a trailer opened from these results used
-  // to unlock the page under a panel that was still open.
   useEffect(() => {
     if (!isResultsOpen) return;
 
-    const background = Array.from(document.querySelectorAll<HTMLElement>(
-      '#main-content, footer, #tab-bar, a[href="#main-content"]',
-    ));
-    const previousInert = background.map((element) => element.getAttribute("inert"));
-
     // The debounce gives Tab time to leave the search box before the popup
-    // appears. Move focus out of covered content before making it inert.
-    if (background.some((element) => element.contains(document.activeElement))) {
+    // appears; focus that reached the page comes back to the box.
+    return coverPage(() => {
       const input = searchInputRef.current;
       if (input?.tabIndex === 0) input.focus();
       else searchToggleRef.current?.focus();
-    }
-    background.forEach((element) => element.setAttribute("inert", ""));
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      background.forEach((element, index) => {
-        const previous = previousInert[index];
-        if (previous === null) element.removeAttribute("inert");
-        else element.setAttribute("inert", previous);
-      });
-    };
+    }, true);
   }, [isResultsOpen]);
+
+  // The same for the menu sheet. It is opaque and as tall as the screen, so
+  // the page behind it was out of sight yet still in the tab order: Tab past
+  // its last link went on into a page nobody could see.
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+
+    // The sheet is drawn below `xl` only. A window widened past that while it
+    // is open would hide the sheet and leave the page inert with nothing over
+    // it, so the menu closes instead.
+    const fullHeader =
+      typeof window.matchMedia === "function"
+        ? window.matchMedia(FULL_HEADER_QUERY)
+        : null;
+    if (fullHeader?.matches) return;
+    const closeOnWiden = () => {
+      if (fullHeader?.matches) setIsMobileMenuOpen(false);
+    };
+    fullHeader?.addEventListener("change", closeOnWiden);
+
+    // Inert only. The menu has never locked the body's scroll, and doing so
+    // is a separate change from taking the page out of the tab order.
+    const uncover = coverPage(() => mobileMenuToggleRef.current?.focus(), false);
+    return () => {
+      fullHeader?.removeEventListener("change", closeOnWiden);
+      uncover();
+    };
+  }, [isMobileMenuOpen]);
 
   // The links look like `.nav-link` (header) and `.menu-link` / `.menu-tile`
   // (menu sheet) in globals.css, which light the current page from its
   // `aria-current` – so every link sets `aria-current` with `isActiveLink`.
-  const shortcutLabel = isAppleShortcut ? "⌘K" : "Ctrl K";
 
   return (
     <>
@@ -692,7 +736,11 @@ export function Navigation() {
               >
                 <Bookmark className="size-4" aria-hidden="true" />
                 {t("Watchlist", "Můj seznam")}
-                <WatchlistCounter />
+                {/* Pinned to the link's corner, out of the row's flow: the
+                    count is only known once storage is read, and inline it
+                    widened the link after hydration, nudging every other
+                    header link sideways. */}
+                <WatchlistCounter className="absolute -right-2 -top-2" />
               </Link>
             </div>
 
@@ -725,8 +773,17 @@ export function Navigation() {
                 <span className="hidden md:inline text-sm text-fg-subtle group-hover:text-fg-muted lg:pr-6" aria-hidden="true">
                   {t("Search", "Hledat")}
                 </span>
-                <span className="hidden md:inline-flex kbd" aria-hidden="true">
-                  {shortcutLabel}
+                {/* Both chords share one cell, the other kept invisible, so
+                    the key is as wide as "Ctrl K" on every platform: the
+                    chord is only known after hydration, and swapping one
+                    label for the other moved the whole header. */}
+                <span className="kbd hidden place-items-center md:inline-grid" aria-hidden="true">
+                  <span className={cn("col-start-1 row-start-1", !isAppleShortcut && "invisible")}>
+                    ⌘K
+                  </span>
+                  <span className={cn("col-start-1 row-start-1", isAppleShortcut && "invisible")}>
+                    Ctrl K
+                  </span>
                 </span>
               </button>
 
@@ -812,7 +869,11 @@ export function Navigation() {
                   "Hledat filmy, seriály a osobnosti",
                 )}
               </label>
-              <div className="relative mx-auto max-w-3xl">
+              {/* The card shadow is on this wrapper, not the input: as a
+                  utility there it replaced the halo `.field:focus` draws
+                  with the same property, leaving the site's main input a
+                  1px border change for a focus ring. */}
+              <div className="relative mx-auto max-w-3xl rounded-2xl shadow-[var(--shadow-card)]">
                 <input
                   id="search-input"
                   ref={searchInputRef}
@@ -823,7 +884,7 @@ export function Navigation() {
                   )}
                   value={searchQuery}
                   onChange={(e) => updateSearchQuery(e.target.value)}
-                  className="field h-14 rounded-2xl bg-surface pl-13 pr-12 text-lg shadow-[var(--shadow-card)]"
+                  className="field h-14 rounded-2xl bg-surface pl-13 pr-12 text-lg"
                   // The combobox pattern: the box owns the popup below it. The
                   // popup used to be a *modal* dialog, which told assistive
                   // technology that everything outside it – including this very

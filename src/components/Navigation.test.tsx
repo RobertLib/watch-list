@@ -200,6 +200,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.clearAllMocks();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   window.localStorage.clear();
 });
 
@@ -1077,6 +1078,116 @@ describe("the mobile menu", () => {
   });
 });
 
+/**
+ * The open sheet is opaque and as tall as the screen, but the page under it
+ * used to stay live: Tab past the menu's last link walked on into links nobody
+ * could see, and a screen reader's virtual cursor read the page as if no menu
+ * were there.
+ */
+describe("page behind the mobile menu", () => {
+  function page() {
+    return (
+      <>
+        <a href="#main-content">Skip to main content</a>
+        <Navigation />
+        <main id="main-content"><button>Page action</button></main>
+        <footer><a href="/about">Footer action</a></footer>
+        <nav id="tab-bar"><a href="/watchlist">Tab</a></nav>
+      </>
+    );
+  }
+
+  function background() {
+    return [
+      screen.getByText("Skip to main content"),
+      document.getElementById("main-content")!,
+      document.querySelector("footer")!,
+      document.getElementById("tab-bar")!,
+    ];
+  }
+
+  const toggle = () =>
+    screen.getByRole("button", { name: /^(Open|Close) menu$/ });
+
+  it("is inert while the menu is open, the header staying usable", async () => {
+    render(page(), { wrapper });
+    expect(background().every((element) => !element.hasAttribute("inert"))).toBe(true);
+
+    await act(async () => { fireEvent.click(toggle()); });
+
+    expect(background().every((element) => element.hasAttribute("inert"))).toBe(true);
+    expect(toggle().closest("[inert]")).toBeNull();
+    expect(document.getElementById("mobile-menu")!.closest("[inert]")).toBeNull();
+  });
+
+  it.each(["toggle", "Escape", "link", "pathname", "popstate", "unmount"])(
+    "comes back on %s",
+    async (action) => {
+      const view = render(page(), { wrapper });
+      const footer = document.querySelector("footer")!;
+      footer.setAttribute("inert", "existing");
+      await act(async () => { fireEvent.click(toggle()); });
+      const elements = background();
+
+      await act(async () => {
+        if (action === "toggle") fireEvent.click(toggle());
+        else if (action === "Escape") fireEvent.keyDown(document, { key: "Escape" });
+        else if (action === "link") {
+          fireEvent.click(
+            screen.getAllByRole("link", { name: "Movies" }).find(
+              (link) => link.closest("#mobile-menu"),
+            )!,
+          );
+        } else if (action === "pathname") {
+          pathname = "/movies";
+          view.rerender(page());
+        } else if (action === "popstate") fireEvent(window, new PopStateEvent("popstate"));
+        else view.unmount();
+      });
+
+      // A pre-existing `inert` is someone else's and is put back as it was.
+      expect(footer.getAttribute("inert")).toBe("existing");
+      expect(elements.filter((element) => element !== footer).every(
+        (element) => !element.hasAttribute("inert"),
+      )).toBe(true);
+    },
+  );
+
+  it("moves focus out of the page before taking it away", async () => {
+    render(page(), { wrapper });
+    const pageAction = screen.getByRole("button", { name: "Page action" });
+    pageAction.focus();
+
+    // A click on the toggle that left focus where it was, as Safari's does.
+    await act(async () => { fireEvent.click(toggle()); });
+
+    expect(document.activeElement).toBe(toggle());
+  });
+
+  /**
+   * The sheet is drawn below `xl` only. Opened, then widened past it, the
+   * window would show the full header over a page that took no clicks.
+   */
+  it("closes the menu instead when the window widens to the full header", async () => {
+    let listener: (() => void) | undefined;
+    const query = {
+      matches: false,
+      addEventListener: (_: string, callback: () => void) => { listener = callback; },
+      removeEventListener: () => { listener = undefined; },
+    };
+    vi.stubGlobal("matchMedia", (media: string) => ({ ...query, media, get matches() { return query.matches; } }));
+    render(page(), { wrapper });
+    await act(async () => { fireEvent.click(toggle()); });
+    expect(document.getElementById("main-content")!.hasAttribute("inert")).toBe(true);
+
+    query.matches = true;
+    await act(async () => { listener?.(); });
+
+    expect(toggle().getAttribute("aria-expanded")).toBe("false");
+    expect(document.getElementById("main-content")!.hasAttribute("inert")).toBe(false);
+  });
+});
+
 describe("the watchlist link", () => {
   function saveTitles(count: number) {
     window.localStorage.setItem(WATCHLIST_STORAGE_KEY, JSON.stringify(
@@ -1124,6 +1235,53 @@ describe("the watchlist link", () => {
     renderNav();
     await act(async () => {});
     expect(screen.getAllByRole("link", { name: "Watchlist", hidden: true })).toHaveLength(2);
+  });
+});
+
+/**
+ * The header is prerendered once for everyone and finished in the browser:
+ * the saved count and the platform's shortcut are only known after
+ * hydration. Neither may change the size of anything in the row, or every
+ * link beside it moves once the page has loaded.
+ */
+describe("the header holds still after hydration", () => {
+  it.each(["MacIntel", "Win32"] as const)(
+    "keeps both shortcut labels in the key on %s, showing one",
+    async (platform) => {
+      onPlatform(platform);
+      renderNav();
+      await act(async () => {});
+
+      const apple = screen.getByText("⌘K");
+      const other = screen.getByText("Ctrl K");
+      expect(apple.parentElement).toBe(other.parentElement);
+      expect(apple.classList.contains("invisible")).toBe(platform === "Win32");
+      expect(other.classList.contains("invisible")).toBe(platform === "MacIntel");
+    },
+  );
+
+  it("pins the saved count to the link's corner, out of the row", async () => {
+    window.localStorage.setItem(WATCHLIST_STORAGE_KEY, JSON.stringify([
+      { id: 1, title: "Film", mediaType: "movie", addedAt: "2026-01-01T00:00:00.000Z" },
+    ]));
+    renderNav();
+    await act(async () => {});
+
+    const header = screen.getByRole("navigation", { name: "Main menu" });
+    const badge = header.querySelector('a[href="/watchlist"] > .bg-accent')!;
+    expect(badge.classList.contains("absolute")).toBe(true);
+  });
+
+  /**
+   * A shadow utility on the box replaced the halo `.field:focus` draws with the
+   * same property – utilities win over components – and the site's main
+   * input was left with a 1px border change for a focus ring.
+   */
+  it("leaves the search box's box-shadow to its focus ring", async () => {
+    renderNav();
+    await openSearch();
+
+    expect(screen.getByRole("combobox").className).not.toMatch(/(^|\s)(focus:)?shadow-/);
   });
 });
 

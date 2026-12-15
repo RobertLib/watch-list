@@ -267,11 +267,14 @@ describe("tvAnswers", () => {
   it("adds up the build's sum of the aired episodes when it has one", () => {
     // TMDB lists no typical runtime for most series now; the build reads the
     // seasons and adds up what has aired.
-    const answers = tvAnswers(show({ episode_run_time: [] }), "cs", { episodes: 42, minutes: 2724 });
+    const answers = tvAnswers(show({ episode_run_time: [], number_of_episodes: 42 }), "cs", {
+      episodes: 42,
+      minutes: 2724,
+    });
     expect(answerTo(answers, "Jak dlouho")).toBe(
       "Celý seriál Perníkový táta trvá zhruba 45 hodin: 42 epizod po asi 65 minutách.",
     );
-    const short = tvAnswers(show({ episode_run_time: [] }), "en", { episodes: 3, minutes: 75 });
+    const short = tvAnswers(show({ episode_run_time: [], number_of_episodes: 3 }), "en", { episodes: 3, minutes: 75 });
     expect(answerTo(short, "How long")).toBe(
       "Watching all of Perníkový táta takes about 75 minutes: 3 episodes of around 25 minutes each.",
     );
@@ -288,6 +291,96 @@ describe("tvAnswers", () => {
     // Stranger Things' finale ran 129 minutes: 42 of those would be 90 hours.
     const finale = show({ episode_run_time: [], last_episode_to_air: episode(5, 8, "2025-12-31", 129) });
     expect(answerTo(tvAnswers(finale, "en"), "How long")).toBeUndefined();
+  });
+
+  it("says how many of the episodes have aired when TMDB counts announced ones too", () => {
+    const airing = show({ status: "Returning Series", number_of_seasons: 2, number_of_episodes: 18, episode_run_time: [] });
+    const sum = { episodes: 14, minutes: 700 };
+    expect(answerTo(tvAnswers(airing, "en", sum), "How many")).toBe(
+      "Perníkový táta has 2 seasons and 18 episodes, 14 aired so far.",
+    );
+    expect(answerTo(tvAnswers(airing, "en", sum), "How long")).toBe(
+      "The episodes of Perníkový táta aired so far take about 12 hours to watch: 14 episodes of around 50 minutes each.",
+    );
+    expect(answerTo(tvAnswers(airing, "cs", sum), "Kolik řad")).toBe(
+      "Seriál Perníkový táta má 2 řady a 18 epizod, zatím vyšlo 14.",
+    );
+    expect(answerTo(tvAnswers(airing, "cs", sum), "Jak dlouho")).toBe(
+      "Zatím odvysílané epizody seriálu Perníkový táta trvají dohromady zhruba 12 hodin: 14 epizod po asi 50 minutách.",
+    );
+    // The Czech verb agrees with the count.
+    const fewer = (episodes: number) =>
+      answerTo(tvAnswers(airing, "cs", { episodes, minutes: episodes * 50 }), "Kolik řad");
+    expect(fewer(1)).toBe("Seriál Perníkový táta má 2 řady a 18 epizod, zatím vyšla 1.");
+    expect(fewer(3)).toBe("Seriál Perníkový táta má 2 řady a 18 epizod, zatím vyšly 3.");
+    // Every episode aired: one number, as before.
+    expect(answerTo(tvAnswers(airing, "en", { episodes: 18, minutes: 900 }), "How many")).toBe(
+      "Perníkový táta has 2 seasons and 18 episodes.",
+    );
+  });
+});
+
+describe("tvAnswers around specials (season 0)", () => {
+  const season = (season_number: number, air_date: string | null) =>
+    ({ id: season_number, name: "", overview: "", poster_path: null, season_number, episode_count: 8, air_date, vote_average: 0 });
+  const seasons = [
+    season(0, "2021-12-24"),
+    season(1, "2021-03-01"),
+    season(2, "2022-03-01"),
+    season(3, "2023-03-01"),
+    season(4, "2024-03-01"),
+    season(5, null),
+  ];
+
+  it("dates the next season when a special aired last, not a premiere", () => {
+    const afterSpecial = show({
+      status: "Returning Series",
+      seasons,
+      last_air_date: "2025-12-25",
+      last_episode_to_air: episode(0, 4, "2025-12-25"),
+      next_episode_to_air: episode(5, 1, "2027-04-01"),
+    });
+    expect(tvAnswers(afterSpecial, "en")).toContainEqual({
+      question: "When does season 5 of Perníkový táta come out?",
+      answer: "Season 5 of Perníkový táta starts on April 1, 2027.",
+    });
+    expect(answerTo(tvAnswers(afterSpecial, "en"), "When does Perníkový táta come out")).toBeUndefined();
+    // Nothing scheduled: the regular run's answer, not silence.
+    expect(answerTo(tvAnswers({ ...afterSpecial, next_episode_to_air: null }, "cs"), "Bude 5. řada")).toBe(
+      "Seriál Perníkový táta zrušený není, ale 5. řada zatím nemá datum.",
+    );
+    // Without dated seasons, a next season 5 still means four came before.
+    expect(answerTo(tvAnswers({ ...afterSpecial, seasons: [] }, "en"), "When does season 5")).toBe(
+      "Season 5 of Perníkový táta starts on April 1, 2027.",
+    );
+  });
+
+  it("names a special next as a special, never season 0", () => {
+    const special = show({
+      status: "Returning Series",
+      seasons,
+      last_air_date: "2024-04-19",
+      last_episode_to_air: episode(4, 8, "2024-04-19"),
+      next_episode_to_air: episode(0, 12, "2026-12-25"),
+    });
+    expect(tvAnswers(special, "en")).toContainEqual({
+      question: "When is the next episode of Perníkový táta?",
+      answer: "The next episode of Perníkový táta is a special, out on December 25, 2026.",
+    });
+    expect(tvAnswers(special, "cs")).toContainEqual({
+      question: "Kdy vyjde další epizoda seriálu Perníkový táta?",
+      answer: "Příští epizoda seriálu Perníkový táta je speciál a vyjde 25. prosince 2026.",
+    });
+    for (const locale of ["en", "cs"] as const) {
+      const text = tvAnswers({ ...special, next_episode_to_air: episode(0, 1, "2026-12-25") }, locale)
+        .map((entry) => `${entry.question} ${entry.answer}`)
+        .join(" ");
+      expect(text).not.toMatch(/season 0|0\. řad/i);
+    }
+    // A special with no date yet: the regular run's answer stands.
+    expect(answerTo(tvAnswers({ ...special, next_episode_to_air: episode(0, 12, null) }, "en"), "Will there be")).toBe(
+      "Perníkový táta hasn't been canceled, but season 5 has no release date yet.",
+    );
   });
 });
 
@@ -347,5 +440,16 @@ describe("award answers", () => {
     expect(
       movieAnswers(movie(), "en", "2026-12-15").some((answer) => /Oscar|Emmy|Lion/.test(answer.question)),
     ).toBe(false);
+  });
+
+  it("never calls a comedy a drama winner: 1957's series awards went by length", () => {
+    const caesar = tvAnswers(show({ id: 11389, name: "Caesar's Hour" }), "en");
+    expect(answerTo(caesar, "Did Caesar's Hour win")).toBe(
+      "Yes. Caesar's Hour won the Emmy for Outstanding Comedy Series in 1957.",
+    );
+    const bilko = tvAnswers(show({ id: 11747, name: "The Phil Silvers Show" }), "en");
+    expect(answerTo(bilko, "Did The Phil Silvers Show win")).toBe(
+      "Yes. The Phil Silvers Show won the Emmy for Outstanding Comedy Series in 1956, 1957, and 1958.",
+    );
   });
 });

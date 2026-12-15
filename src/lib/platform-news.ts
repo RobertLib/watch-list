@@ -24,9 +24,17 @@ export interface PlatformNews {
   region: string;
   /** The first day this service's catalogue was tracked. */
   since: string;
-  /** Newest first, at most `NEWS_LIMIT` (see the script). */
+  /** Newest first, at most `NEWS_LIMIT`. */
   items: PlatformArrival[];
 }
+
+/** The most titles one service's list holds: the script's `NEWS_LIMIT`. */
+export const NEWS_LIMIT = 100;
+
+/** How many days back a "new on" page reaches: the script's `NEWS_DAYS`. */
+export const NEWS_DAYS = 30;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Whether a "new on" page lists enough to be indexed – the same bar as the
@@ -35,6 +43,49 @@ export interface PlatformNews {
  */
 export function isIndexableNews(news: PlatformNews | null): boolean {
   return news !== null && news.items.length >= MIN_INDEXABLE_LANDING_RESULTS;
+}
+
+/**
+ * Whether the list stopped at `NEWS_LIMIT`. A service that added more over the
+ * thirty days shows only its latest hundred – a busy one's may reach back a few
+ * days – so its page says "the latest 100", never "everything in 30 days". A
+ * list of exactly a hundred reads the same way, which is just as true.
+ */
+export function isCappedNews(news: PlatformNews | null): boolean {
+  return news !== null && news.items.length >= NEWS_LIMIT;
+}
+
+/**
+ * The days a "new on" page covers (`YYYY-MM-DD`, UTC): the `NEWS_DAYS` up to
+ * the build's, but not before tracking began – nothing earlier could be seen to
+ * arrive. A build that tracked nothing covers `today` alone.
+ */
+export function newsWindow(news: PlatformNews | null, today: string): { from: string; to: string } {
+  if (!news) return { from: today, to: today };
+  const start = new Date(Date.parse(`${news.updated}T00:00:00Z`) - (NEWS_DAYS - 1) * DAY_MS)
+    .toISOString()
+    .slice(0, 10);
+  return { from: start > news.since ? start : news.since, to: news.updated };
+}
+
+/**
+ * The month or months those days fall in, for the page's title: "December
+ * 2026", "November–December 2026", "December 2026 – January 2027" (in Czech
+ * „listopad–prosinec 2026“). The page is a rolling thirty days, not a calendar
+ * month: on 2 January it is nearly all December, and naming it January's would
+ * promise a search for January's arrivals what it does not have.
+ */
+export function formatNewsWindow(news: PlatformNews | null, locale: Locale, today: string): string {
+  const { from, to } = newsWindow(news, today);
+  if (from.slice(0, 7) === to.slice(0, 7)) return formatMonth(to, locale);
+  if (from.slice(0, 4) !== to.slice(0, 4)) {
+    return `${formatMonth(from, locale)} – ${formatMonth(to, locale)}`;
+  }
+  const month = new Intl.DateTimeFormat(locale === "cs" ? "cs-CZ" : "en-US", {
+    month: "long",
+    timeZone: "UTC",
+  }).format(new Date(`${from}T00:00:00Z`));
+  return `${month}–${formatMonth(to, locale)}`;
 }
 
 /** The arrivals grouped by day, newest day first, each day in list order. */

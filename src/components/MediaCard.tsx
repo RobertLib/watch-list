@@ -415,15 +415,17 @@ export function MediaCard({
             </div>
           )}
 
-          {/* Watchlist and watched buttons. Always there on a touch screen;
-              on a desktop they come up with the hover, and stay up once
-              they say something (saved, seen). */}
+          {/* Watchlist and watched buttons. On show unless the screen can
+              hover: `.card-quick` in globals.css hides them only under
+              `(hover: hover)`, until the card is hovered or focused. Tied to
+              `isMobile` they were hidden on every touch screen 768px or
+              wider – a tablet, a phone on its side – where no hover ever
+              brought them back, yet a tap on the corner still saved the
+              title. `data-pinned` keeps them up once they say something
+              (saved, seen) or the details are open. */}
           <div
-            className={cn(
-              "card-quick",
-              !isMobile && !saved && !watched && !isOverlayVisible &&
-                "opacity-0 group-hover:opacity-100 focus-within:opacity-100",
-            )}
+            className="card-quick"
+            data-pinned={saved || watched || isOverlayVisible || undefined}
           >
             <WatchlistButton item={item} variant="compact" />
             <WatchedButton item={item} variant="compact" />

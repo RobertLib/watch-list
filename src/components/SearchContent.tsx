@@ -17,7 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import { MediaGrid } from "@/components/MediaGrid";
-import { LinkedTitle, UnreadableLink, isIdLink } from "@/components/LinkedTitle";
+import { LinkedTitle, UnreadableLink, UnreadableLinkNote, isIdLink } from "@/components/LinkedTitle";
 import { PersonGrid } from "@/components/PersonGrid";
 import { LoadingSection } from "@/components/LoadingSpinner";
 import { LoadFailureNotice } from "@/components/LoadFailureNotice";
@@ -26,7 +26,7 @@ import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useSettingsKey } from "@/hooks/useSettings";
 import { tmdbApi } from "@/lib/tmdb";
 import { sanitizePage } from "@/lib/discover-filters";
-import { parseTitleLink, sharedQuery } from "@/lib/title-links";
+import { parseTitleLink, sharedQuery, wordsBesideLink } from "@/lib/title-links";
 import type { MediaItem, MediaType } from "@/types/tmdb";
 import { useLocale, useT } from "@/i18n/LocaleProvider";
 import { formatCount, formatNumber } from "@/i18n/format";
@@ -75,7 +75,17 @@ function SearchResults() {
   const link = useMemo(() => parseTitleLink(shared.slice(0, MAX_SHARED_LENGTH)), [shared]);
   // A link with the title's name in its address is a search for that name; a
   // link with an id is looked up instead (`LinkedTitle`), and searches nothing.
-  const query = link?.kind === "search" ? link.query : link ? "" : typed;
+  // One that names nothing – Netflix's numbers – is a search for the words that
+  // came with it, if any did: a share's `title`, or the text around the link.
+  const unread = link?.kind === "unreadable" || link?.kind === "unknown" ? link : null;
+  const query =
+    link?.kind === "search"
+      ? link.query
+      : unread
+        ? readQuery(wordsBesideLink(searchParams))
+        : link
+          ? ""
+          : typed;
   const page = sanitizePage(Number(searchParams.get("page")) || 1);
   const settingsKey = useSettingsKey();
   const locale = useLocale();
@@ -91,7 +101,7 @@ function SearchResults() {
   );
 
   if (isIdLink(link)) return <LinkedTitle link={link} />;
-  if (link?.kind === "unreadable" || link?.kind === "unknown") return <UnreadableLink link={link} />;
+  if (unread && !query) return <UnreadableLink link={unread} />;
   if (!query) return <EmptyQuery />;
   if (isLoading) return <SearchSkeleton />;
 
@@ -167,6 +177,7 @@ function SearchResults() {
             )}
           </p>
         )}
+        {unread && <UnreadableLinkNote link={unread} />}
         {!failed && (
           <p className="tabular mt-4 text-base text-fg-muted sm:mt-5 sm:text-lg">
             {totalResults > 0

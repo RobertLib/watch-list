@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   CATALOG_SERVICES,
   FORGET_AFTER_DAYS,
+  MAX_HELD_DAYS,
   NEWS_DAYS,
+  NEWS_LIMIT as SCRIPT_NEWS_LIMIT,
   RETURN_AFTER_DAYS,
   advanceService,
   arrivalsOf,
@@ -18,10 +20,15 @@ import {
   streamingPlatformProviderFilter,
 } from "./streaming-landing";
 import {
+  NEWS_DAYS as PAGE_NEWS_DAYS,
+  NEWS_LIMIT,
   arrivalsByDay,
   formatDay,
   formatMonth,
+  formatNewsWindow,
+  isCappedNews,
   isIndexableNews,
+  newsWindow,
   type PlatformArrival,
   type PlatformNews,
 } from "./platform-news";
@@ -31,6 +38,8 @@ interface ServiceState {
   since: number;
   movie: Entry[];
   tv: Entry[];
+  held?: number;
+  heldOn?: number;
 }
 
 const TODAY = dayNumber(new Date("2026-12-15T12:00:00Z"));
@@ -110,11 +119,55 @@ describe("advanceService", () => {
     expect(entry(state, "movie", 600)).toBeUndefined();
   });
 
-  it("does not believe a catalogue that shrank overnight", () => {
+  it("does not believe a catalogue that shrank overnight, and says so loudly", () => {
     const yesterday = catalogue(TODAY - 1);
-    const { state, note } = advanceService(yesterday, ids([...range(1, 100), 500]), TODAY);
-    expect(state).toBe(yesterday);
-    expect(note).toMatch(/keeping the previous state/);
+    const { state, note, warning } = advanceService(yesterday, ids([...range(1, 100), 500]), TODAY);
+    expect(state).toEqual({ ...yesterday, held: 1, heldOn: TODAY });
+    expect(note).toMatch(/keeping the previous state \(day 1 of 3/);
+    expect(warning).toBe(true);
+  });
+
+  it("holds a smaller catalogue off for three days, however many builds read them", () => {
+    const smaller = ids(range(1, 100));
+    let state: ServiceState = catalogue(TODAY - 1);
+    for (const day of [TODAY, TODAY, TODAY + 1, TODAY + 2, TODAY + 2]) {
+      const advanced = advanceService(state, smaller, day);
+      expect(advanced.warning).toBe(true);
+      state = advanced.state;
+    }
+    expect(state).toMatchObject({ held: MAX_HELD_DAYS, heldOn: TODAY + 2 });
+    // Every film is still there as of the day before the first held one.
+    expect(state.movie).toHaveLength(200);
+    expect(entry(state, "movie", 150)).toEqual([150, 0, TODAY - 1]);
+  });
+
+  it("takes a catalogue still smaller after the days held, with nothing in it counted as new", () => {
+    const held = { ...catalogue(TODAY - 1), held: MAX_HELD_DAYS, heldOn: TODAY + 2 };
+    held.movie.push([300, TODAY - 5, TODAY - 1]);
+    const { state, note, warning } = advanceService(held, ids([...range(1, 100), 300, 900]), TODAY + 3);
+    expect(warning).toBe(true);
+    expect(note).toMatch(/for 4 days; taking that as the catalogue now/);
+    expect(state).not.toHaveProperty("held");
+    expect(state).not.toHaveProperty("heldOn");
+    // New to the state, but not news: the service has not been watched closely enough to say when it came.
+    expect(entry(state, "movie", 900)).toEqual([900, 0, TODAY + 3]);
+    // A recent arrival still there keeps its day.
+    expect(entry(state, "movie", 300)).toEqual([300, TODAY - 5, TODAY + 3]);
+    // What is gone is remembered as gone, so a return within a month is not news either.
+    expect(entry(state, "movie", 150)).toEqual([150, 0, TODAY - 1]);
+    // And the next day compares with the smaller catalogue: the same answer is an ordinary day.
+    const next = advanceService(state, ids([...range(1, 100), 300, 900]), TODAY + 4);
+    expect(next.note).toBeUndefined();
+    expect(next.warning).toBeUndefined();
+  });
+
+  it("ends a run of held days at the first day believed", () => {
+    const held = { ...catalogue(TODAY - 1), held: 2, heldOn: TODAY };
+    const { state, warning } = advanceService(held, ids(range(1, 200)), TODAY + 1);
+    expect(warning).toBeUndefined();
+    expect(state).not.toHaveProperty("held");
+    const smaller = advanceService(state, ids(range(1, 100)), TODAY + 2);
+    expect(smaller.state).toMatchObject({ held: 1, heldOn: TODAY + 2 });
   });
 
   it("reads a day that added a large part of a catalogue as a remapping, not news", () => {
@@ -286,5 +339,37 @@ describe("platform news on the pages", () => {
     expect(isIndexableNews(null)).toBe(false);
     expect(isIndexableNews(news(9))).toBe(false);
     expect(isIndexableNews(news(10))).toBe(true);
+  });
+
+  const tracked = (updated: string, since = "2026-01-01"): PlatformNews => ({ updated, region: "US", since, items: [] });
+
+  it("knows the script's limits", () => {
+    expect(NEWS_LIMIT).toBe(SCRIPT_NEWS_LIMIT);
+    expect(PAGE_NEWS_DAYS).toBe(NEWS_DAYS);
+  });
+
+  it("calls a list that reached the limit the latest, not all", () => {
+    const capped = { ...tracked("2026-12-15"), items: range(1, NEWS_LIMIT).map((id) => item(id, "2026-12-15")) };
+    expect(isCappedNews(null)).toBe(false);
+    expect(isCappedNews({ ...capped, items: capped.items.slice(1) })).toBe(false);
+    expect(isCappedNews(capped)).toBe(true);
+  });
+
+  it("covers the thirty days up to the build's, from the day tracking began at the latest", () => {
+    // The arrivals listed go back to the 16th: `arrivalsOf` keeps `today - first < NEWS_DAYS`.
+    expect(newsWindow(tracked("2026-12-15"), "2026-12-15")).toEqual({ from: "2026-11-16", to: "2026-12-15" });
+    expect(newsWindow(tracked("2026-12-20", "2026-12-14"), "2026-12-20")).toEqual({ from: "2026-12-14", to: "2026-12-20" });
+    expect(newsWindow(null, "2026-12-20")).toEqual({ from: "2026-12-20", to: "2026-12-20" });
+  });
+
+  it("names the months the thirty days fall in, in either language", () => {
+    expect(formatNewsWindow(tracked("2026-12-15"), "en", "2026-12-15")).toBe("November–December 2026");
+    expect(formatNewsWindow(tracked("2026-12-15"), "cs", "2026-12-15")).toBe("listopad–prosinec 2026");
+    expect(formatNewsWindow(tracked("2026-12-31"), "en", "2026-12-31")).toBe("December 2026");
+    expect(formatNewsWindow(tracked("2027-01-02"), "en", "2027-01-02")).toBe("December 2026 – January 2027");
+    expect(formatNewsWindow(tracked("2027-01-02"), "cs", "2027-01-02")).toBe("prosinec 2026 – leden 2027");
+    // The first days of tracking cover only those days.
+    expect(formatNewsWindow(tracked("2026-12-20", "2026-12-14"), "en", "2026-12-20")).toBe("December 2026");
+    expect(formatNewsWindow(null, "cs", "2026-12-20")).toBe("prosinec 2026");
   });
 });

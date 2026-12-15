@@ -19,12 +19,18 @@ import { useLocale } from "./LocaleProvider";
  *
  * A link between the two trees – the language switch – is a full page load
  * anyway, because each tree has its own root layout.
+ *
+ * And it never prefetches, whatever it is given: `scripts/postbuild.mjs`
+ * deletes the files a prefetch reads (see `eslint.config.mjs`). The lint rule
+ * asks every call for `prefetch={false}` so the intent is on the page, but a
+ * rule reads names, and an alias or a spread of props slips past it; this is
+ * what holds whatever slips. The type takes only `false` for the same reason.
  */
 export default function Link({
   href,
   rel,
   ...props
-}: ComponentProps<typeof NextLink>) {
+}: Omit<ComponentProps<typeof NextLink>, "prefetch"> & { prefetch?: false }) {
   const locale = useLocale();
   const target = typeof href === "string" ? localizeHref(href, locale) : href;
   const nofollow =
@@ -36,6 +42,8 @@ export default function Link({
       href={target}
       rel={nofollow ? (rel ? `${rel} nofollow` : "nofollow") : rel}
       {...props}
+      // After the spread, so nothing in it can turn prefetching back on.
+      prefetch={false}
     />
   );
 }

@@ -71,11 +71,15 @@ beforeEach(() => {
   state.watched = new Set();
   state.region = "CZ";
   state.selectedProviderIds = [];
+  // The day the served file was built: the thirty days count back from today.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-20T09:00:00Z"));
 });
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe("NewlyAvailable", () => {
@@ -115,6 +119,13 @@ describe("NewlyAvailable", () => {
     expect(screen.getByRole("heading", { name: "Newly streaming from your watchlist" })).toBeTruthy();
     expect(screen.getByText(/1 title on your list came to a streaming service in the last 30 days\./)).toBeTruthy();
     expect(screen.getByRole("link", { name: /Počátek/ }).textContent).toContain("Hulu · Dec 19");
+  });
+
+  it("says nothing from a file the deploys left behind a month ago", async () => {
+    vi.setSystemTime(new Date("2027-01-25T09:00:00Z"));
+    serve("CZ", { netflix: { movie: [[1, day("2026-12-19")]], tv: [] } });
+    await show();
+    expect(screen.queryByRole("heading")).toBeNull();
   });
 
   it("renders nothing when nothing on the list is new", async () => {

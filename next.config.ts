@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 import {
   encodeLikePageIds,
   encodePrerenderedTitles,
+  encodeRenamedSlugs,
 } from "./src/lib/prerendered-titles";
 import {
   likePageTitles,
@@ -23,6 +24,20 @@ import {
  */
 function prerenderedTitleIds(locale: "en" | "cs"): string {
   return encodePrerenderedTitles({
+    movie: prerenderedTitles("movie", locale),
+    tv: prerenderedTitles("tv", locale),
+    person: prerenderedTitles("person", locale),
+  });
+}
+
+/**
+ * Beside it, the slugs of the published titles TMDB has renamed since, whole:
+ * their pages keep the old slug, and a link built from the new name has to
+ * find them (`encodeRenamedSlugs`). From the same list, so the same in the
+ * server and the browser; usually empty.
+ */
+function renamedTitleSlugs(locale: "en" | "cs"): string {
+  return encodeRenamedSlugs({
     movie: prerenderedTitles("movie", locale),
     tv: prerenderedTitles("tv", locale),
     person: prerenderedTitles("person", locale),
@@ -66,9 +81,11 @@ const nextConfig: NextConfig = {
   },
   env: {
     PRERENDERED_TITLE_IDS: prerenderedTitleIds("en"),
+    RENAMED_TITLE_SLUGS: renamedTitleSlugs("en"),
     LIKE_PAGE_TITLE_IDS: likePageTitleIds("en"),
     // The Czech tree's own, smaller list, under the slugs of the Czech names.
     PRERENDERED_TITLE_IDS_CS: prerenderedTitleIds("cs"),
+    RENAMED_TITLE_SLUGS_CS: renamedTitleSlugs("cs"),
     LIKE_PAGE_TITLE_IDS_CS: likePageTitleIds("cs"),
   },
   images: {

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   arrivalsUrl,
   formatArrivalDay,
@@ -50,6 +50,15 @@ describe("isArrivalIndex", () => {
 });
 
 describe("newlyAvailable", () => {
+  // The index's own day, unless a test says otherwise.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-20T09:00:00Z"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   const arrivals = index({
     netflix: { movie: [[1, day("2026-12-19")], [2, day("2026-11-01")]], tv: [[3, day("2026-12-10")]] },
     "hbo-max": { movie: [[1, day("2026-12-05")]], tv: [] },
@@ -83,6 +92,25 @@ describe("newlyAvailable", () => {
   it("forgets an arrival older than thirty days before the build's day", () => {
     const edge = index({ netflix: { movie: [[1, day("2026-11-20")], [2, day("2026-11-21")]], tv: [] } });
     expect(newlyAvailable(edge, watchlist, []).map(({ item: { id } }) => id)).toEqual([2]);
+  });
+
+  it("counts the thirty days back from today, so a file the deploys left behind falls silent", () => {
+    // Deploys stopped on 20 December; it is now 5 January.
+    const now = new Date("2027-01-05T09:00:00Z");
+    const stale = index({ netflix: { movie: [[1, day("2026-12-06")], [2, day("2026-12-07")], [4, day("2026-12-19")]], tv: [] } });
+    expect(newlyAvailable(stale, watchlist, [], undefined, now).map(({ item: { id } }) => id)).toEqual([4, 2]);
+    expect(newlyAvailable(stale, watchlist, [], undefined, new Date("2027-02-01T00:00:00Z"))).toEqual([]);
+  });
+
+  it("counts from the file's day where the visitor's clock is behind it", () => {
+    const edge = index({ netflix: { movie: [[1, day("2026-11-20")], [2, day("2026-11-21")]], tv: [] } });
+    const behind = new Date("2026-12-18T09:00:00Z");
+    expect(newlyAvailable(edge, watchlist, [], undefined, behind).map(({ item: { id } }) => id)).toEqual([2]);
+  });
+
+  it("counts from today when the file's day cannot be read", () => {
+    const undated = index({ netflix: { movie: [[1, day("2026-11-19")], [2, day("2026-12-19")]], tv: [] } }, "CZ", "soon");
+    expect(newlyAvailable(undated, watchlist, []).map(({ item: { id } }) => id)).toEqual([2]);
   });
 
   it("leaves out what was already watched", () => {

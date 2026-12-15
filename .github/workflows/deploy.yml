@@ -28,6 +28,14 @@ on:
         description: "Submit every sitemap URL to IndexNow, not only the new ones"
         type: boolean
         default: false
+      # Only for the first deploy to a new address, or the first that tracks a
+      # new region: a build whose live sitemap or catalogue state answers 404
+      # otherwise fails, because a site that is down answers 404 too
+      # (`FIRST_DEPLOY_ENV` in `scripts/published-titles.mjs`).
+      first_deploy:
+        description: "First deploy: nothing live to keep yet (404s from the live sitemap and catalogue state are expected)"
+        type: boolean
+        default: false
   schedule:
     - cron: "17 4 * * *"
 
@@ -161,6 +169,7 @@ jobs:
           NEXT_PUBLIC_TMDB_API_TOKEN: ${{ secrets.NEXT_PUBLIC_TMDB_API_TOKEN }}
           NEXT_PUBLIC_BASE_URL: https://www.watch-list.me
           NEXT_PUBLIC_GA_MEASUREMENT_ID: ${{ vars.NEXT_PUBLIC_GA_MEASUREMENT_ID || secrets.NEXT_PUBLIC_GA_MEASUREMENT_ID }}
+          FIRST_DEPLOY: ${{ inputs.first_deploy && '1' || '' }}
 
       # Before the deploy, on purpose: the live site still serves the previous
       # sitemap, and what the new one lists beyond it is what this deploy adds.

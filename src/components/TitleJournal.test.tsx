@@ -59,6 +59,44 @@ describe("TitleJournal", () => {
     expect(getTitleJournalSnapshot()["movie-550"].note).toBe("Half a thought");
   });
 
+  // Closing or reloading the tab unmounts nothing and leaves no field, so
+  // neither of the saves above ran: the last words before it were lost.
+  it("saves a note typed just before the tab goes hidden, without waiting for the pause", async () => {
+    render(<TitleJournal id={550} mediaType="movie" title="Fight Club" />);
+    const note = screen.getByLabelText("Note");
+    fireEvent.focus(note);
+    fireEvent.change(note, { target: { value: "Before the tab closed" } });
+
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    try {
+      fireEvent(document, new Event("visibilitychange"));
+      await flush();
+    } finally {
+      visibility.mockRestore();
+    }
+
+    expect(getTitleJournalSnapshot()["movie-550"].note).toBe("Before the tab closed");
+  });
+
+  it("saves a note typed just before a reload on pagehide, and not again after the pause", async () => {
+    render(<TitleJournal id={550} mediaType="movie" title="Fight Club" />);
+    const note = screen.getByLabelText("Note");
+    fireEvent.focus(note);
+    fireEvent.change(note, { target: { value: "Before the reload" } });
+
+    fireEvent(window, new Event("pagehide"));
+    await flush();
+    expect(getTitleJournalSnapshot()["movie-550"].note).toBe("Before the reload");
+
+    // The pause's own save was cancelled with it, and a page shown again
+    // with nothing new typed has nothing to save.
+    const updatedAt = getTitleJournalSnapshot()["movie-550"].updatedAt;
+    vi.setSystemTime(new Date(2026, 11, 15, 13));
+    fireEvent(window, new Event("pagehide"));
+    await act(async () => { await vi.advanceTimersByTimeAsync(800); });
+    expect(getTitleJournalSnapshot()["movie-550"].updatedAt).toBe(updatedAt);
+  });
+
   it("counts viewings only for a title that is watched, and adds and removes them", async () => {
     const { rerender } = render(<TitleJournal id={550} mediaType="movie" title="Fight Club" />);
     expect(screen.queryByRole("button", { name: "Watched again" })).toBeNull();

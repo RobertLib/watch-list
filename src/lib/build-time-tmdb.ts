@@ -73,11 +73,14 @@ import { tmdbApi } from "./tmdb";
 import {
   CINEMA_FEED_SIZE,
   EPISODE_FEED_SHOWS,
+  calendarFeedUrl,
   calendarFeedWindow,
   cinemaFeedEvents,
   episodeFeedEvents,
+  feedCandidateIds,
   feedSeasons,
   isFeedShow,
+  publishedFeedIds,
   type CalendarFeedKind,
 } from "./calendar-feeds";
 import type { CalendarEvent } from "./release-calendar";
@@ -756,6 +759,35 @@ async function settledFound<T, R>(items: T[], load: (item: T) => Promise<R>): Pr
   });
 }
 
+// A feed the live site does not answer for in this long is read as absent.
+const PUBLISHED_FEED_TIMEOUT_MS = 15_000;
+
+/**
+ * The titles the feed now live on the site holds (`publishedFeedIds`), so the
+ * build keeps them while their dates are in the window.
+ *
+ * Never a reason to fail a deployment: a 404 is the first build that writes
+ * the feed, and any other failure – the site down, a timeout – builds from
+ * today's titles alone, which is all the feed was before this read existed.
+ */
+async function readPublishedFeedIds(kind: CalendarFeedKind, locale: Locale): Promise<number[]> {
+  const url = calendarFeedUrl(kind, locale);
+  try {
+    const response = await fetch(url, {
+      // The live file as of this build, never a copy Next's data cache kept
+      // from an earlier one; `force-static` routes do not bail on `no-store`.
+      cache: "no-store",
+      signal: AbortSignal.timeout(PUBLISHED_FEED_TIMEOUT_MS),
+    });
+    if (response.status === 404) return [];
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return publishedFeedIds(await response.text(), kind, locale);
+  } catch (error) {
+    console.warn(`Could not read the published ${url}; building it from today's titles alone.`, error);
+    return [];
+  }
+}
+
 /**
  * The events of one public calendar (`calendar-feeds.ts`), as of the build.
  *
@@ -764,6 +796,11 @@ async function settledFound<T, R>(items: T[], load: (item: T) => Promise<R>): Pr
  * Episodes: the most popular series on the language's streaming services with
  * something airing in the window, then the season or two around it, because a
  * series' details name only its next episode and the feed wants all of them.
+ *
+ * Both also read every title the published feed holds (`feedCandidateIds`): a
+ * subscribed calendar mirrors the file, and a title that dropped out of today's
+ * top few dozen would otherwise vanish from it and come back the next day.
+ * Whether it stays is then the window's to say, like any other title's.
  */
 export const getCalendarFeedSnapshot = cache(
   (kind: CalendarFeedKind, locale: Locale = "en"): Promise<CalendarEvent[] | null> =>
@@ -772,6 +809,7 @@ export const getCalendarFeedSnapshot = cache(
       async () => {
         const window = calendarFeedWindow(kind, todayLocal());
         const pages = [1, 2, 3];
+        const published = await readPublishedFeedIds(kind, locale);
 
         if (kind === "cinema") {
           const listed = (
@@ -779,8 +817,11 @@ export const getCalendarFeedSnapshot = cache(
               pages.map((page) => tmdbDiscoverApi.discoverCinemaReleases(page, window.from, window.to)),
             )
           ).flatMap((page) => page.results);
-          const ids = [...new Set(listed.filter((film) => !film.adult).map((film) => film.id))]
-            .slice(0, CINEMA_FEED_SIZE);
+          const ids = feedCandidateIds(
+            listed.filter((film) => !film.adult).map((film) => film.id),
+            published,
+            CINEMA_FEED_SIZE,
+          );
           const films = await settledFound(ids, (id) => tmdbApi.getMovieDetails(id, "release_dates"));
           return cinemaFeedEvents(films, DEFAULT_REGION_FOR[locale], window, locale);
         }
@@ -793,7 +834,11 @@ export const getCalendarFeedSnapshot = cache(
             ),
           )
         ).flatMap((page) => page.results);
-        const ids = [...new Set(listed.filter(isFeedShow).map((show) => show.id))].slice(0, EPISODE_FEED_SHOWS);
+        const ids = feedCandidateIds(
+          listed.filter(isFeedShow).map((show) => show.id),
+          published,
+          EPISODE_FEED_SHOWS,
+        );
         const shows = await settledFound(ids, async (id) => {
           const details = await tmdbApi.getTVShowDetails(id);
           const seasons = await settledFound(feedSeasons(details), (season) =>

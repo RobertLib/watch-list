@@ -65,7 +65,10 @@ export function MobileTabBar() {
   return (
     <nav
       id="tab-bar"
-      className="glass fixed inset-x-0 bottom-0 z-30 border-x-0 border-b-0 safe-bottom md:hidden"
+      className="glass fixed inset-x-0 bottom-0 z-30 border-x-0 border-b-0 bg-canvas/88 safe-bottom md:hidden"
+      // Denser than other glass: the bar stays put while the page scrolls
+      // under it, a white poster included. At glass's 72% its quiet labels
+      // fell to 2.7:1 over white; at 88% they keep 4.9:1 over anything.
       aria-label={t("Quick navigation", "Rychlá navigace")}
     >
       <ul className="mx-auto grid h-16 max-w-md grid-cols-5 px-1">

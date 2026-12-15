@@ -7,8 +7,13 @@ const api = vi.hoisted(() => ({
 const people = vi.hoisted(() => ({ loadPopularPeople: vi.fn() }));
 const homeRows = vi.hoisted(() => ({ loadHomeRow: vi.fn() }));
 const seasons = vi.hoisted(() => ({ getCachedSeasonRuntimes: vi.fn() }));
+const discover = vi.hoisted(() => ({ discoverCinemaReleases: vi.fn() }));
 
 vi.mock("./tmdb", () => ({ tmdbApi: api }));
+vi.mock("./tmdb-discover", async (importOriginal) => {
+  const original = await importOriginal<typeof import("./tmdb-discover")>();
+  return { ...original, tmdbDiscoverApi: { ...original.tmdbDiscoverApi, ...discover } };
+});
 vi.mock("./tmdb-cache", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./tmdb-cache")>()),
   getCachedSeasonRuntimes: seasons.getCachedSeasonRuntimes,
@@ -24,6 +29,7 @@ vi.mock("./listing-sections", async (importOriginal) => ({
 
 const {
   HOME_SNAPSHOT_ROW_LENGTH,
+  getCalendarFeedSnapshot,
   getHomeSnapshot,
   getMovieSnapshot,
   getPeopleSnapshot,
@@ -155,5 +161,67 @@ describe("a series snapshot's runtime", () => {
 
     expect(snapshot).not.toBeNull();
     expect(snapshot?.snapshot_runtime).toBeUndefined();
+  });
+});
+
+/**
+ * A subscribed calendar mirrors the file, so a film that slipped out of
+ * today's most popular left every subscriber's calendar and came back the next
+ * day. The build reads the live feed back and keeps what it held.
+ */
+describe("a public calendar feed", () => {
+  const film = (id: number, date: string) => ({
+    id,
+    title: `Film ${id}`,
+    original_title: `Film ${id}`,
+    release_date: date,
+    release_dates: {
+      results: [{ iso_3166_1: "US", release_dates: [{ type: 3, release_date: `${date}T00:00:00.000Z` }] }],
+    },
+  });
+  const published = (...ids: number[]) =>
+    `BEGIN:VCALENDAR\r\n${ids.map((id) => `BEGIN:VEVENT\r\nUID:cinema-en-movie-${id}@watch-list.me\r\nEND:VEVENT\r\n`).join("")}END:VCALENDAR\r\n`;
+  const titles = async () => (await getCalendarFeedSnapshot("cinema", "en"))?.map((event) => event.title);
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-15T04:17:00Z"));
+    discover.discoverCinemaReleases.mockImplementation(async (page: number) => ({
+      page,
+      results: page === 1 ? [{ id: 1, adult: false }] : [],
+      total_pages: 1,
+      total_results: 1,
+    }));
+    // Film 3 opened before the window: carried over or not, it has left.
+    const dates: Record<number, string> = { 1: "2026-12-19", 2: "2027-01-09", 3: "2026-11-20" };
+    api.getMovieDetails.mockImplementation(async (id: number) => film(id, dates[id]));
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps the films the published feed holds while they are in the window", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response(published(2, 3, 1)));
+    vi.stubGlobal("fetch", fetch);
+
+    expect(await titles()).toEqual(["Film 1", "Film 2"]);
+    expect(String(fetch.mock.calls[0][0])).toMatch(/\/calendar\/cinema\.ics$/);
+    expect(api.getMovieDetails.mock.calls.map(([id]) => id)).toEqual([1, 2, 3]);
+  });
+
+  it("builds from today's films alone on the first deploy", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("Not Found", { status: 404 })));
+
+    expect(await titles()).toEqual(["Film 1"]);
+    expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it("does not fail the build when the live feed cannot be read", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => {
+      throw new TypeError("fetch failed");
+    }));
+
+    expect(await titles()).toEqual(["Film 1"]);
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining("today's titles alone"), expect.any(TypeError));
   });
 });

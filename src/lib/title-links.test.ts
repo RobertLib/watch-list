@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseTitleLink, sharedQuery, slugQuery } from "./title-links";
+import { parseTitleLink, sharedQuery, slugQuery, wordsBesideLink } from "./title-links";
 import { webManifest } from "./web-manifest";
 
 describe("parseTitleLink: links with an id TMDB can look up", () => {
@@ -86,6 +86,22 @@ describe("parseTitleLink: everything else", () => {
     });
   });
 
+  it("does not search for the id in a Prime Video or Amazon share", () => {
+    const unreadable = { kind: "unreadable", source: "Prime Video" };
+    expect(
+      parseTitleLink("https://www.primevideo.com/detail/0KRGHGZCHKS920ZQGY5LBRF7MA/ref=atv_dp_share_cu_r"),
+    ).toEqual(unreadable);
+    expect(parseTitleLink("https://www.amazon.com/gp/video/detail/B0B8SQT4V3/ref=atv_dp_share_cu_r")).toEqual(unreadable);
+    expect(parseTitleLink("https://www.amazon.de/gp/video/detail/B0B8SQT4V3/ABCDEF")).toEqual(unreadable);
+    expect(parseTitleLink("https://app.primevideo.com/detail?gti=amzn1.dv.gti.123&ref_=atv_dp_share_mv")).toEqual(
+      unreadable,
+    );
+    // A name still reads, with or without the tracking segment after the id.
+    expect(
+      parseTitleLink("https://www.primevideo.com/detail/The-Boys/0KRGHGZCHKS920ZQGY5LBRF7MA/ref=atv_sr_def_c"),
+    ).toMatchObject({ kind: "search", query: "The Boys" });
+  });
+
   it("names a host it does not know", () => {
     expect(parseTitleLink("https://example.com/films/dune")).toEqual({ kind: "unknown", host: "example.com" });
   });
@@ -97,6 +113,27 @@ describe("parseTitleLink: everything else", () => {
     expect(parseTitleLink("Check out The Matrix (1999) on IMDb (https://www.imdb.com/title/tt0133093/)")).toMatchObject({
       externalId: "tt0133093",
     });
+    expect(parseTitleLink("Watch it (https://www.imdb.com/title/tt0133093/).")).toMatchObject({
+      externalId: "tt0133093",
+    });
+  });
+
+  it("keeps a bracket the address opened: Wikipedia's disambiguated articles", () => {
+    const dune = { kind: "wikipedia", source: "Wikipedia", lang: "en", article: "Dune (2021 film)" };
+    expect(parseTitleLink("https://en.wikipedia.org/wiki/Dune_(2021_film)")).toEqual(dune);
+    expect(parseTitleLink("(see https://en.wikipedia.org/wiki/Dune_(2021_film))")).toEqual(dune);
+    expect(parseTitleLink("Dune (https://en.wikipedia.org/wiki/Dune_(2021_film)).")).toEqual(dune);
+    expect(parseTitleLink("en.wikipedia.org/wiki/Dune_(2021_film)")).toEqual(dune);
+    expect(parseTitleLink("[https://en.wikipedia.org/wiki/Heat_(1995_film)]")).toMatchObject({
+      article: "Heat (1995 film)",
+    });
+  });
+
+  it("trims a long run of brackets in one pass", () => {
+    const started = performance.now();
+    parseTitleLink(`https://www.imdb.com/title/tt0133093/${")".repeat(100_000)}x`);
+    parseTitleLink(`https://www.imdb.com/title/tt0133093/${".".repeat(100_000)}`);
+    expect(performance.now() - started).toBeLessThan(500);
   });
 
   it("leaves plain words to the search", () => {
@@ -118,6 +155,29 @@ describe("sharedQuery", () => {
     );
     expect(sharedQuery(params({ title: "Heat" }))).toBe("Heat");
     expect(sharedQuery(params({}))).toBe("");
+  });
+});
+
+describe("wordsBesideLink", () => {
+  const params = (entries: Record<string, string>) => new URLSearchParams(entries);
+
+  it("takes the name a share quotes, else its title or text without the link", () => {
+    expect(
+      wordsBesideLink(params({ text: "Watch \"Wednesday\" on Netflix https://www.netflix.com/title/81231974" })),
+    ).toBe("Wednesday");
+    expect(wordsBesideLink(params({ text: "Podívej se na „Pelíšky“: https://www.netflix.com/title/1" }))).toBe("Pelíšky");
+    expect(
+      wordsBesideLink(params({ title: "Wednesday | Netflix Official Site", url: "https://www.netflix.com/title/81231974" })),
+    ).toBe("Wednesday");
+    expect(wordsBesideLink(params({ title: "Heat", text: "https://youtu.be/abc" }))).toBe("Heat");
+    expect(wordsBesideLink(params({ q: "Heat netflix.com/title/123" }))).toBe("Heat");
+    expect(wordsBesideLink(params({ q: "Mr. Robot – https://www.netflix.com/title/80108206." }))).toBe("Mr. Robot");
+  });
+
+  it("is empty when nothing came but the link", () => {
+    expect(wordsBesideLink(params({ q: "https://www.netflix.com/title/80057281" }))).toBe("");
+    expect(wordsBesideLink(params({ url: "https://www.netflix.com/title/80057281", text: " " }))).toBe("");
+    expect(wordsBesideLink(params({ q: "netflix.com/title/80057281" }))).toBe("");
   });
 });
 

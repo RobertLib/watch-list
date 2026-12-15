@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { PersonContent } from "./PersonContent";
 import { getPersonWikipediaContent } from "@/lib/wikipedia";
+import { encodePrerenderedTitles } from "@/lib/prerendered-titles";
+import { SITE_URL } from "@/lib/routes";
 import type {
   PersonDetails,
   PersonMovieCredit,
@@ -69,6 +71,31 @@ beforeEach(() => {
   api.getPersonTVCredits.mockResolvedValue({ cast: [], crew: [] });
 });
 afterEach(cleanup);
+
+describe("PersonContent canonical address", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  // Published under the name TMDB gave then; the page stays where it was
+  // published, and says so, rather than naming the query page.
+  it("keeps the slug the page was built under after TMDB renames the person", async () => {
+    vi.stubEnv(
+      "PRERENDERED_TITLE_IDS",
+      encodePrerenderedTitles({ movie: [], tv: [], person: [{ id: 123, slug: "a-filmmaker-123" }] }),
+    );
+    api.getPersonDetails.mockResolvedValue({ ...details, name: "A Renamed Filmmaker" });
+
+    await act(async () => { render(<PersonContent slug="a-filmmaker-123" />); });
+
+    const page = `${SITE_URL}/person/a-filmmaker-123`;
+    const person = [...document.querySelectorAll('script[type="application/ld+json"]')]
+      .map((script) => JSON.parse(script.textContent ?? "{}"))
+      .find((data) => data["@type"] === "Person");
+    expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe(page);
+    expect([person?.["@id"], person?.url]).toEqual([page, page]);
+  });
+});
 
 describe("PersonContent credits", () => {
   it.each(["Acting", "Directing", "Sound", "Writing", "Production", "Camera", ""])(

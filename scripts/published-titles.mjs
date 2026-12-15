@@ -42,8 +42,8 @@ const SLUG = /^(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?([1-9][0-9]*)$/;
  * like a published page, so it never falls out again.
  *
  * Add one when Ahrefs (Site Explorer → Best by links) or Search Console shows a
- * link from elsewhere to a page that does not exist. A title TMDB removes is
- * still dropped (`prebuild.mjs`).
+ * link from elsewhere to a page that does not exist. A title or person TMDB
+ * removes is still dropped (`prebuild.mjs`).
  *
  * @type {Record<Kind, PublishedEntry[]>}
  */
@@ -68,6 +68,102 @@ export function emptyPublished() {
     person: [],
     cs: { movie: [], tv: [], person: [] },
   };
+}
+
+/**
+ * How many pages `published` holds, in both trees.
+ *
+ * @param {Published} published
+ */
+export function countPublished(published) {
+  return KINDS.reduce(
+    (count, kind) => count + published[kind].length + published.cs[kind].length,
+    0,
+  );
+}
+
+/**
+ * The variable that tells a deploy build there is no live site to remember yet:
+ * `FIRST_DEPLOY=1`.
+ *
+ * A build keeps what the live site publishes – its title pages, read from its
+ * sitemap, and each service's catalogue state, from `/data/` – and a deploy
+ * build that cannot read them fails rather than start over. A sitemap that
+ * answers 404, or lists no title pages, used to count as "never deployed",
+ * and was taken at its word. But that is also what a site that is down looks
+ * like: GitHub Pages answers 404 for the whole domain when the custom domain
+ * comes loose, as it did for days in September 2026. A scheduled build then
+ * would have rebuilt the lists from scratch, dropped every page today's
+ * choice left out, and – the live sitemap being the only record – forgotten
+ * them for good.
+ *
+ * So only a person can say there is nothing to remember: set this for the
+ * first deploy to a new address, or for the first build that tracks a new
+ * region's catalogues (`workflow_dispatch` of the deploy workflow offers it).
+ */
+export const FIRST_DEPLOY_ENV = "FIRST_DEPLOY";
+
+/**
+ * Whether a build may go on as if the live site published nothing: a local
+ * one (no `CI`), which only warns so a laptop without a network still builds,
+ * or one told this is the first deploy (`FIRST_DEPLOY_ENV`).
+ *
+ * @param {Record<string, string | undefined>} env
+ */
+export function mayStartAfresh(env) {
+  if (!env.CI) return true;
+  return ["1", "true", "yes"].includes((env[FIRST_DEPLOY_ENV] ?? "").trim().toLowerCase());
+}
+
+/**
+ * Go on without the live site's record – only where it may really be missing
+ * (`mayStartAfresh`). Otherwise stop the build: a failed build leaves the live
+ * site as it is, and the next scheduled run tries again.
+ *
+ * @param {string} problem What went wrong, as the log should say it.
+ * @param {string} instead What going on would mean.
+ * @param {string} risk What going on would cost, were the site only down.
+ * @param {Record<string, string | undefined>} env
+ */
+export function startAfresh(problem, instead, risk, env) {
+  if (!mayStartAfresh(env)) {
+    throw new Error(
+      `prebuild: ${problem}. A deploy build that went on would be ${instead}, and ${risk}. ` +
+        `Not building. If this really is the first deploy to this address, run it with ${FIRST_DEPLOY_ENV}=1.`,
+    );
+  }
+  console.warn(`prebuild: ${problem} – ${instead}.`);
+}
+
+/**
+ * The titles the live site publishes, from what its sitemap answered: its
+ * text (`body`), a 404 (`status`), or the problem that remained after every
+ * retry. A sitemap that lists no title pages counts as missing – an HTML page
+ * answering 200 in its place lists none either – and anything missing goes
+ * through `startAfresh`.
+ *
+ * @param {{ body: string } | { status: 404 } | { problem: string }} answer
+ * @param {string} url
+ * @param {string} origin `https://www.watch-list.me`
+ * @param {Record<string, string | undefined>} env
+ * @returns {Published}
+ */
+export function publishedFromSitemap(answer, url, origin, env) {
+  const instead = "building as if nothing were published";
+  const risk = "every published page today's lists leave out would be dropped for good";
+  if ("body" in answer) {
+    const published = publishedTitles(answer.body, origin);
+    if (countPublished(published) > 0) return published;
+    startAfresh(`${url} lists no title, series or person pages`, instead, risk, env);
+    return published;
+  }
+  startAfresh(
+    "status" in answer ? `${url} answered 404` : `could not read ${url} (${answer.problem})`,
+    instead,
+    risk,
+    env,
+  );
+  return emptyPublished();
 }
 
 /**
@@ -129,15 +225,20 @@ export function publishedTitles(xml, origin) {
  * may already be a slug – the Czech tree takes its people from the English
  * list, which by then holds published entries too.
  *
+ * `gone` is the one way a published entry leaves: the ids TMDB answers 404 for,
+ * whose pages would have nothing to show – a `noindex` page the sitemap would
+ * list for ever. Their places go to the next fresh entries.
+ *
  * @param {PublishedEntry[]} published
  * @param {(FreshEntry | PublishedEntry)[]} fresh
  * @param {number} limit
+ * @param {ReadonlySet<number>} [gone]
  * @returns {(PublishedEntry | FreshEntry)[]}
  */
-export function keepPublished(published, fresh, limit) {
+export function keepPublished(published, fresh, limit, gone = new Set()) {
   /** @type {(PublishedEntry | FreshEntry)[]} */
   const kept = [];
-  const ids = new Set();
+  const ids = new Set(gone);
   for (const entry of published) {
     if (ids.has(entry.id)) continue;
     ids.add(entry.id);

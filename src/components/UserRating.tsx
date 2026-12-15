@@ -286,9 +286,12 @@ export function UserRating({
                     ? "fill-current text-accent"
                     : // The saved score stays marked while a lower one is
                       // previewed, so the change is visible before it is made.
+                      // An empty star is the control's outline, so it keeps
+                      // the 3:1 of a graphic: 3.7:1 on the panel at /70,
+                      // where /45 was 2.2:1.
                       current === value
                       ? "text-accent/70"
-                      : "text-fg-subtle/45 group-hover/star:text-fg-subtle",
+                      : "text-fg-subtle/70 group-hover/star:text-fg-subtle",
                 )}
                 strokeWidth={1.75}
                 aria-hidden="true"

@@ -38,7 +38,7 @@ Always write the semantic token, never a raw palette step (`gray-800`,
 | `border-line` / `border-line-strong` | hairlines / hover and emphasis |
 | `text-fg` | primary text, headings |
 | `text-fg-muted` | body copy, secondary text |
-| `text-fg-subtle` | captions, meta, placeholders, icons at rest |
+| `text-fg-subtle` | captions, meta, placeholders, icons at rest – the quietest text; at least 4.5:1 on every surface, `surface-3` included (4.8:1) |
 | `bg-accent` + `text-accent-ink` | primary action; `text-accent` for accent text/icons |
 | `bg-accent-soft` | tinted backgrounds for selected / highlighted things |
 | `success` / `danger` / `warning` / `info` (+ `-soft`) | states only: watched, errors, warnings, notes |
@@ -158,6 +158,19 @@ Give each fact a `before:` dot and pull the row left inside an
 those (`transition-[translate,box-shadow]`), or the lift snaps instead of
 easing; `transition-transform` already covers them.
 
+**Contrast:** text that must be read is never quieter than `text-fg-subtle`;
+a translucent `text-fg-subtle/60` is for decoration only (separators,
+breadcrumb chevrons, placeholder initials). An outline icon that *is* the control (an empty
+rating star) keeps 3:1 against its surface: `text-fg-subtle/70` is the floor
+(3.7:1 on `surface`). A bar fixed over scrolling content is measured against a
+white poster beneath it, the worst it will meet: `glass` alone (72%) leaves
+`fg-subtle` at 2.7:1 there, so `MobileTabBar` adds `bg-canvas/88` (4.9:1).
+
+**Hover reveals:** something that waits for a hover is hidden only under
+`@media (hover: hover)` (as `.card-quick` and `CollectionsManager` do), never
+by a JavaScript "is this a phone" check: a tablet or a phone on its side is a
+touch screen too, and has no hover to bring it back.
+
 **Phones:** a row of large buttons that must stay on one line drops to the
 default button size below `sm` (`max-sm:h-11 max-sm:px-[1.125rem]`), as the
 home hero does. Hints that only make sense with a mouse (drag and drop,
@@ -172,7 +185,8 @@ keyboard shortcuts) hide with `pointer-coarse:hidden`.
 - `Logo` / `LogoMark` – the mark and wordmark.
 - `MediaCard` – poster (2:3, `rounded-xl`) with a caption below (title, year
   · type). Hover reveals genres, trailer and platforms on desktop; a tap on a
-  phone goes straight to the title. Quick save/seen buttons top-left.
+  phone goes straight to the title. Quick save/seen buttons top-left, always
+  shown on a touch screen.
 - `MediaCarousel` – heading row with arrows, snap-scrolling row that bleeds to
   the page edge. It has **no outer margin**: stack rows with `space-y-*`.
 - `MediaGrid`, `LoadMoreButton`, `LoadFailureNotice`, `LoadingSpinner`,

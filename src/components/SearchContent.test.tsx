@@ -279,4 +279,31 @@ describe("a pasted or shared link", () => {
     expect(screen.getByRole("heading", { level: 1, name: "This link doesn't say which title it is" })).toBeTruthy();
     expect(screen.getByText(/only a number that Netflix alone can read/)).toBeTruthy();
   });
+
+  it("searches the name a Netflix share quotes, and says the link itself said nothing", async () => {
+    navigation.query = new URLSearchParams({
+      text: "Watch “Stranger Things” on Netflix https://www.netflix.com/title/80057281?s=a",
+    }).toString();
+    await act(async () => {
+      render(<SearchContent />);
+    });
+
+    expect(api.searchMultiWithPeople).toHaveBeenCalledExactlyOnceWith("Stranger Things", 1);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("“Stranger Things”");
+    expect(screen.getByText(/The Netflix link carries only a number Netflix alone can read/)).toBeTruthy();
+    expect(screen.queryByText("This link doesn't say which title it is")).toBeNull();
+  });
+
+  it("searches a shared page's title when the link comes from a site it cannot read", async () => {
+    navigation.query = new URLSearchParams({
+      title: "Heat | Official Trailer",
+      text: "https://youtu.be/0xbBLJ1WGwQ",
+    }).toString();
+    await act(async () => {
+      render(<SearchContent />);
+    });
+
+    expect(api.searchMultiWithPeople).toHaveBeenCalledExactlyOnceWith("Heat", 1);
+    expect(screen.getByText(/Links from youtu.be aren't ones we can read yet/)).toBeTruthy();
+  });
 });

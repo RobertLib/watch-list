@@ -36,20 +36,40 @@ export const EPISODE_FEED_SHOWS = 30;
 // everything else in a calendar.
 const MAX_AIR_DAYS_PER_SHOW = 20;
 
+// "Most days": four or more a week. Monday to Thursday is a daily programme;
+// two nights a week (a K-drama's Saturday and Sunday) or three is a series.
+const MIN_AIR_DAYS_PER_WEEK = 4;
+
 /**
  * Whether a series airs most days. Its genre does not always say: a daily
- * YouTube show turned up in the feed as a comedy (December 2026). A weekly
- * series is a week between episodes, a daily one a day or two; the median gap
- * tells them apart where a count would not, since TMDB lists only a few of a
- * daily show's coming episodes.
+ * YouTube show turned up in the feed as a comedy (December 2026).
+ *
+ * Read as air days per week: from each air day, how many air days fall in the
+ * seven days that start with it – the median of those, counting only the
+ * weeks that end inside what TMDB listed. For a series on a weekly rhythm
+ * every such week holds the same number, wherever the feed's window happens to
+ * cut, so the answer cannot change from one day's build to the next. The
+ * median gap between air days, which this replaced, did: two nights a week
+ * alternate gaps of one day and six, and which of the two was the median
+ * depended on how many of each the window held – a weekend series dropped out
+ * of the feed and came back twice a week. Air days counted over the whole span
+ * would not work either: TMDB lists only a few of a daily show's coming
+ * episodes. A run of five or more inside one week is daily by itself.
  */
 export function isDailyProgramme(days: string[]): boolean {
-  if (days.length < 5) return false;
-  const sorted = [...days].sort();
-  const gaps = sorted.slice(1).map((day, index) =>
-    (Date.parse(`${day}T00:00:00Z`) - Date.parse(`${sorted[index]}T00:00:00Z`)) / 86_400_000,
-  ).sort((a, b) => a - b);
-  return gaps[Math.floor(gaps.length / 2)] <= 2;
+  const sorted = [...new Set(days)]
+    .map((day) => Date.parse(`${day}T00:00:00Z`) / 86_400_000)
+    .filter(Number.isFinite)
+    .sort((a, b) => a - b);
+  if (sorted.length < 5) return false;
+
+  const last = sorted[sorted.length - 1];
+  const perWeek = sorted
+    .filter((start) => start + 6 <= last)
+    .map((start) => sorted.filter((day) => day >= start && day <= start + 6).length)
+    .sort((a, b) => a - b);
+  if (perWeek.length === 0) return true;
+  return perWeek[Math.floor(perWeek.length / 2)] >= MIN_AIR_DAYS_PER_WEEK;
 }
 
 // News, kids, reality, soap and talk: weekly at best, daily at worst, and not
@@ -139,7 +159,7 @@ export function cinemaFeedEvents(
     events.push({
       // Distinct from the personal calendar's `movie-<id>`, and per language,
       // so a calendar app holding both never merges two events into one.
-      key: `cinema-${locale}-movie-${film.id}`,
+      key: cinemaEventKey(locale, film.id),
       id: film.id,
       mediaType: "movie",
       slug: createSlug(title, film.id),
@@ -187,6 +207,93 @@ export interface FeedShow {
 }
 
 /**
+ * US cable and broadcast networks, by TMDB network id, whose series premiere
+ * their episodes in the American evening.
+ *
+ * TMDB dates an episode by the day it airs at home. These air between eight
+ * and eleven at night Eastern – two to five in the morning in Prague – and the
+ * services that carry them here (HBO Max for HBO, Disney+ for FX, and so on)
+ * put each one up that morning: the next day on a Czech calendar. A streaming
+ * original is released by the service itself, at midnight Pacific at the
+ * latest – Netflix, Prime Video, Disney+, Apple TV, HBO Max, Hulu, Paramount+,
+ * Peacock – which is still its own date here, so it is not on this list.
+ * Neither are Showtime and Starz: their episodes reach streaming before the
+ * linear airing, on the day TMDB gives.
+ */
+const US_EVENING_NETWORKS = new Set([
+  2, // ABC
+  6, // NBC
+  16, // CBS
+  19, // FOX
+  71, // The CW
+  49, // HBO
+  359, // Cinemax
+  174, // AMC
+  88, // FX
+  1035, // FXX
+  30, // USA Network
+  77, // Syfy
+  41, // TNT
+  68, // TBS
+  47, // Comedy Central
+  80, // Adult Swim
+  1267, // Freeform
+  2076, // Paramount Network
+]);
+
+/**
+ * How many days later than TMDB's date an episode can be watched where the
+ * feed's readers are: one for a US evening network in the Czech feed (see
+ * `US_EVENING_NETWORKS`), none otherwise – the English feed is the US one.
+ */
+export function feedDayShift(details: Pick<TVShowDetails, "networks">, locale: Locale): number {
+  if (locale !== "cs") return 0;
+  return (details.networks ?? []).some((network) => US_EVENING_NETWORKS.has(network.id)) ? 1 : 0;
+}
+
+/** The UID of a feed event, less its `@watch-list.me`. */
+function cinemaEventKey(locale: Locale, id: number): string {
+  return `cinema-${locale}-movie-${id}`;
+}
+
+function episodeEventKey(locale: Locale, id: number, season: number, episode: number): string {
+  return `episodes-${locale}-tv-${id}-${season}-${episode}`;
+}
+
+/**
+ * The titles a published feed holds, read back from its UIDs (see the two
+ * keys above), in the order the file lists them – each once.
+ *
+ * What keeps a feed from flickering: today's build lists every title the
+ * published file held next to today's most popular, so a title that slips out
+ * of the top few dozen stays until its dates leave the window instead of
+ * vanishing from every subscriber's calendar and coming back the next day.
+ */
+export function publishedFeedIds(ics: string, kind: CalendarFeedKind, locale: Locale): number[] {
+  // Unfolded first: RFC 5545 lets a content line continue on the next one.
+  const unfolded = ics.replace(/\r?\n[ \t]/g, "");
+  const mediaType = kind === "cinema" ? "movie" : "tv";
+  const uid = new RegExp(`^UID:${kind}-${locale}-${mediaType}-(\\d+)(?:-\\d+-\\d+)?@`, "gm");
+  const ids = [...unfolded.matchAll(uid)].map((match) => Number(match[1]));
+  return [...new Set(ids.filter((id) => Number.isSafeInteger(id) && id > 0))];
+}
+
+/**
+ * The titles to build a feed from: today's `size` most popular, then every
+ * title the published feed already held, which leaves only once its events
+ * leave the window. At most twice `size` are carried over – a backstop, not a
+ * cut a feed is expected to reach: should titles ever join faster than their
+ * dates leave, the feed and the build's requests stop growing there, and what
+ * goes is what the published file listed last.
+ */
+export function feedCandidateIds(ranked: number[], published: number[], size: number): number[] {
+  const today = [...new Set(ranked)].slice(0, size);
+  const listed = new Set(today);
+  const carried = [...new Set(published)].filter((id) => !listed.has(id)).slice(0, size * 2);
+  return [...today, ...carried];
+}
+
+/**
  * One event per series and air day, in date order.
  *
  * Episodes that come out together – a streaming service's whole season – are
@@ -207,14 +314,17 @@ export function episodeFeedEvents(
     const title = details.name || details.original_name;
     if (!title) continue;
 
+    const shift = feedDayShift(details, locale);
     const byDay = new Map<string, Array<{ season: number; episode: number; name: string }>>();
     for (const season of seasons) {
       for (const episode of season.episodes ?? []) {
-        if (!inWindow(episode.air_date, window)) continue;
+        // The day it can be watched where the feed is read, window included.
+        const date = isDateOnly(episode.air_date) ? shiftDate(episode.air_date, shift) : null;
+        if (!inWindow(date, window)) continue;
         if (!Number.isInteger(episode.season_number) || !Number.isInteger(episode.episode_number)) continue;
-        const day = byDay.get(episode.air_date) ?? [];
+        const day = byDay.get(date) ?? [];
         day.push({ season: episode.season_number, episode: episode.episode_number, name: episode.name });
-        byDay.set(episode.air_date, day);
+        byDay.set(date, day);
       }
     }
     if (byDay.size === 0 || byDay.size > MAX_AIR_DAYS_PER_SHOW || isDailyProgramme([...byDay.keys()])) continue;
@@ -226,7 +336,7 @@ export function episodeFeedEvents(
       const last = episodes[episodes.length - 1];
       const single = episodes.length === 1;
       events.push({
-        key: `episodes-${locale}-tv-${details.id}-${first.season}-${first.episode}`,
+        key: episodeEventKey(locale, details.id, first.season, first.episode),
         id: details.id,
         mediaType: "tv",
         slug,

@@ -180,12 +180,38 @@ function DraftField({
     else lastSaved.current = previous;
   };
 
+  const latestFlush = useRef(flush);
+  useEffect(() => {
+    latestFlush.current = flush;
+  });
+
   // A note typed a moment before the page moves on is still saved.
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
     if (pending.current !== null && pending.current.trim() !== lastSaved.current.trim()) {
       void latestOnSave.current(pending.current);
     }
+  }, []);
+
+  // And one typed a moment before the tab is closed, reloaded or put away,
+  // where nothing unmounts and the field is not left: a page going hidden is
+  // the last moment it can be counted on to run anything, and `pagehide`
+  // catches a reload that skips it. The save still waits for the storage
+  // lock, which a closing tab may not give it – but it is asked for now, not
+  // in the 800 ms the pause in typing would have taken.
+  useEffect(() => {
+    const flushPending = () => {
+      if (pending.current !== null) void latestFlush.current(pending.current);
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") flushPending();
+    };
+    window.addEventListener("pagehide", flushPending);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.removeEventListener("pagehide", flushPending);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   }, []);
 
   const props = {

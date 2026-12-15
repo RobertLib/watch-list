@@ -18,6 +18,12 @@ const eslintConfig = defineConfig([
     // `out/`, under GitHub Pages' 1 GB. A prefetch now would be a 404 per link
     // (the click would still navigate). `next/form` prefetches its action, and
     // `next/link` used directly would skip `src/i18n/Link.tsx`'s localisation.
+    //
+    // These read names, so an alias (`import L from "@/i18n/Link"`) or a spread
+    // of props gets past the first one: `src/i18n/Link.tsx` sets
+    // `prefetch={false}` itself, after any spread, and that is what holds. The
+    // rule keeps the intent visible at each call. The `prefetch()` ones also
+    // catch `router["prefetch"](…)` and `const { prefetch } = useRouter()`.
     files: ["src/**/*.ts", "src/**/*.tsx"],
     rules: {
       "no-restricted-syntax": [
@@ -30,6 +36,17 @@ const eslintConfig = defineConfig([
         },
         {
           selector: 'CallExpression[callee.property.name="prefetch"]',
+          message:
+            "Nothing prefetches: the build deletes the files a prefetch reads (see eslint.config.mjs).",
+        },
+        {
+          selector: 'MemberExpression[computed=true][property.value="prefetch"]',
+          message:
+            "Nothing prefetches: the build deletes the files a prefetch reads (see eslint.config.mjs).",
+        },
+        {
+          selector:
+            'VariableDeclarator[init.callee.name="useRouter"] > ObjectPattern > Property[key.name="prefetch"]',
           message:
             "Nothing prefetches: the build deletes the files a prefetch reads (see eslint.config.mjs).",
         },

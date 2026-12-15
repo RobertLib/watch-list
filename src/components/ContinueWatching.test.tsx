@@ -673,4 +673,41 @@ describe("a show on hold", () => {
     expect(screen.getByText("On hold:")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Game of Thrones" }).getAttribute("href")).toContain("game-of-thrones-1399");
   });
+
+  // The row used to render nothing at all here, taking the only link back
+  // with it.
+  it("still says where it went when every show in progress is on hold", async () => {
+    writeProfileStore(TITLE_JOURNAL_STORAGE_KEY, JSON.stringify({ "tv-1396": { onHold: true } }), "default");
+
+    await renderSection();
+
+    expect(getContinueWatching).not.toHaveBeenCalled();
+    expect(screen.getByRole("heading", { name: "Continue Watching" })).toBeTruthy();
+    expect(screen.getByText("On hold:")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Breaking Bad" }).getAttribute("href")).toContain("breaking-bad-1396");
+  });
+
+  it("still says where it went when every other show is caught up", async () => {
+    const progress = getEpisodeProgress();
+    progress["1399"] = {
+      tvId: 1399, name: "Game of Thrones", posterPath: null, seasons: { "1": [1] }, updatedAt: "2026-01-02T00:00:00.000Z",
+    };
+    writeProfileStore(EPISODE_PROGRESS_STORAGE_KEY, JSON.stringify(progress), "default");
+    writeProfileStore(TITLE_JOURNAL_STORAGE_KEY, JSON.stringify({ "tv-1399": { onHold: true } }), "default");
+    vi.mocked(getContinueWatching).mockResolvedValue([]);
+
+    await renderSection();
+
+    expect(screen.queryByRole("button", { name: /as watched/ })).toBeNull();
+    expect(screen.getByText("On hold:")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Game of Thrones" })).toBeTruthy();
+  });
+
+  it("renders nothing when nothing is on hold and everything is caught up", async () => {
+    vi.mocked(getContinueWatching).mockResolvedValue([]);
+
+    const { container } = await renderSection();
+
+    expect(container.innerHTML).toBe("");
+  });
 });

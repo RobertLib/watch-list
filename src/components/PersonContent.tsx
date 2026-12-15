@@ -31,6 +31,7 @@ import { personMovieWorks, personTVWorks } from "@/lib/person-credits";
 import { departmentName, PersonPlaceholder } from "@/components/PersonGrid";
 import {
   absoluteLocalizedUrl,
+  absolutePrerenderedUrl,
   movieHref,
   personHref,
   tvHref,
@@ -113,7 +114,7 @@ export function PersonContent({
   snapshot?: PersonPageData | null;
 } = {}) {
   const t = useT();
-  if (slug !== undefined) return <PersonDetail slug={slug} snapshot={snapshot} />;
+  if (slug !== undefined) return <PersonDetail slug={slug} snapshot={snapshot} prerendered />;
 
   return (
     <Suspense fallback={<PersonDetailSkeleton heading={t("Person", "Osobnost")} />}>
@@ -130,9 +131,12 @@ function PersonDetailFromQuery() {
 function PersonDetail({
   slug,
   snapshot,
+  prerendered = false,
 }: {
   slug: string;
   snapshot: PersonPageData | null;
+  /** The route's own page, written under `slug`, rather than the query page. */
+  prerendered?: boolean;
 }) {
   const id = extractIdFromSlug(slug);
   const locale = useLocale();
@@ -157,15 +161,16 @@ function PersonDetail({
     [data?.details.id],
   );
 
+  // Where this person's page is: the prerendered page at the slug it was built
+  // under, whatever TMDB calls them now, and never the query page – as
+  // `MovieContent` says.
+  const canonicalUrlOf = (person: { name: string; id: number }) =>
+    prerendered
+      ? absolutePrerenderedUrl("person", slug, locale)
+      : absoluteLocalizedUrl(personHref(createSlug(person.name, person.id)), locale);
+
   useDocumentTitle(data ? personPageTitle(data.details, locale) : null);
-  useCanonicalUrl(
-    data
-      ? absoluteLocalizedUrl(
-          personHref(createSlug(data.details.name, data.details.id)),
-          locale,
-        )
-      : null,
-  );
+  useCanonicalUrl(data ? canonicalUrlOf(data.details) : null);
 
   if (isLoading) return <PersonDetailSkeleton heading={t("Person", "Osobnost")} />;
 
@@ -206,10 +211,7 @@ function PersonDetail({
   const { details, movieCredits, tvCredits } = data;
   const movies = personMovieWorks(movieCredits);
   const tvShows = personTVWorks(tvCredits);
-  const pageUrl = absoluteLocalizedUrl(
-    personHref(createSlug(details.name, details.id)),
-    locale,
-  );
+  const pageUrl = canonicalUrlOf(details);
   // TMDB sends the department in English in either language; named as the
   // people search names it (`PersonGrid`), so the two never disagree.
   const knownFor = details.known_for_department
@@ -563,7 +565,7 @@ function PersonDetail({
                         prefetch={false}
                         className="group block min-w-0 rounded-xl focus-visible:outline-none"
                       >
-                        <div className="relative aspect-[2/3] overflow-hidden rounded-xl bg-surface-2 shadow-[var(--shadow-card)] ring-1 ring-inset ring-white/[0.06] transition-[transform,box-shadow] duration-500 ease-[var(--ease-out-expo)] group-hover:-translate-y-1 group-hover:shadow-[0_24px_48px_-20px_rgb(0_0_0/0.9)] group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-accent">
+                        <div className="relative aspect-[2/3] overflow-hidden rounded-xl bg-surface-2 shadow-[var(--shadow-card)] ring-1 ring-inset ring-white/[0.06] transition-[translate,box-shadow] duration-500 ease-[var(--ease-out-expo)] group-hover:-translate-y-1 group-hover:shadow-[0_24px_48px_-20px_rgb(0_0_0/0.9)] group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-accent">
                           {/* Six to a row on a wide screen, three on a phone:
                               ~100–190px wide, so w300 at 2x. */}
                           <Image

@@ -58,6 +58,7 @@ import { getRegionCode, getRegionName } from "@/lib/region";
 import {
   absoluteLocalizedUrl,
   absoluteMediaUrl,
+  absolutePrerenderedUrl,
   genreHref,
   likeHref,
   personHref,
@@ -148,7 +149,7 @@ export function TVContent({
   snapshot?: TVShowDetails | null;
 } = {}) {
   const t = useT();
-  if (slug !== undefined) return <TVDetail slug={slug} snapshot={snapshot} />;
+  if (slug !== undefined) return <TVDetail slug={slug} snapshot={snapshot} prerendered />;
 
   return (
     <Suspense fallback={<MediaDetailSkeleton heading={t("TV show details", "Detail seriálu")} />}>
@@ -165,9 +166,12 @@ function TVDetailFromQuery() {
 function TVDetail({
   slug,
   snapshot,
+  prerendered = false,
 }: {
   slug: string;
   snapshot: TVShowDetails | null;
+  /** The route's own page, written under `slug`, rather than the query page. */
+  prerendered?: boolean;
 }) {
   const id = extractIdFromSlug(slug);
   const locale = useLocale();
@@ -190,12 +194,20 @@ function TVDetail({
     [data?.id, data?.external_ids?.wikidata_id],
   );
 
+  // Where this series' page is: the prerendered page at the slug it was built
+  // under, whatever TMDB calls the series now, and never the query page – as
+  // `MovieContent` says.
+  const canonicalSlugOf = (show: TVShowDetails) =>
+    prerendered ? slug : createSlug(show.name, show.id);
+  const canonicalUrlOf = (show: TVShowDetails) =>
+    prerendered
+      ? absolutePrerenderedUrl("tv", slug, locale)
+      : absoluteMediaUrl("tv", canonicalSlugOf(show), locale);
+
   useDocumentTitle(
     data ? tvPageTitle(data, locale) : null,
   );
-  useCanonicalUrl(
-    data ? absoluteMediaUrl("tv", createSlug(data.name, data.id), locale) : null,
-  );
+  useCanonicalUrl(data ? canonicalUrlOf(data) : null);
 
   if (isLoading) return <MediaDetailSkeleton heading={t("TV show details", "Detail seriálu")} />;
 
@@ -280,8 +292,8 @@ function TVDetail({
     getRegionCode(region),
   );
 
-  const canonicalSlug = createSlug(details.name, details.id);
-  const pageUrl = absoluteMediaUrl("tv", canonicalSlug, locale);
+  const canonicalSlug = canonicalSlugOf(details);
+  const pageUrl = canonicalUrlOf(details);
 
   const breadcrumbItems = [
     { name: t("Home", "Domů"), url: absoluteLocalizedUrl("/", locale) },

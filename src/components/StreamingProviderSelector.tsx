@@ -285,7 +285,7 @@ function ProviderCard({ provider, isSelected, onToggle, disabled }: ProviderCard
       role="checkbox"
       aria-checked={isSelected}
       className={cn(
-        "group relative flex min-w-0 cursor-pointer flex-col items-center gap-2.5 rounded-xl px-2 pb-3 pt-4 transition-[background-color,box-shadow,transform] duration-200 active:scale-[0.97] aria-disabled:cursor-wait aria-disabled:opacity-50 aria-disabled:active:scale-100",
+        "group relative flex min-w-0 cursor-pointer flex-col items-center gap-2.5 rounded-xl px-2 pb-3 pt-4 transition-[background-color,box-shadow,scale] duration-200 active:scale-[0.97] aria-disabled:cursor-wait aria-disabled:opacity-50 aria-disabled:active:scale-100",
         isSelected
           ? "bg-accent-soft ring-2 ring-accent"
           : "bg-white/[0.03] ring-1 ring-line hover:bg-white/[0.06] hover:ring-line-strong",

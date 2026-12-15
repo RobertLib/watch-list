@@ -3,11 +3,17 @@ import {
   PICK_OVERVIEW_LENGTH,
   decodeAnswers,
   encodeAnswers,
+  encodePickProgress,
+  parsePickProgress,
+  pickAnswersFromHistory,
   pickMatch,
+  pickProgressKey,
   pickRoundHref,
   readPickState,
   sanitizePickName,
   shortOverview,
+  withPickAnswer,
+  withoutLastPickAnswer,
 } from "./pick-together";
 
 const params = (query: string) => new URLSearchParams(query);
@@ -99,5 +105,41 @@ describe("shortOverview", () => {
     expect(short.length).toBeLessThanOrEqual(PICK_OVERVIEW_LENGTH + 1);
     expect(short).toMatch(/word…$/);
     expect(shortOverview("Short.")).toBe("Short.");
+  });
+});
+
+describe("a round in progress", () => {
+  const progress = { deck: DECK, history: [[0, true], [2, false]] as const, done: false };
+
+  it("is kept and read back as it was", () => {
+    expect(parsePickProgress(encodePickProgress(progress), 3)).toEqual(progress);
+  });
+
+  it("is nothing when it does not fit the deck or answers a card twice", () => {
+    expect(parsePickProgress(encodePickProgress(progress), 2)).toBeNull();
+    expect(parsePickProgress(JSON.stringify({ deck: DECK, history: [[0, 1], [0, 0]], done: false }))).toBeNull();
+    expect(parsePickProgress(JSON.stringify({ deck: DECK, history: [[0, 2]], done: false }))).toBeNull();
+    expect(parsePickProgress(JSON.stringify({ deck: "", history: [], done: false }))).toBeNull();
+    expect(parsePickProgress("{not json")).toBeNull();
+    expect(parsePickProgress(null)).toBeNull();
+  });
+
+  it("takes one answer per card, and Back takes the last one", () => {
+    const answered = withPickAnswer(progress, 1, true);
+    expect(answered.history).toEqual([[0, true], [2, false], [1, true]]);
+    expect(withPickAnswer(answered, 1, false)).toBe(answered);
+    expect(withoutLastPickAnswer(answered)).toEqual(progress);
+    const done = { ...answered, done: true };
+    expect(withPickAnswer(done, 3, true)).toBe(done);
+    expect(withoutLastPickAnswer(done)).toBe(done);
+  });
+
+  it("makes the answer sheet, a card never answered a no", () => {
+    expect(pickAnswersFromHistory(progress.history, 3)).toEqual([true, false, false]);
+  });
+
+  it("is kept per invitation for the second person", () => {
+    expect(pickProgressKey("second", DECK, "101")).not.toBe(pickProgressKey("second", DECK, "100"));
+    expect(pickProgressKey("first")).toBe("pick-progress:first");
   });
 });

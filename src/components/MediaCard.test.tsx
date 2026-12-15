@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -726,6 +728,67 @@ describe("what a screen reader is told", () => {
     const link = screen.getByRole("link");
     expect(link.querySelector("button")).toBeNull();
     expect(screen.getAllByRole("button").length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("the save and seen buttons", () => {
+  const quick = () => screen.getByRole("button", { name: "Save" }).parentElement!;
+
+  /**
+   * Whether they wait for a hover is the stylesheet's call, made with
+   * `(hover: hover)` – not the card's, made from its width. Hidden by a class
+   * on every card that was not "mobile" (touch *and* under 768px), they were
+   * gone for good on a tablet or a phone on its side: no hover to bring them
+   * back, and a tap on the poster's corner saved the title unseen.
+   */
+  it("carry no hiding of their own, on a wide screen as on a phone", () => {
+    renderCard();
+    expect(quick().className).toBe("card-quick");
+    expect(quick().hasAttribute("data-pinned")).toBe(false);
+    cleanup();
+
+    pretendPhone();
+    renderCard();
+    expect(quick().className).toBe("card-quick");
+  });
+
+  it("are hidden only where the screen can hover, until the card is hovered or focused", () => {
+    const css = readFileSync(resolve(__dirname, "../app/globals.css"), "utf8");
+    const start = css.indexOf(".card-quick {");
+    const rule = css.slice(start, css.indexOf("\n  }\n", start));
+    const hover = rule.indexOf("@media (hover: hover)");
+
+    expect(hover).toBeGreaterThan(-1);
+    expect(rule.indexOf("opacity: 0")).toBeGreaterThan(hover);
+    expect(rule).toContain(":where(.group):hover &");
+    expect(rule).toContain("&:focus-within");
+  });
+
+  it("stay up once the title is seen", () => {
+    window.localStorage.setItem(
+      WATCHED_STORAGE_KEY,
+      JSON.stringify([
+        {
+          id: 550,
+          title: "Fight Club",
+          mediaType: "movie",
+          posterPath: null,
+          voteAverage: 8.4,
+          releaseDate: "1999-10-15",
+          watchedAt: "2026-01-01T00:00:00.000Z",
+        },
+      ]),
+    );
+
+    renderCard();
+
+    expect(quick().hasAttribute("data-pinned")).toBe(true);
+  });
+
+  it("stay up while a page holds the details open", () => {
+    renderCard({ forceShowOverlay: true });
+
+    expect(quick().hasAttribute("data-pinned")).toBe(true);
   });
 });
 

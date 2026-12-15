@@ -1,10 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { encodeLikePageIds, encodePrerenderedTitles } from "./prerendered-titles";
+import {
+  encodeLikePageIds,
+  encodePrerenderedTitles,
+  encodeRenamedSlugs,
+} from "./prerendered-titles";
 import {
   isQueryShellHref,
   SITE_URL,
   absoluteLocalizedUrl,
   absoluteMediaUrl,
+  absolutePrerenderedUrl,
   absoluteUrl,
   collectionHref,
   dailyHref,
@@ -120,6 +125,39 @@ describe("prerendered title links", () => {
     prerender();
     expect(movieHref("fight-club-directors-cut-550")).toBe(
       "/movie?id=fight-club-directors-cut-550",
+    );
+  });
+
+  it("points a published title TMDB renamed at the page it was published under", () => {
+    // Published as "Fight Club", now called something else: the page stays at
+    // the old slug, and every link built from TMDB's new name has to find it.
+    prerender();
+    vi.stubEnv(
+      "RENAMED_TITLE_SLUGS",
+      encodeRenamedSlugs({
+        movie: [{ id: 550, slug: "fight-club-550", name: "Fight Club: Director's Cut" }],
+        tv: [],
+        person: [{ id: 31, slug: "tom-hanks-31", name: "Thomas Hanks" }],
+      }),
+    );
+
+    expect(movieHref("fight-club-directors-cut-550")).toBe("/movie/fight-club-550");
+    expect(movieHref("fight-club-550")).toBe("/movie/fight-club-550");
+    expect(absoluteMediaUrl("movie", "fight-club-directors-cut-550")).toBe(
+      `${SITE_URL}/movie/fight-club-550`,
+    );
+    expect(personHref("thomas-hanks-31")).toBe("/person/tom-hanks-31");
+    // Still only slugs that carry the id where `createSlug` puts it.
+    expect(movieHref("550-fight-club")).toBe("/movie?id=550-fight-club");
+  });
+
+  it("addresses a prerendered page by the slug it was built under, never the query page", () => {
+    // For the page itself: its route knows the slug, whatever the list says.
+    expect(absolutePrerenderedUrl("movie", "fight-club-550")).toBe(
+      `${SITE_URL}/movie/fight-club-550`,
+    );
+    expect(absolutePrerenderedUrl("tv", "klub-rvacu-550", "cs")).toBe(
+      `${SITE_URL}/cs/tv/klub-rvacu-550`,
     );
   });
 
@@ -279,6 +317,25 @@ describe("\"like this\" pages", () => {
     expect(likeHref("movie", "heat-949")).toBeNull();
     expect(likeHref("movie", "not-a-slug")).toBeNull();
   });
+
+  it("finds a renamed title's page under the slug it was published under", () => {
+    vi.stubEnv(
+      "PRERENDERED_TITLE_IDS",
+      encodePrerenderedTitles({ movie: [{ id: 550, slug: "fight-club-550" }], tv: [], person: [] }),
+    );
+    vi.stubEnv("LIKE_PAGE_TITLE_IDS", encodeLikePageIds({ movie: [550], tv: [] }));
+    expect(likeHref("movie", "fight-club-directors-cut-550")).toBeNull();
+
+    vi.stubEnv(
+      "RENAMED_TITLE_SLUGS",
+      encodeRenamedSlugs({
+        movie: [{ id: 550, slug: "fight-club-550", name: "Fight Club: Director's Cut" }],
+        tv: [],
+        person: [],
+      }),
+    );
+    expect(likeHref("movie", "fight-club-directors-cut-550")).toBe("/movies-like/fight-club-550");
+  });
 });
 
 describe("mood links", () => {
@@ -355,6 +412,30 @@ describe("the Czech tree", () => {
       `${SITE_URL}/cs/movie/klub-rvacu-550`,
     );
     expect(absoluteLocalizedUrl("/moods", "cs")).toBe(`${SITE_URL}/cs/moods`);
+  });
+
+  it("finds a Czech page published before TMDB had the Czech name", () => {
+    // Published under the original name's slug; the Czech name came later, and
+    // the links built from it are Czech links all the same.
+    vi.stubEnv(
+      "PRERENDERED_TITLE_IDS_CS",
+      encodePrerenderedTitles({ movie: [{ id: 129, slug: "129" }], tv: [], person: [] }),
+    );
+    vi.stubEnv(
+      "RENAMED_TITLE_SLUGS_CS",
+      encodeRenamedSlugs({
+        movie: [{ id: 129, slug: "129", name: "Cesta do fantazie" }],
+        tv: [],
+        person: [],
+      }),
+    );
+
+    expect(localizeHref("/movie?id=cesta-do-fantazie-129", "cs")).toBe("/cs/movie/129");
+    expect(absoluteMediaUrl("movie", "cesta-do-fantazie-129", "cs")).toBe(
+      `${SITE_URL}/cs/movie/129`,
+    );
+    // English has no page for it, renamed or not.
+    expect(movieHref("spirited-away-129")).toBe("/movie?id=spirited-away-129");
   });
 
   it("sends a like page Czech does not have to the title instead of a 404", () => {

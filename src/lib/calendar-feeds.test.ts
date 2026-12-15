@@ -5,13 +5,17 @@ import {
   calendarFeedWindow,
   cinemaFeedEvents,
   episodeFeedEvents,
+  feedCandidateIds,
+  feedDayShift,
   feedSeasons,
   googleCalendarUrl,
   isDailyProgramme,
   isFeedShow,
+  publishedFeedIds,
   webcalUrl,
   type FeedShow,
 } from "./calendar-feeds";
+import { buildCalendarIcs } from "./calendar-ics";
 import type { Episode, MovieDetails, SeasonDetails, TVShowDetails } from "@/types/tmdb";
 
 const WINDOW = { from: "2026-12-01", to: "2027-03-15" };
@@ -156,6 +160,114 @@ describe("which series and seasons the episode feed reads", () => {
     expect(isDailyProgramme(["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-07"])).toBe(true);
     expect(isDailyProgramme(["2026-12-01", "2026-12-08", "2026-12-15", "2026-12-22", "2026-12-29"])).toBe(false);
     expect(isDailyProgramme(["2026-12-01", "2026-12-02"])).toBe(false);
+  });
+
+  // The median gap this replaced classed a Saturday-and-Sunday series as daily
+  // on most days' builds and weekly on the rest, so it left subscribers'
+  // calendars and came back twice a week. A weekly rhythm has to get the same
+  // answer wherever the window cuts it.
+  it.each([
+    { rhythm: "Saturday and Sunday", weekdays: [6, 0], daily: false },
+    { rhythm: "Monday and Tuesday", weekdays: [1, 2], daily: false },
+    { rhythm: "Monday, Wednesday and Friday", weekdays: [1, 3, 5], daily: false },
+    { rhythm: "Monday to Wednesday", weekdays: [1, 2, 3], daily: false },
+    { rhythm: "weekly", weekdays: [4], daily: false },
+    { rhythm: "Monday to Thursday", weekdays: [1, 2, 3, 4], daily: true },
+    { rhythm: "Monday to Friday", weekdays: [1, 2, 3, 4, 5], daily: true },
+    { rhythm: "every day", weekdays: [0, 1, 2, 3, 4, 5, 6], daily: true },
+  ])("gives a $rhythm series one answer at every window position", ({ weekdays, daily }) => {
+    const airDays: string[] = [];
+    for (let day = new Date("2026-10-01T00:00:00Z"); day < new Date("2027-04-01T00:00:00Z"); day.setUTCDate(day.getUTCDate() + 1)) {
+      if (weekdays.includes(day.getUTCDay())) airDays.push(day.toISOString().slice(0, 10));
+    }
+
+    const answers = new Set<boolean>();
+    for (let offset = 0; offset < 21; offset += 1) {
+      const today = new Date(Date.UTC(2026, 11, 1 + offset)).toISOString().slice(0, 10);
+      const { from, to } = calendarFeedWindow("episodes", today);
+      answers.add(isDailyProgramme(airDays.filter((day) => day >= from && day <= to)));
+    }
+
+    expect([...answers]).toEqual([daily]);
+  });
+
+  it("does not take a premiere week of four nights for a daily programme", () => {
+    expect(isDailyProgramme(["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-11", "2026-12-18"])).toBe(false);
+  });
+});
+
+describe("the Czech feed's day for a US evening network", () => {
+  const networks = (...ids: number[]) => ids.map((id) => ({ id, name: "", logo_path: null, origin_country: "US" }));
+
+  it("moves a US cable or broadcast episode to the next day in Czech only", () => {
+    expect(feedDayShift({ networks: networks(49) }, "cs")).toBe(1);
+    expect(feedDayShift({ networks: networks(6) }, "cs")).toBe(1);
+    expect(feedDayShift({ networks: networks(49) }, "en")).toBe(0);
+  });
+
+  it("keeps a streaming original on its own date", () => {
+    for (const streaming of [213, 1024, 2739, 2552, 3186, 453, 4330, 3353]) {
+      expect(feedDayShift({ networks: networks(streaming) }, "cs")).toBe(0);
+    }
+    expect(feedDayShift({ networks: [] } as unknown as TVShowDetails, "cs")).toBe(0);
+  });
+
+  it("dates, windows and groups the moved episodes by the Czech day", () => {
+    const hbo = (locale: "en" | "cs") => episodeFeedEvents(
+      [{
+        details: { id: 100088, name: "The Last of Us", networks: networks(49) } as unknown as TVShowDetails,
+        seasons: [{
+          season_number: 3,
+          episodes: [
+            episode(3, 1, "2026-11-30", "Too early by a day"),
+            episode(3, 2, "2027-03-15", "Last day of the window"),
+          ],
+        } as unknown as SeasonDetails],
+      }],
+      WINDOW,
+      locale,
+    );
+
+    expect(hbo("cs").map((event) => [event.date, event.key])).toEqual([
+      ["2026-12-01", "episodes-cs-tv-100088-3-1"],
+    ]);
+    expect(hbo("en").map((event) => event.date)).toEqual(["2027-03-15"]);
+  });
+});
+
+describe("reading the published feed back", () => {
+  it("finds every title the file holds, folded lines and all, once each", () => {
+    const longName = "A title long enough that its summary line has to be folded across two lines";
+    const ics = buildCalendarIcs(
+      [
+        ...episodeFeedEvents(
+          [
+            show(1399, longName, [episode(1, 1, "2026-12-05", "Pilot"), episode(1, 2, "2026-12-12", "Second")]),
+            show(42, "Other", [episode(2, 3, "2026-12-06", "Third")]),
+          ],
+          WINDOW,
+          "en",
+        ),
+      ],
+      { baseUrl: "https://www.watch-list.me", now: new Date("2026-12-15T04:17:00Z"), locale: "en" },
+    );
+
+    expect(publishedFeedIds(ics, "episodes", "en")).toEqual([1399, 42]);
+    expect(publishedFeedIds(ics, "episodes", "cs")).toEqual([]);
+    expect(publishedFeedIds(ics, "cinema", "en")).toEqual([]);
+  });
+
+  it("reads a film's id from the cinema feed", () => {
+    const ics = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:cinema-cs-movie-6\r\n 93134@watch-list.me\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+    expect(publishedFeedIds(ics, "cinema", "cs")).toEqual([693134]);
+    expect(publishedFeedIds("not a calendar", "cinema", "cs")).toEqual([]);
+  });
+
+  it("keeps every published title beside today's most popular", () => {
+    expect(feedCandidateIds([5, 4, 3, 2, 1], [9, 4, 8], 3)).toEqual([5, 4, 3, 9, 8]);
+    expect(feedCandidateIds([1, 1, 2], [], 3)).toEqual([1, 2]);
+    // A backstop, not a cut a feed is expected to reach.
+    expect(feedCandidateIds([1], [2, 3, 4, 5], 1)).toEqual([1, 2, 3]);
   });
 });
 

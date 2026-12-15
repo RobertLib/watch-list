@@ -20,7 +20,7 @@
 import type { MovieDetails, SeriesRuntime, TVShowDetails, WatchProvider } from "@/types/tmdb";
 import type { Locale } from "@/i18n/locale";
 import { DEFAULT_REGION_FOR } from "@/i18n/locale";
-import { formatCount, formatList, type PluralForms } from "@/i18n/format";
+import { formatCount, formatList, formatNumber, pluralForm, type PluralForms } from "@/i18n/format";
 import { formatTmdbDate } from "./dates";
 import { movieRelease } from "./movie-release-date";
 import { resolveRegionProviders } from "./media-converters";
@@ -64,6 +64,11 @@ const EPISODES_ACCUSATIVE: PluralForms = {
 const EPISODES: PluralForms = {
   en: ["episode", "episodes"],
   cs: ["epizoda", "epizody", "epizod"],
+};
+/** The Czech verb after a count of episodes: "vyšla 1", "vyšly 3", "vyšlo 14". */
+const AIRED: PluralForms = {
+  en: ["aired", "aired"],
+  cs: ["vyšla", "vyšly", "vyšlo"],
 };
 
 function date(value: string | null | undefined, locale: Locale): string | null {
@@ -335,18 +340,39 @@ export function movieAnswers(
   ].filter((answer): answer is TitleAnswer => answer !== null);
 }
 
-function seasonCount(details: TVShowDetails, locale: Locale): TitleAnswer | null {
+/**
+ * How many of a series' episodes have aired, where that is fewer than TMDB's
+ * count: `number_of_episodes` includes the ones announced, the build's sum
+ * (`snapshot_runtime`) only the aired ones, and both appear in the answers.
+ */
+function airedSoFar(details: TVShowDetails, runtime: SeriesRuntime | undefined): number | null {
+  const total = details.number_of_episodes;
+  return runtime && total > 0 && runtime.episodes < total ? runtime.episodes : null;
+}
+
+function seasonCount(
+  details: TVShowDetails,
+  locale: Locale,
+  runtime: SeriesRuntime | undefined,
+): TitleAnswer | null {
   const seasons = details.number_of_seasons;
   const episodes = details.number_of_episodes;
   if (!seasons || seasons <= 0 || !episodes || episodes <= 0) return null;
+  const aired = airedSoFar(details, runtime);
+  // "zatím vyšla 1 / vyšly 3 / vyšlo 14": the verb agrees with the count.
+  const so = aired === null
+    ? ""
+    : locale === "cs"
+      ? `, zatím ${pluralForm(aired, locale, AIRED)} ${formatNumber(aired, locale)}`
+      : `, ${formatNumber(aired, locale)} aired so far`;
   return locale === "cs"
     ? {
         question: `Kolik řad má seriál ${details.name}?`,
-        answer: `Seriál ${details.name} má ${formatCount(seasons, locale, SEASONS_ACCUSATIVE)} a ${formatCount(episodes, locale, EPISODES_ACCUSATIVE)}.`,
+        answer: `Seriál ${details.name} má ${formatCount(seasons, locale, SEASONS_ACCUSATIVE)} a ${formatCount(episodes, locale, EPISODES_ACCUSATIVE)}${so}.`,
       }
     : {
         question: `How many seasons does ${details.name} have?`,
-        answer: `${details.name} has ${formatCount(seasons, locale, SEASONS_ACCUSATIVE)} and ${formatCount(episodes, locale, EPISODES_ACCUSATIVE)}.`,
+        answer: `${details.name} has ${formatCount(seasons, locale, SEASONS_ACCUSATIVE)} and ${formatCount(episodes, locale, EPISODES_ACCUSATIVE)}${so}.`,
       };
 }
 
@@ -355,12 +381,36 @@ function ordinal(n: number, locale: Locale): string {
   return locale === "cs" ? `${n}.` : String(n);
 }
 
+/**
+ * The last regular season to have aired, 0 for none. TMDB's last-aired marker
+ * can be a special (season 0) shown after a finale – Doctor Who's Christmas
+ * episodes – and then says nothing about the run (`continue-watching-data.ts`
+ * meets the same): the latest season that had premiered by the special's day
+ * stands in. Read off TMDB's own dates rather than today's, like the rest here.
+ */
+function lastRegularSeason(details: TVShowDetails): number {
+  const last = details.last_episode_to_air;
+  if (!last) return 0;
+  if (last.season_number > 0) return last.season_number;
+  const by = last.air_date || details.last_air_date;
+  if (!by) return 0;
+  return Math.max(
+    0,
+    ...(details.seasons ?? [])
+      .filter((season) => season.season_number > 0 && season.air_date && season.air_date <= by)
+      .map((season) => season.season_number),
+  );
+}
+
 /** Whether another season is coming, or when the next episode is. */
 function whatsNext(details: TVShowDetails, locale: Locale): TitleAnswer | null {
   const name = details.name;
   const cs = locale === "cs";
-  const lastAired = details.last_episode_to_air?.season_number ?? 0;
-  const next = details.next_episode_to_air;
+  const lastAired = lastRegularSeason(details);
+  const scheduled = details.next_episode_to_air;
+  // A special next is named as one, never "season 0"; one without a date says
+  // nothing worth an answer, and the regular run's answer stands instead.
+  const next = scheduled && scheduled.season_number > 0 ? scheduled : null;
   const lastDate = date(details.last_air_date, locale);
 
   if (details.status === "Ended" || details.status === "Canceled") {
@@ -379,12 +429,27 @@ function whatsNext(details: TVShowDetails, locale: Locale): TitleAnswer | null {
     };
   }
 
+  const special = scheduled && scheduled.season_number === 0 ? date(scheduled.air_date, locale) : null;
+  if (special) {
+    return cs
+      ? {
+          question: `Kdy vyjde další epizoda seriálu ${name}?`,
+          answer: `Příští epizoda seriálu ${name} je speciál a vyjde ${special}.`,
+        }
+      : {
+          question: `When is the next episode of ${name}?`,
+          answer: `The next episode of ${name} is a special, out on ${special}.`,
+        };
+  }
+
   if (next) {
     const when = date(next.air_date, locale);
     const season = next.season_number;
     if (next.episode_number === 1 || season > lastAired) {
-      // A season still to start: the first thing people search for.
-      if (lastAired === 0) {
+      // A season still to start: the first thing people search for. A series
+      // whose regular seasons the payload cannot place (a special aired last,
+      // no dated seasons) but whose next is season 5 has had four already.
+      if (lastAired === 0 && season <= 1) {
         return cs
           ? {
               question: `Kdy vyjde seriál ${name}?`,
@@ -469,6 +534,19 @@ function bingeTime(
       ? formatCount(totalMinutes, locale, MINUTES_ACCUSATIVE)
       : formatCount(Math.round(totalMinutes / 60), locale, HOURS_ACCUSATIVE);
   const name = details.name;
+  // Fewer aired than TMDB counts (`seasonCount` says how many): the sum is
+  // of those, and the sentence says so rather than "all of it".
+  if (airedSoFar(details, runtime) !== null) {
+    return locale === "cs"
+      ? {
+          question: `Jak dlouho trvá zhlédnout celý seriál ${name}?`,
+          answer: `Zatím odvysílané epizody seriálu ${name} trvají dohromady zhruba ${span}: ${formatCount(episodes, locale, EPISODES)} po asi ${formatCount(perEpisode, locale, MINUTES_LOCATIVE)}.`,
+        }
+      : {
+          question: `How long does it take to watch all of ${name}?`,
+          answer: `The episodes of ${name} aired so far take about ${span} to watch: ${formatCount(episodes, locale, EPISODES)} of around ${formatCount(perEpisode, locale, MINUTES_LOCATIVE)} each.`,
+        };
+  }
   return locale === "cs"
     ? {
         question: `Jak dlouho trvá zhlédnout celý seriál ${name}?`,
@@ -491,7 +569,7 @@ export function tvAnswers(
   runtime: SeriesRuntime | undefined = details.snapshot_runtime,
 ): TitleAnswer[] {
   return [
-    seasonCount(details, locale),
+    seasonCount(details, locale, runtime),
     whatsNext(details, locale),
     whereToWatch("tv", details.name, details["watch/providers"], locale),
     bingeTime(details, locale, runtime),

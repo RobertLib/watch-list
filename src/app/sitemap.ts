@@ -127,10 +127,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // A title page with no snapshot is `noindex` (`title-metadata.ts`), and a
   // build without TMDB access has no list to read – so this is empty exactly
-  // when those pages would be. The one exception is deliberate: a title TMDB
-  // started answering 404 for in the minutes between the prebuild and its page
-  // (`buildTimeLoad`'s `missingIsNull`) is still listed until the next daily
-  // build drops it. Checking every title's snapshot here would cost up to
+  // when those pages would be. The one exception is deliberate: a title or
+  // person TMDB started answering 404 for in the minutes between the prebuild
+  // and its page (`buildTimeLoad`'s `missingIsNull`) is still listed until the
+  // next daily build drops it (`scripts/prebuild.mjs`). Checking every title's snapshot here would cost up to
   // another request per title per build, for a case that rare.
   //
   // Each tree prerenders its own titles under its own slugs, so the two pages

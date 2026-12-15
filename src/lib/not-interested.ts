@@ -28,6 +28,8 @@ export const MAX_NOT_INTERESTED = 500;
 
 const MAX_TITLE_LENGTH = 200;
 
+const TMDB_POSTER = /^(?:\/|tmdb:)[A-Za-z0-9_-]+\.(?:jpe?g|png|svg|webp)$/i;
+
 export interface HiddenTitle {
   id: number;
   mediaType: MediaType;
@@ -65,9 +67,13 @@ export function sanitizeNotInterested(input: unknown): NotInterested {
       id: id as number,
       mediaType,
       title: typeof title === "string" ? title.slice(0, MAX_TITLE_LENGTH) : "",
-      // A TMDB poster path, never a URL of somebody else's choosing.
+      // A TMDB poster, never a URL of somebody else's choosing: TMDB's own
+      // `/<file>`, or the `tmdb:<file>` a build-time snapshot writes it as
+      // (`snapshotImagePaths`), which a title read from a prerendered page
+      // carries – like the other stores, which keep either; `getImageUrl`
+      // sizes both.
       posterPath:
-        typeof posterPath === "string" && /^\/[\w-]+\.(jpg|jpeg|png|webp)$/i.test(posterPath)
+        typeof posterPath === "string" && TMDB_POSTER.test(posterPath)
           ? posterPath
           : null,
       hiddenAt:

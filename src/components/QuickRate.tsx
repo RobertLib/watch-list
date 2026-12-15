@@ -13,16 +13,22 @@ import { useProfileGuard } from "@/hooks/useProfileGuard";
 import { useRatings } from "@/hooks/useRatings";
 import { useLocale, useT } from "@/i18n/LocaleProvider";
 import { formatNumber } from "@/i18n/format";
+import { focusCard, focusedControl, isCardShortcut } from "@/lib/card-keys";
 import { storageRefusedMessage } from "@/lib/media-list";
 import {
   QUICK_RATE_GOAL,
   QUICK_RATE_SCORES,
+  parseQuickRateAnswers,
   quickRateKey,
+  quickRateRef,
+  quickRateSaid,
   starterMediaItem,
+  type QuickRateAnswer,
   type QuickRateTitle,
 } from "@/lib/quick-rate";
+import { undoQuickQueue, undoQuickRating } from "@/lib/quick-rate-actions";
 import { getImageUrl } from "@/lib/tmdb-image";
-import { clearTitleRating, rateTitleAndMarkWatched, setTitleWatched } from "@/lib/watched-actions";
+import { rateTitleAndMarkWatched } from "@/lib/watched-actions";
 import { cn } from "@/lib/utils";
 
 /**
@@ -33,63 +39,82 @@ import { cn } from "@/lib/utils";
  * watchlist, under "What I rated", and in the recommendations, which appear
  * under the cards once there are enough of them.
  *
- * Titles already on a list or rated are never dealt. "Haven't seen it" is kept
- * for the tab's session only: it is not an opinion worth storing, and tomorrow
- * the visitor may have seen it.
+ * Titles already on a list or rated are never dealt. The answers – Back's
+ * list, the progress, and "haven't seen it" – are kept per profile for the
+ * tab's session: a reload keeps them, and "haven't seen it" is not an opinion
+ * worth storing for good, since tomorrow the visitor may have seen it.
  */
 
-type Answer =
-  | { kind: "rated"; title: QuickRateTitle; value: number }
-  | { kind: "queued"; title: QuickRateTitle }
-  | { kind: "skipped"; title: QuickRateTitle };
+const ANSWERS_KEY = "quick-rate-answers";
 
-const SKIPPED_KEY = "quick-rate-skipped";
-
-function readSkipped(profileId: string): Set<string> {
+function readAnswers(profileId: string): QuickRateAnswer[] {
   try {
-    const stored = JSON.parse(sessionStorage.getItem(`${SKIPPED_KEY}:${profileId}`) ?? "[]");
-    return new Set(Array.isArray(stored) ? stored.filter((key) => typeof key === "string") : []);
+    return parseQuickRateAnswers(sessionStorage.getItem(`${ANSWERS_KEY}:${profileId}`));
   } catch {
-    return new Set();
+    return [];
   }
 }
 
-function writeSkipped(profileId: string, skipped: Set<string>) {
+function writeAnswers(profileId: string, answers: readonly QuickRateAnswer[]) {
   try {
-    sessionStorage.setItem(`${SKIPPED_KEY}:${profileId}`, JSON.stringify([...skipped]));
+    sessionStorage.setItem(`${ANSWERS_KEY}:${profileId}`, JSON.stringify(answers));
   } catch {
-    // A tab that refuses session storage deals the same cards again next time.
+    // A tab that refuses session storage starts the count and Back over on reload.
   }
 }
+
+/** The answers, and the profile that gave them. */
+interface Answers {
+  owner: string;
+  list: readonly QuickRateAnswer[];
+}
+
+const NO_ANSWERS: readonly QuickRateAnswer[] = [];
 
 export function QuickRate({ pool }: { pool: QuickRateTitle[] }) {
   const t = useT();
   const locale = useLocale();
   const hydrated = useHydrated();
-  const { watchlist, isLoading: watchlistLoading, addItem, removeItem, profileId: watchlistOwner, refreshWatchlist } =
+  const { watchlist, isLoading: watchlistLoading, addItem, profileId: watchlistOwner, refreshWatchlist } =
     useWatchlist();
   const { watched, isLoading: watchedLoading, profileId: watchedOwner, refreshWatched } = useWatched();
   const { ratings, profileId } = useRatings();
   const { checkProfile } = useProfileGuard();
-  const [answers, setAnswers] = useState<Answer[]>([]);
-  const [skipped, setSkipped] = useState<{ owner: string; keys: Set<string> } | null>(null);
+  const [stored, setStored] = useState<Answers | null>(null);
+  // What the handlers read. State reaches them only with the next render, and a
+  // second key press can come first: Back read from the render would take one
+  // answer back twice, or – right after a score – the answer before it.
+  const answersRef = useRef<Answers | null>(null);
   const [busy, setBusy] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const busyRef = useRef(false);
+  const deckRef = useRef<HTMLDivElement>(null);
+  // The control to focus on the card an answer brings, see `focusCard`.
+  const focusNext = useRef<string | null>(null);
 
-  const ready =
-    hydrated && !watchlistLoading && !watchedLoading && watchlistOwner === profileId && watchedOwner === profileId;
-
-  // Session storage is the browser's: read once the page is hydrated, per profile.
+  // Each profile has its own answers, read once the page is hydrated. A profile
+  // switched in another tab brings its own – usually none – so Back can never
+  // replay one profile's answers against another's scores.
   useEffect(() => {
-    if (!hydrated) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reading a browser store after hydration
-    setSkipped((current) => (current?.owner === profileId ? current : { owner: profileId, keys: readSkipped(profileId) }));
+    if (!hydrated || answersRef.current?.owner === profileId) return;
+    const next = { owner: profileId, list: readAnswers(profileId) };
+    answersRef.current = next;
+    setStored(next);
   }, [hydrated, profileId]);
 
+  const answers = stored?.owner === profileId ? stored.list : NO_ANSWERS;
+
+  const ready =
+    hydrated &&
+    !watchlistLoading &&
+    !watchedLoading &&
+    watchlistOwner === profileId &&
+    watchedOwner === profileId &&
+    stored?.owner === profileId;
+
   const skippedKeys = useMemo(
-    () => (skipped?.owner === profileId ? skipped.keys : new Set<string>()),
-    [skipped, profileId],
+    () => new Set(answers.filter((answer) => answer.kind === "skipped").map((answer) => quickRateKey(answer.ref))),
+    [answers],
   );
 
   const known = useMemo(() => {
@@ -110,111 +135,156 @@ export function QuickRate({ pool }: { pool: QuickRateTitle[] }) {
   );
   const current = deck[0] ?? null;
   const upcoming = deck.slice(1, 3);
-  const said = answers.filter((answer) => answer.kind !== "skipped").length;
+  const said = quickRateSaid(answers);
   const done = said >= QUICK_RATE_GOAL;
 
+  /**
+   * Change the answers of `owner` – unless the profile changed while an action
+   * was out, in which case they are no longer the ones on screen to change.
+   */
+  const commit = useCallback(
+    (owner: string, change: (list: readonly QuickRateAnswer[]) => readonly QuickRateAnswer[]) => {
+      const latest = answersRef.current;
+      if (latest?.owner !== owner) return;
+      const next = { owner, list: change(latest.list) };
+      answersRef.current = next;
+      writeAnswers(owner, next.list);
+      setStored(next);
+    },
+    [],
+  );
+
+  // A press handled by a render that has not caught up with the last answer
+  // yet still has that answer's title as its card, and would answer it again.
+  const isAnswered = useCallback(
+    (title: QuickRateTitle) =>
+      answersRef.current?.list.some((answer) => quickRateKey(answer.ref) === quickRateKey(title)) ?? false,
+    [],
+  );
+
+  /** Start a storage action; whether the press did anything, for the keys. */
   const run = useCallback(
-    async (action: () => Promise<boolean>) => {
-      if (busyRef.current || !ready || !checkProfile(profileId)) return;
+    (action: (owner: string) => Promise<boolean>): boolean => {
+      if (busyRef.current || !ready) return false;
+      // Not this profile's page any more: the guard's toast says so.
+      if (!checkProfile(profileId)) return true;
+      const owner = profileId;
+      focusNext.current = focusedControl(deckRef.current);
       busyRef.current = true;
       setBusy(true);
-      try {
-        if (!(await action())) toast.showToast(storageRefusedMessage(locale), "error");
-      } finally {
-        refreshWatched();
-        refreshWatchlist();
-        busyRef.current = false;
-        setBusy(false);
-      }
+      void (async () => {
+        try {
+          if (!(await action(owner))) toast.showToast(storageRefusedMessage(locale), "error");
+        } finally {
+          refreshWatched();
+          refreshWatchlist();
+          // Released only now that the answers are written, so a press that
+          // comes before the next render already finds them as they are.
+          busyRef.current = false;
+          setBusy(false);
+        }
+      })();
+      return true;
     },
     [ready, checkProfile, profileId, locale, refreshWatched, refreshWatchlist],
   );
 
   const rate = useCallback(
-    (value: number, label: string) => {
-      if (!current) return;
+    (value: number, label: string): boolean => {
       const title = current;
-      void run(async () => {
-        const result = await rateTitleAndMarkWatched(profileId, starterMediaItem(title), value);
+      if (!title || isAnswered(title)) return false;
+      return run(async (owner) => {
+        const result = await rateTitleAndMarkWatched(owner, starterMediaItem(title), value);
         if (result.status !== "ok" && result.status !== "watchlist-failed") return false;
-        setAnswers((list) => [...list, { kind: "rated", title, value }]);
+        commit(owner, (list) => [
+          ...list,
+          { kind: "rated", ref: quickRateRef(title), value, wasWatched: result.wasWatched },
+        ]);
         setAnnouncement(`${title.title}: ${label}`);
         return true;
       });
     },
-    [current, run, profileId],
+    [current, isAnswered, run, commit],
   );
 
-  const queue = useCallback(() => {
-    if (!current) return;
+  const queue = useCallback((): boolean => {
     const title = current;
-    void run(async () => {
+    if (!title || isAnswered(title)) return false;
+    return run(async (owner) => {
       const result = await addItem(starterMediaItem(title));
       if (result === "failed") return false;
-      setAnswers((list) => [...list, { kind: "queued", title }]);
+      // Already on the watchlist – saved in another tab meanwhile – is not
+      // this answer's to take back, so Back does not get it.
+      if (result === "ok") commit(owner, (list) => [...list, { kind: "queued", ref: quickRateRef(title) }]);
       setAnnouncement(t(`${title.title}: added to your watchlist`, `${title.title}: přidáno do seznamu`));
       return true;
     });
-  }, [current, run, addItem, t]);
+  }, [current, isAnswered, run, addItem, commit, t]);
 
-  const skip = useCallback(() => {
-    if (!current || !ready || busyRef.current) return;
+  const skip = useCallback((): boolean => {
     const title = current;
-    const keys = new Set(skippedKeys).add(quickRateKey(title));
-    writeSkipped(profileId, keys);
-    setSkipped({ owner: profileId, keys });
-    setAnswers((list) => [...list, { kind: "skipped", title }]);
+    if (!title || !ready || busyRef.current || isAnswered(title)) return false;
+    focusNext.current = focusedControl(deckRef.current);
+    commit(profileId, (list) => [...list, { kind: "skipped", ref: quickRateRef(title) }]);
     setAnnouncement(t(`${title.title}: skipped`, `${title.title}: přeskočeno`));
-  }, [current, ready, skippedKeys, profileId, t]);
+    return true;
+  }, [current, ready, isAnswered, commit, profileId, t]);
 
-  const undo = useCallback(() => {
-    const last = answers.at(-1);
-    if (!last) return;
-    const drop = () => setAnswers((list) => list.slice(0, -1));
-    const back = t(`Back to ${last.title.title}`, `Zpět: ${last.title.title}`);
+  const undo = useCallback((): boolean => {
+    if (busyRef.current || !ready) return false;
+    const latest = answersRef.current;
+    const last = latest?.owner === profileId ? latest.list.at(-1) : undefined;
+    if (!last) return false;
+    const back = t(`Back to ${last.ref.title}`, `Zpět: ${last.ref.title}`);
+    // Exactly this answer, popped once, however many presses arrive.
+    const drop = (owner: string) => commit(owner, (list) => (list.at(-1) === last ? list.slice(0, -1) : list));
     if (last.kind === "skipped") {
-      if (!ready || busyRef.current) return;
-      const keys = new Set(skippedKeys);
-      keys.delete(quickRateKey(last.title));
-      writeSkipped(profileId, keys);
-      setSkipped({ owner: profileId, keys });
-      drop();
-      setAnnouncement(back);
-      return;
-    }
-    void run(async () => {
-      const item = starterMediaItem(last.title);
-      const undone =
-        last.kind === "queued"
-          ? (await removeItem(item.id, item.media_type)) !== "failed"
-          : (await clearTitleRating(profileId, item.id, item.media_type)) &&
-            (await setTitleWatched(profileId, item, true)).status !== "failed";
-      if (!undone) return false;
-      drop();
+      focusNext.current = focusedControl(deckRef.current);
+      drop(profileId);
       setAnnouncement(back);
       return true;
+    }
+    return run(async (owner) => {
+      const result =
+        last.kind === "queued"
+          ? await undoQuickQueue(owner, last.ref.id, last.ref.mediaType)
+          : await undoQuickRating(owner, last.ref.id, last.ref.mediaType, last.value, last.wasWatched);
+      if (result === "failed" || result === "profile-unavailable") return false;
+      // "changed": storage moved on since this answer, and keeps what it has.
+      drop(owner);
+      setAnnouncement(back);
+      return result !== "watched-failed";
     });
-  }, [answers, ready, skippedKeys, profileId, run, removeItem, t]);
+  }, [ready, profileId, commit, run, t]);
 
-  // 1–4 answer, → has not seen it, ← takes the last answer back. Not while
-  // typing in the search box, and not with a modifier: those are the browser's.
+  // 1–4 answer, → has not seen it, ← takes the last answer back – while the
+  // page or the card has focus, see `isCardShortcut`. A press that did nothing
+  // keeps its default.
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      const target = event.target;
-      if (target instanceof Element && target.closest("input, textarea, select, [contenteditable='true']")) return;
+      if (!isCardShortcut(event, deckRef.current)) return;
       const index = Number(event.key) - 1;
+      let taken = false;
       if (index >= 0 && index < QUICK_RATE_SCORES.length) {
         const score = QUICK_RATE_SCORES[index];
-        rate(score.value, score.label[locale]);
-      } else if (event.key === "ArrowRight") skip();
-      else if (event.key === "ArrowLeft") undo();
-      else return;
-      event.preventDefault();
+        taken = rate(score.value, score.label[locale]);
+      } else if (event.key === "ArrowRight") taken = skip();
+      else if (event.key === "ArrowLeft") taken = undo();
+      if (taken) event.preventDefault();
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [rate, skip, undo, locale]);
+
+  // The card an answer brings gets the focus – once the answer is written, so
+  // that its buttons are enabled again.
+  const cardKey = current ? quickRateKey(current) : null;
+  useEffect(() => {
+    const control = focusNext.current;
+    if (!control || busy) return;
+    focusNext.current = null;
+    focusCard(deckRef.current, control);
+  }, [cardKey, busy]);
 
   const disabled = !ready || busy;
 
@@ -226,115 +296,125 @@ export function QuickRate({ pool }: { pool: QuickRateTitle[] }) {
         {announcement}
       </p>
 
-      {current ? (
-        <article
-          key={quickRateKey(current)}
-          aria-labelledby="quick-rate-title"
-          className="panel mx-auto flex max-w-3xl animate-fade-up flex-col items-center gap-6 p-5 shadow-[var(--shadow-card)] sm:flex-row sm:items-stretch sm:gap-8 sm:p-7"
-        >
-          <div className="relative aspect-2/3 w-40 shrink-0 overflow-hidden rounded-xl bg-surface-2 shadow-[var(--shadow-card)] sm:w-52">
-            {current.posterPath && (
-              <Image
-                src={getImageUrl(current.posterPath, "w342")}
-                alt={t(`Poster for ${current.title}`, `Plakát: ${current.title}`)}
-                fill
-                priority
-                sizes="(min-width: 640px) 208px, 160px"
-                className="object-cover"
-              />
-            )}
-          </div>
-
-          <div className="flex min-w-0 flex-1 flex-col">
-            <p className="eyebrow">
-              {current.mediaType === "movie" ? t("Movie", "Film") : t("TV series", "Seriál")}
-              {current.releaseDate && ` · ${current.releaseDate.slice(0, 4)}`}
-            </p>
-            <h2 id="quick-rate-title" className="heading-display mt-2 text-3xl text-fg sm:text-4xl">
-              {current.title}
-            </h2>
-            <p className="mt-2 text-fg-muted">{t("Seen it? What did you think?", "Viděli jste to? Jak se vám to líbilo?")}</p>
-
-            <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label={t("Your answer", "Vaše odpověď")}>
-              {QUICK_RATE_SCORES.map((score, index) => (
-                <button
-                  key={score.value}
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => rate(score.value, score.label[locale])}
-                  className={cn(
-                    "btn h-auto flex-col gap-0.5 px-2 py-2.5 text-sm",
-                    index === QUICK_RATE_SCORES.length - 1 ? "btn-primary" : "btn-secondary",
-                  )}
-                >
-                  <span className="font-semibold">{score.label[locale]}</span>
-                  <span className="tabular text-xs opacity-70">
-                    {score.value}/10
-                    <span className="sr-only">
-                      {t(", key ", ", klávesa ")}
-                      {index + 1}
-                    </span>
-                  </span>
-                </button>
-              ))}
+      {/* The keys' scope, and where focus goes after an answer. */}
+      <div ref={deckRef}>
+        {current ? (
+          <article
+            key={quickRateKey(current)}
+            aria-labelledby="quick-rate-title"
+            className="panel mx-auto flex max-w-3xl animate-fade-up flex-col items-center gap-6 p-5 shadow-[var(--shadow-card)] sm:flex-row sm:items-stretch sm:gap-8 sm:p-7"
+          >
+            <div className="relative aspect-2/3 w-40 shrink-0 overflow-hidden rounded-xl bg-surface-2 shadow-[var(--shadow-card)] sm:w-52">
+              {current.posterPath && (
+                <Image
+                  src={getImageUrl(current.posterPath, "w342")}
+                  alt={t(`Poster for ${current.title}`, `Plakát: ${current.title}`)}
+                  fill
+                  priority
+                  sizes="(min-width: 640px) 208px, 160px"
+                  className="object-cover"
+                />
+              )}
             </div>
 
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              <button type="button" disabled={disabled} onClick={skip} className="btn btn-ghost btn-sm">
-                {t("Haven't seen it", "Neznám to")}
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </button>
-              <button type="button" disabled={disabled} onClick={queue} className="btn btn-ghost btn-sm">
-                <Bookmark className="size-4" aria-hidden="true" />
-                {t("Want to watch", "Chci vidět")}
-              </button>
-            </div>
-
-            <div className="mt-auto flex items-center justify-between gap-4 pt-5 text-sm text-fg-subtle">
-              <button
-                type="button"
-                onClick={undo}
-                disabled={disabled || answers.length === 0}
-                className="btn btn-ghost btn-sm -ml-3"
+            <div className="flex min-w-0 flex-1 flex-col">
+              <p className="eyebrow">
+                {current.mediaType === "movie" ? t("Movie", "Film") : t("TV series", "Seriál")}
+                {current.releaseDate && ` · ${current.releaseDate.slice(0, 4)}`}
+              </p>
+              <h2
+                id="quick-rate-title"
+                tabIndex={-1}
+                data-focus-heading
+                className="heading-display mt-2 text-3xl text-fg outline-none sm:text-4xl"
               >
+                {current.title}
+              </h2>
+              <p className="mt-2 text-fg-muted">{t("Seen it? What did you think?", "Viděli jste to? Jak se vám to líbilo?")}</p>
+
+              <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label={t("Your answer", "Vaše odpověď")}>
+                {QUICK_RATE_SCORES.map((score, index) => (
+                  <button
+                    key={score.value}
+                    type="button"
+                    data-control={`score-${score.value}`}
+                    disabled={disabled}
+                    onClick={() => rate(score.value, score.label[locale])}
+                    className={cn(
+                      "btn h-auto flex-col gap-0.5 px-2 py-2.5 text-sm",
+                      index === QUICK_RATE_SCORES.length - 1 ? "btn-primary" : "btn-secondary",
+                    )}
+                  >
+                    <span className="font-semibold">{score.label[locale]}</span>
+                    <span className="tabular text-xs opacity-70">
+                      {score.value}/10
+                      <span className="sr-only">
+                        {t(", key ", ", klávesa ")}
+                        {index + 1}
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <button type="button" data-control="skip" disabled={disabled} onClick={skip} className="btn btn-ghost btn-sm">
+                  {t("Haven't seen it", "Neznám to")}
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </button>
+                <button type="button" data-control="queue" disabled={disabled} onClick={queue} className="btn btn-ghost btn-sm">
+                  <Bookmark className="size-4" aria-hidden="true" />
+                  {t("Want to watch", "Chci vidět")}
+                </button>
+              </div>
+
+              <div className="mt-auto flex items-center justify-between gap-4 pt-5 text-sm text-fg-subtle">
+                <button
+                  type="button"
+                  data-control="undo"
+                  onClick={undo}
+                  disabled={disabled || answers.length === 0}
+                  className="btn btn-ghost btn-sm -ml-3"
+                >
+                  <Undo2 className="size-4" aria-hidden="true" />
+                  {t("Back", "Zpět")}
+                </button>
+                <p className="hidden sm:block" aria-hidden="true">
+                  {t("Keys 1–4, → skip, ← back", "Klávesy 1–4, → neznám, ← zpět")}
+                </p>
+              </div>
+            </div>
+
+            {/* The next posters, fetched while this one is answered. */}
+            <div className="hidden" aria-hidden="true">
+              {upcoming.map(
+                (title) =>
+                  title.posterPath && (
+                    <Image key={quickRateKey(title)} src={getImageUrl(title.posterPath, "w342")} alt="" width={1} height={1} loading="eager" />
+                  ),
+              )}
+            </div>
+          </article>
+        ) : (
+          <div className="panel mx-auto max-w-3xl p-8 text-center">
+            <h2 tabIndex={-1} data-focus-heading className="text-xl font-semibold text-fg outline-none">
+              {t("That was every card", "To byly všechny karty")}
+            </h2>
+            <p className="mt-2 text-fg-muted">
+              {t(
+                "Rate anything else from its own page – every score moves your recommendations.",
+                "Další tituly můžete hodnotit na jejich stránkách – každé hodnocení posune vaše doporučení.",
+              )}
+            </p>
+            {answers.length > 0 && (
+              <button type="button" data-control="undo" onClick={undo} disabled={disabled} className="btn btn-ghost btn-sm mt-4">
                 <Undo2 className="size-4" aria-hidden="true" />
                 {t("Back", "Zpět")}
               </button>
-              <p className="hidden sm:block" aria-hidden="true">
-                {t("Keys 1–4, → skip, ← back", "Klávesy 1–4, → neznám, ← zpět")}
-              </p>
-            </div>
-          </div>
-
-          {/* The next posters, fetched while this one is answered. */}
-          <div className="hidden" aria-hidden="true">
-            {upcoming.map(
-              (title) =>
-                title.posterPath && (
-                  <Image key={quickRateKey(title)} src={getImageUrl(title.posterPath, "w342")} alt="" width={1} height={1} loading="eager" />
-                ),
             )}
           </div>
-        </article>
-      ) : (
-        <div className="panel mx-auto max-w-3xl p-8 text-center">
-          <h2 className="text-xl font-semibold text-fg">
-            {t("That was every card", "To byly všechny karty")}
-          </h2>
-          <p className="mt-2 text-fg-muted">
-            {t(
-              "Rate anything else from its own page – every score moves your recommendations.",
-              "Další tituly můžete hodnotit na jejich stránkách – každé hodnocení posune vaše doporučení.",
-            )}
-          </p>
-          {answers.length > 0 && (
-            <button type="button" onClick={undo} disabled={disabled} className="btn btn-ghost btn-sm mt-4">
-              <Undo2 className="size-4" aria-hidden="true" />
-              {t("Back", "Zpět")}
-            </button>
-          )}
-        </div>
-      )}
+        )}
+      </div>
 
       {done && (
         <section aria-label={t("Your picks", "Vaše tipy")} className="space-y-4">

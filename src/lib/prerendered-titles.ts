@@ -25,6 +25,7 @@
  */
 
 import type { Locale } from "@/i18n/locale";
+import { createSlug } from "./utils";
 
 export type PrerenderedKind = "movie" | "tv" | "person";
 
@@ -33,6 +34,8 @@ export const KINDS: readonly PrerenderedKind[] = ["movie", "tv", "person"];
 export interface PrerenderedEntry {
   id: number;
   slug: string;
+  /** The name TMDB gives the title now, where the build read it. */
+  name?: string;
 }
 
 const HASH_WIDTH = 2;
@@ -131,6 +134,103 @@ export function hasPrerenderedPage(
       : (decoded[locale] = { raw, titles: decodePrerenderedTitles(raw) }).titles;
   const hash = titles[kind].get(id);
   return hash !== undefined && hash === slugHash(slug);
+}
+
+/**
+ * The published titles TMDB has renamed since: the slug each one's page is
+ * written under, in full, where it is no longer the slug its current name
+ * makes. Used by `next.config.ts`, inlined as `RENAMED_TITLE_SLUGS`.
+ *
+ * A page keeps the slug it was first published under for good
+ * (`scripts/published-titles.mjs`): an address that moves is a 404, and a page
+ * a search engine starts over on. But links are built from a name, and the
+ * name TMDB gives now makes another slug, whose hash the list above does not
+ * know – so every link to a renamed title went to the `noindex` query page
+ * rather than to the page the sitemap lists. These few slugs travel whole, so
+ * a link from any slug of the title can reach its page (`prerenderedPageSlug`).
+ *
+ * Known only for an entry whose current name the build read, which the
+ * prebuild does for every title and person it keeps; a title renamed after a
+ * build is caught by the next. Each slug ends in its id, or is the bare id, so
+ * the slugs alone are the encoding: per kind joined by `.`, the kinds by `|`
+ * in the order of `KINDS`. Empty on most builds, and a few dozen bytes per
+ * renamed title on the rest.
+ */
+export function encodeRenamedSlugs(
+  titles: Record<PrerenderedKind, readonly PrerenderedEntry[]>,
+): string {
+  return KINDS.map((kind) => {
+    // One entry per id, the first one listed, as `encodePrerenderedTitles`.
+    const seen = new Set<number>();
+    const renamed: string[] = [];
+    for (const { id, slug, name } of titles[kind]) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      if (typeof name !== "string" || slugId(slug) !== id) continue;
+      if (createSlug(name, id) !== slug) renamed.push(slug);
+    }
+    return renamed.join(".");
+  }).join("|");
+}
+
+/** A slug as `createSlug` makes them – `fight-club-550` or a bare `550` – to its id. */
+function slugId(slug: string): number | null {
+  const id = /^(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?([1-9][0-9]*)$/.exec(slug)?.[1];
+  return id !== undefined && Number.isSafeInteger(Number(id)) ? Number(id) : null;
+}
+
+/** The string → each kind's renamed ids, mapped to the slug the page is under. */
+export function decodeRenamedSlugs(
+  encoded: string,
+): Record<PrerenderedKind, Map<number, string>> {
+  const parts = encoded.split("|");
+  return Object.fromEntries(
+    KINDS.map((kind, index) => {
+      const slugs = new Map<number, string>();
+      for (const slug of (parts[index] ?? "").split(".")) {
+        const id = slugId(slug);
+        if (id !== null && !slugs.has(id)) slugs.set(id, slug);
+      }
+      return [kind, slugs];
+    }),
+  ) as Record<PrerenderedKind, Map<number, string>>;
+}
+
+const decodedRenamed: Partial<
+  Record<Locale, { raw: string; slugs: Record<PrerenderedKind, Map<number, string>> }>
+> = {};
+
+/**
+ * The slug the build wrote this title's page under, or null where it wrote
+ * none – for a link built from `slug`, which is the title's slug from
+ * whichever name the caller has: TMDB's current one, or one saved earlier.
+ *
+ * A published title TMDB has renamed answers with the slug it was published
+ * under, whatever the caller's (`encodeRenamedSlugs`). Any other answers with
+ * `slug` itself where that is the slug its page was written under, by its
+ * hash, as `hasPrerenderedPage`.
+ */
+export function prerenderedPageSlug(
+  kind: PrerenderedKind,
+  id: number,
+  slug: string,
+  locale: Locale = "en",
+): string | null {
+  const raw =
+    (locale === "cs"
+      ? process.env.RENAMED_TITLE_SLUGS_CS
+      : process.env.RENAMED_TITLE_SLUGS) ?? "";
+  const entry = decodedRenamed[locale];
+  const slugs =
+    entry?.raw === raw
+      ? entry.slugs
+      : (decodedRenamed[locale] = { raw, slugs: decodeRenamedSlugs(raw) }).slugs;
+  const renamed = slugs[kind].get(id);
+  // Checked against the list as well: a page that is not in it is not there.
+  if (renamed !== undefined && hasPrerenderedPage(kind, id, renamed, locale)) {
+    return renamed;
+  }
+  return hasPrerenderedPage(kind, id, slug, locale) ? slug : null;
 }
 
 /**

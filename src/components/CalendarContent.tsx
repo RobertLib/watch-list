@@ -581,7 +581,7 @@ function EventRow({ event }: { event: CalendarEvent }) {
       </div>
 
       <ChevronRight
-        className="mr-1 hidden size-4 shrink-0 text-fg-subtle opacity-0 transition-[opacity,transform] duration-300 group-hover:translate-x-0.5 group-hover:opacity-100 sm:block"
+        className="mr-1 hidden size-4 shrink-0 text-fg-subtle opacity-0 transition-[opacity,translate] duration-300 group-hover:translate-x-0.5 group-hover:opacity-100 sm:block"
         aria-hidden="true"
       />
     </Link>

@@ -8,8 +8,11 @@
 #
 # A failed run is the alert: GitHub emails whoever last changed this schedule
 # when a scheduled run fails (Settings → Notifications → Actions, on by
-# default). Each check gets three tries a minute apart first, so the moment a
-# Pages deploy swaps the site over does not count as down.
+# default). A check that fails is tried again a minute later, so the moment a
+# Pages deploy swaps the site over does not count as down – but only a few
+# times in a run, and the run ends as soon as the home page has failed: it has
+# to end with its own failure and the reason, not be cut off by its timeout
+# halfway through the list.
 #
 # GitHub turns off the schedules of a public repository that has had no
 # commits for 60 days, this one with them; the Actions tab says so and has the
@@ -31,7 +34,9 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Above the check's own worst case (see `waits_left` below), so that a run
+    # always ends with the check's verdict.
+    timeout-minutes: 15
 
     env:
       SITE: https://www.watch-list.me
@@ -48,10 +53,21 @@ jobs:
           set -u
           failures=0
 
+          # Waiting a minute and trying again is for one thing: a Pages deploy
+          # swapping the site over, which takes about that. So three waits in
+          # the whole run, and none once a check has failed outright – the site
+          # is down then, and each further minute only delays the alert. That
+          # bounds the run: at most 14 tries of 30 seconds (11 checks, 3 tries
+          # again), 3 minutes of waiting and the sitemap read, under 11 minutes
+          # in all – inside `timeout-minutes`, so the run ends as a failure. It
+          # used to give every check three tries, and a site-wide 404 took two
+          # minutes a check: the job's 10-minute timeout came first.
+          waits_left=3
+
           # check <url> <expected status> [expected Location]
           check() {
             local url=$1 want=$2 location=${3:-} got where
-            for attempt in 1 2 3; do
+            while :; do
               read -r got where < <(curl -sS -o /dev/null --max-time 30 \
                 -A "watch-list-uptime (GitHub Actions)" \
                 -w '%{http_code} %{redirect_url}\n' "$url" || echo "000 -")
@@ -59,13 +75,23 @@ jobs:
                 echo "ok    $got $url"
                 return 0
               fi
-              [ "$attempt" -lt 3 ] && sleep 60
+              if [ "$failures" -gt 0 ] || [ "$waits_left" -eq 0 ]; then
+                break
+              fi
+              waits_left=$((waits_left - 1))
+              sleep 60
             done
             echo "::error title=Site check failed::$url answered $got${where:+ → $where}, expected $want${location:+ → $location}"
             failures=$((failures + 1))
           }
 
           check "$SITE/" 200
+          # No home page is no site – as in September. Say so now, rather than
+          # spend the run finding every other page gone too.
+          if [ "$failures" -gt 0 ]; then
+            echo "The home page is not answering, so the rest was not checked."
+            exit 1
+          fi
           check "$SITE/robots.txt" 200
           check "$SITE/sitemap.xml" 200
           check "$SITE/movies" 200

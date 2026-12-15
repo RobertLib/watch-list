@@ -27,9 +27,11 @@ import {
 } from "@/lib/build-time-tmdb";
 import { platformNews } from "@/lib/platform-news-server";
 import {
+  NEWS_LIMIT,
   arrivalsByDay,
   formatDay,
-  formatMonth,
+  formatNewsWindow,
+  isCappedNews,
   isIndexableNews,
   type PlatformNews,
 } from "@/lib/platform-news";
@@ -46,8 +48,10 @@ import type { MediaItem, MediaType } from "@/types/tmdb";
  *   genre and mood landings for one service hang from;
  * - `/streaming/netflix/new` – everything it added over the last thirty days,
  *   by day ("new on Netflix"), which is what people ask for by name, month by
- *   month. One address that is always this month's, rather than an archive of
- *   months that would all have to stay up.
+ *   month – or, for a service that added more, the latest hundred, and the
+ *   page then says so. One address that always covers the latest thirty days,
+ *   titled with the months they fall in, rather than an archive of months
+ *   that would all have to stay up.
  *
  * Each tree counts in its own region, as the landings do: the US for English,
  * Czechia for Czech, and the services are that tree's (`landingPlatforms`). The
@@ -98,10 +102,12 @@ function buildDay(): string {
 export function streamingIndexMetadata(locale: Locale = "en"): Metadata {
   return pageMetadata({
     title: t(locale, "Streaming Services: What's on Each", "Streamovací služby: co kde sledovat"),
+    // "Lately" rather than "this month": the arrivals are a rolling thirty
+    // days, which on the 2nd of a month are nearly all the month before's.
     description: t(
       locale,
-      "Netflix, Disney+, Prime Video, HBO Max and more: what each one added this month and what is popular on it in the US right now.",
-      "Netflix, Disney+, Prime Video, HBO Max, Oneplay a další: co na které službě tento měsíc přibylo a co je na ní v Česku právě populární.",
+      "Netflix, Disney+, Prime Video, HBO Max and more: what each one added lately and what is popular on it in the US right now.",
+      "Netflix, Disney+, Prime Video, HBO Max, Oneplay a další: co na které službě v poslední době přibylo a co je na ní v Česku právě populární.",
     ),
     path: streamingHref(),
     locale,
@@ -164,7 +170,9 @@ export function StreamingIndexPage({ locale = "en" }: { locale?: Locale }) {
                 className="mt-4 inline-flex items-center gap-1.5 self-start text-sm font-medium text-accent hover:underline"
               >
                 <Sparkles className="size-4" aria-hidden="true" />
-                {news && news.items.length > 0
+                {isCappedNews(news)
+                  ? t(locale, `The latest ${NEWS_LIMIT} new titles`, `Posledních ${NEWS_LIMIT} novinek`)
+                  : news && news.items.length > 0
                   ? t(
                       locale,
                       `${formatCount(news.items.length, locale, { en: ["new title", "new titles"], cs: ["novinka", "novinky", "novinek"] })} in 30 days`,
@@ -198,8 +206,8 @@ export async function streamingHubMetadata(
     title: hubTitle(platform, locale),
     description: t(
       locale,
-      `The most popular films and series on ${platform.name} in the US right now, what it added this month, and ${platform.name} by genre and by mood.`,
-      `Nejpopulárnější filmy a seriály ${onPlatform(platform, "cs")} v Česku, co tento měsíc přibylo a ${platform.name} podle žánru a nálady.`,
+      `The most popular films and series on ${platform.name} in the US right now, what it added lately, and ${platform.name} by genre and by mood.`,
+      `Nejpopulárnější filmy a seriály ${onPlatform(platform, "cs")} v Česku, co v poslední době přibylo a ${platform.name} podle žánru a nálady.`,
     ),
     path: streamingHref(platform.slug),
     locale,
@@ -366,7 +374,9 @@ export async function StreamingHubPage({
               prefetch={false}
               className="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline"
             >
-              {news && news.items.length > latest.length
+              {isCappedNews(news)
+                ? t(locale, `The latest ${NEWS_LIMIT}`, `Posledních ${NEWS_LIMIT}`)
+                : news && news.items.length > latest.length
                 ? t(
                     locale,
                     `All ${news.items.length} from the last 30 days`,
@@ -474,18 +484,24 @@ export function streamingNewsMetadata(
   const otherNews = findStreamingPlatform(platform.slug, other)
     ? platformNews(platform.slug, other)
     : null;
-  const month = formatMonth(news?.updated ?? buildDay(), locale);
+  const period = formatNewsWindow(news, locale, buildDay());
   return pageMetadata({
     title: t(
       locale,
-      `New on ${platform.name} – ${month}`,
-      `Novinky ${onPlatform(platform, "cs")} – ${month}`,
+      `New on ${platform.name} – ${period}`,
+      `Novinky ${onPlatform(platform, "cs")} – ${period}`,
     ),
-    description: t(
-      locale,
-      `Every film and series ${platform.name} added in the US over the last 30 days, newest first and checked daily. Save any of them to a free watchlist.`,
-      `Všechny filmy a seriály, které ${onPlatform(platform, "cs")} v Česku přibyly za posledních 30 dní, od nejnovějších a kontrolované denně.`,
-    ),
+    description: isCappedNews(news)
+      ? t(
+          locale,
+          `The latest ${NEWS_LIMIT} films and series ${platform.name} added in the US, newest first and checked daily. Save any of them to a free watchlist.`,
+          `Posledních ${NEWS_LIMIT} filmů a seriálů, které ${onPlatform(platform, "cs")} v Česku přibyly, od nejnovějších a kontrolované denně.`,
+        )
+      : t(
+          locale,
+          `Every film and series ${platform.name} added in the US over the last 30 days, newest first and checked daily. Save any of them to a free watchlist.`,
+          `Všechny filmy a seriály, které ${onPlatform(platform, "cs")} v Česku přibyly za posledních 30 dní, od nejnovějších a kontrolované denně.`,
+        ),
     path: streamingHref(platform.slug, "new"),
     locale,
     languages: isIndexableNews(otherNews) ? undefined : { [other]: null },
@@ -507,7 +523,8 @@ export function StreamingNewsPage({
   const heading = newsHeading(platform, locale);
   const url = absoluteLocalizedUrl(streamingHref(platform.slug, "new"), locale);
   const days = arrivalsByDay(news?.items ?? []);
-  const month = formatMonth(news?.updated ?? buildDay(), locale);
+  // The same words as the title (`streamingNewsMetadata`).
+  const period = formatNewsWindow(news, locale, buildDay());
 
   return (
     <div className="page-container pb-8 pt-10 sm:pt-14">
@@ -529,7 +546,7 @@ export function StreamingNewsPage({
           ],
         }}
       />
-      {news && titleLists(`${heading} – ${month}`, url, news.items, locale)}
+      {news && titleLists(`${heading} – ${period}`, url, news.items, locale)}
 
       <div className="max-w-3xl">
         <Link
@@ -541,13 +558,19 @@ export function StreamingNewsPage({
           {hubTitle(platform, locale)}
         </Link>
         <h1 className="heading-display text-5xl text-fg sm:text-6xl">{heading}</h1>
-        <p className="mt-3 font-display text-2xl text-fg-muted first-letter:uppercase">{month}</p>
+        <p className="mt-3 font-display text-2xl text-fg-muted first-letter:uppercase">{period}</p>
         <p className="mt-5 max-w-2xl text-lg leading-relaxed text-fg-muted">
-          {t(
-            locale,
-            `Films and series ${platform.name} added ${inRegion(locale)} over the last 30 days, newest first.`,
-            `Filmy a seriály, které ${onPlatform(platform, "cs")} ${inRegion(locale)} přibyly za posledních 30 dní, od nejnovějších.`,
-          )}
+          {isCappedNews(news)
+            ? t(
+                locale,
+                `The latest ${NEWS_LIMIT} films and series ${platform.name} added ${inRegion(locale)}, newest first.`,
+                `Posledních ${NEWS_LIMIT} filmů a seriálů, které ${onPlatform(platform, "cs")} ${inRegion(locale)} přibyly, od nejnovějších.`,
+              )
+            : t(
+                locale,
+                `Films and series ${platform.name} added ${inRegion(locale)} over the last 30 days, newest first.`,
+                `Filmy a seriály, které ${onPlatform(platform, "cs")} ${inRegion(locale)} přibyly za posledních 30 dní, od nejnovějších.`,
+              )}
           {news &&
             ` ${t(
               locale,

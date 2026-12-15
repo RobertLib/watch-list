@@ -122,7 +122,7 @@ export function PersonCard({
       <div
         className={cn(
           "relative aspect-[2/3] w-full overflow-hidden rounded-xl bg-surface-2 shadow-[var(--shadow-card)] ring-1 ring-inset ring-white/[0.06]",
-          "transition-[transform,box-shadow] duration-500 ease-[var(--ease-out-expo)]",
+          "transition-[translate,box-shadow] duration-500 ease-[var(--ease-out-expo)]",
           "group-hover:-translate-y-1 group-hover:shadow-[0_24px_48px_-20px_rgb(0_0_0/0.9)]",
           "group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-accent",
         )}

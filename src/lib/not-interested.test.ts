@@ -26,6 +26,17 @@ describe("sanitizeNotInterested", () => {
     expect(sanitizeNotInterested({ "movie-1": true })).toEqual([]);
   });
 
+  it("keeps a poster in the form a build-time snapshot writes it, and nothing else of that scheme", () => {
+    const posters = sanitizeNotInterested([
+      { id: 1, mediaType: "movie", posterPath: "tmdb:kqjL17yufvn9OVLyXYpvtyrFfak.jpg" },
+      { id: 2, mediaType: "movie", posterPath: "/kqjL17yufvn9OVLyXYpvtyrFfak.jpg" },
+      { id: 3, mediaType: "movie", posterPath: "tmdb://evil.example/x.jpg" },
+      { id: 4, mediaType: "movie", posterPath: "tmdb:../x.jpg" },
+    ]).map((entry) => entry.posterPath);
+
+    expect(posters).toEqual(["tmdb:kqjL17yufvn9OVLyXYpvtyrFfak.jpg", "/kqjL17yufvn9OVLyXYpvtyrFfak.jpg", null, null]);
+  });
+
   it("keeps the newest entries when there are too many", () => {
     const many = Array.from({ length: MAX_NOT_INTERESTED + 5 }, (_, index) => ({
       id: index + 1, mediaType: "movie", title: `Film ${index + 1}`,

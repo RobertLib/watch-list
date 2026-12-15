@@ -106,6 +106,90 @@ export function pickRoundHref(round: PickRound): string {
   });
 }
 
+/**
+ * A round being answered, kept in the tab's session storage so that a refresh
+ * or a stray Back does not cost twenty answers. Nothing leaves the tab: the
+ * link is still the only thing that travels.
+ */
+export type PickAnswer = readonly [index: number, yes: boolean];
+
+export interface PickProgress {
+  /** The encoded deck the answers belong to – a deck rebuilt since is a new round. */
+  deck: string;
+  /** Deck positions and answers in the order given, so Back takes the last one. */
+  history: readonly PickAnswer[];
+  /** Answered to the end: the link (or the comparison) is what is left to show. */
+  done: boolean;
+}
+
+/**
+ * Where a round's progress is kept: one start per tab for the first person,
+ * whose deck is checked against the page's own; one per invitation for the
+ * second, by the deck and the first answers that make it that invitation.
+ */
+export function pickProgressKey(role: "first"): string;
+export function pickProgressKey(role: "second", deck: string, first: string): string;
+export function pickProgressKey(role: "first" | "second", deck?: string, first?: string): string {
+  return role === "first" ? "pick-progress:first" : `pick-progress:second:${deck}:${first}`;
+}
+
+export function encodePickProgress(progress: PickProgress): string {
+  return JSON.stringify({
+    deck: progress.deck,
+    history: progress.history.map(([index, yes]) => [index, yes ? 1 : 0]),
+    done: progress.done,
+  });
+}
+
+/**
+ * Progress as a tab kept it, or null. Strict, since it decides which cards are
+ * left: every position answered once, and – given the deck's length – inside
+ * the deck.
+ */
+export function parsePickProgress(raw: string | null, length?: number): PickProgress | null {
+  if (!raw) return null;
+  let stored: unknown;
+  try {
+    stored = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (typeof stored !== "object" || stored === null) return null;
+  const { deck, history, done } = stored as Record<string, unknown>;
+  if (typeof deck !== "string" || !deck || !Array.isArray(history)) return null;
+
+  const answers: PickAnswer[] = [];
+  const seen = new Set<number>();
+  for (const entry of history) {
+    if (!Array.isArray(entry) || entry.length !== 2) return null;
+    const [index, yes] = entry;
+    if (!Number.isInteger(index) || index < 0 || seen.has(index) || (yes !== 0 && yes !== 1)) return null;
+    if (length !== undefined && index >= length) return null;
+    seen.add(index);
+    answers.push([index, yes === 1]);
+  }
+  return { deck, history: answers, done: done === true };
+}
+
+/** One more answer – unless that card has one already or the round is over. */
+export function withPickAnswer(progress: PickProgress, index: number, yes: boolean): PickProgress {
+  if (progress.done || progress.history.some(([answered]) => answered === index)) return progress;
+  return { ...progress, history: [...progress.history, [index, yes]] };
+}
+
+/** Back: the last answer taken away, while the round is still being answered. */
+export function withoutLastPickAnswer(progress: PickProgress): PickProgress {
+  if (progress.done || progress.history.length === 0) return progress;
+  return { ...progress, history: progress.history.slice(0, -1) };
+}
+
+/** The answer sheet the link carries: one per card, a card never answered a no. */
+export function pickAnswersFromHistory(history: readonly PickAnswer[], length: number): boolean[] {
+  const answers = Array.from({ length }, () => false);
+  for (const [index, yes] of history) if (index < length) answers[index] = yes;
+  return answers;
+}
+
 export interface PickMatch {
   /** Yes from both, in the deck's order. The point of it all. */
   both: SharedListRef[];

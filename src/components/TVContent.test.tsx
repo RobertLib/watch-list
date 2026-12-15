@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { TVContent } from "./TVContent";
 import { getTVWikipediaContent } from "@/lib/wikipedia";
+import { encodePrerenderedTitles } from "@/lib/prerendered-titles";
+import { SITE_URL } from "@/lib/routes";
 import type { WikipediaContent } from "@/lib/wikipedia";
 import type { TVShowDetails } from "@/types/tmdb";
 
@@ -88,6 +90,34 @@ beforeEach(() => {
   );
 });
 afterEach(cleanup);
+
+describe("TVContent canonical address", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  // Published as "The Office", which TMDB has renamed since: the page stays
+  // where it was published, and says so, rather than naming the query page.
+  it("keeps the slug the page was built under after TMDB renames the series", async () => {
+    vi.stubEnv(
+      "PRERENDERED_TITLE_IDS",
+      encodePrerenderedTitles({ movie: [], tv: [{ id: 2316, slug: "the-office-2316" }], person: [] }),
+    );
+    const renamed = { ...series(2316), name: "The Office (US)" };
+    api.getTVShowDetails.mockResolvedValue(renamed);
+
+    await act(async () => {
+      render(<TVContent slug="the-office-2316" snapshot={renamed} />);
+    });
+
+    const page = `${SITE_URL}/tv/the-office-2316`;
+    const show = [...document.querySelectorAll('script[type="application/ld+json"]')]
+      .map((script) => JSON.parse(script.textContent ?? "{}"))
+      .find((data) => data["@type"] === "TVSeries");
+    expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe(page);
+    expect([show?.["@id"], show?.url]).toEqual([page, page]);
+  });
+});
 
 describe("TVContent Wikipedia identity", () => {
   it("uses separate identities and clears the previous article for identically named series", async () => {

@@ -39,6 +39,8 @@ const URL_IN_TEXT = /https?:\/\/[^\s<>"'«»“”]+/i;
 /** "imdb.com/title/tt…", pasted without its scheme. */
 const BARE_ADDRESS = /^(?:[a-z0-9-]+\.)+[a-z]{2,}\/\S*$/i;
 const IMDB_ID = /^tt\d{5,10}$/;
+/** Amazon's ASIN ("B0B8SQT4V3") or Prime Video's own id ("0KRGHG…"), not a name. */
+const STORE_ID = /^(?=[A-Z]*\d)[A-Z0-9]{10,}$/;
 const WIKIDATA_ID = /^Q\d+$/;
 
 /** The year a title came out, if a slug ends with one plausibly. */
@@ -200,10 +202,20 @@ function readUrl(url: URL): TitleLink {
     return search("Disney+", after(segments, "series"), "tv");
   }
 
-  if (host === "primevideo.com" || host === "amazon.com" || host.startsWith("amazon.")) {
-    // `/detail/The-Boys/0KRGHG…` names the title; `/detail/0KRGHG…` does not.
+  if (
+    host === "primevideo.com" ||
+    host.endsWith(".primevideo.com") ||
+    host === "amazon.com" ||
+    host.startsWith("amazon.")
+  ) {
+    // `/detail/The-Boys/0KRGHG…` names the title; `/detail/0KRGHG…` does not,
+    // and nor does the app's share, `/detail/0KRGHG…/ref=atv_dp_share_cu_r`,
+    // or Amazon's `/gp/video/detail/B0B8SQT4V3/ref=…`: what follows `detail`
+    // there is the id, and after it only the tracking segment.
     const at = segments.indexOf("detail");
-    const named = at !== -1 && segments.length > at + 2 ? segments[at + 1] : undefined;
+    const name = at === -1 ? undefined : segments[at + 1];
+    const id = at === -1 ? undefined : segments[at + 2];
+    const named = name && id && !id.startsWith("ref=") && !STORE_ID.test(name) ? name : undefined;
     return search("Prime Video", named);
   }
 
@@ -214,6 +226,40 @@ function readUrl(url: URL): TitleLink {
   if (host === "skyshowtime.com") return { kind: "unreadable", source: "SkyShowtime" };
 
   return { kind: "unknown", host };
+}
+
+/**
+ * A link as a sentence ends it: its full stop is not part of it, and nor is a
+ * closing bracket the address never opened – "(see https://…/Dune_(2021_film))".
+ * A bracket it did open stays: Wikipedia's "Dune_(2021_film)" ends with one.
+ * One pass from the end, so a run of brackets costs no more than its length.
+ */
+function trimSentenceEnd(found: string): string {
+  // Opened minus closed, for each kind of bracket the address can contain.
+  let parens = 0;
+  let squares = 0;
+  for (const char of found) {
+    if (char === "(") parens += 1;
+    else if (char === ")") parens -= 1;
+    else if (char === "[") squares += 1;
+    else if (char === "]") squares -= 1;
+  }
+  let end = found.length;
+  while (end > 0) {
+    const char = found[end - 1];
+    if (".,;:!?".includes(char)) {
+      end -= 1;
+    } else if (char === ")" && parens < 0) {
+      parens += 1;
+      end -= 1;
+    } else if (char === "]" && squares < 0) {
+      squares += 1;
+      end -= 1;
+    } else {
+      break;
+    }
+  }
+  return found.slice(0, end);
 }
 
 /**
@@ -233,8 +279,7 @@ export function parseTitleLink(input: string): TitleLink | null {
 
   const found = text.match(URL_IN_TEXT)?.[0] ?? (BARE_ADDRESS.test(text) ? `https://${text}` : null);
   if (!found) return null;
-  // A sentence's full stop or closing bracket is not part of its link.
-  const address = found.replace(/[.,;:!?)\]]+$/, "");
+  const address = trimSentenceEnd(found);
   let url: URL;
   try {
     url = new URL(address);
@@ -253,6 +298,36 @@ export function sharedQuery(params: { get(name: string): string | null }): strin
   for (const name of ["q", "url", "text", "title"]) {
     const value = params.get(name)?.trim();
     if (value) return value;
+  }
+  return "";
+}
+
+const URLS_IN_TEXT = new RegExp(URL_IN_TEXT.source, "gi");
+/** A name in quotes, as a share puts it: Watch "Wednesday" on Netflix. */
+const QUOTED = /["“„«]([^"“”„«»]+)["”“»]/;
+
+/**
+ * What a share says about its title besides a link no one but its service
+ * can read – Netflix's numbers, a host this site does not know: the name it
+ * quotes, else the shared title or text without the link and without a
+ * page's " | Netflix Official Site". Empty when there is nothing but the link.
+ * The title comes before the text: Chrome and YouTube put the page's or the
+ * video's name there and only the address in the text.
+ */
+export function wordsBesideLink(params: { get(name: string): string | null }): string {
+  for (const name of ["q", "title", "text", "url"]) {
+    const words = (params.get(name) ?? "")
+      .replace(URLS_IN_TEXT, " ")
+      .split(/\s+/)
+      // "netflix.com/title/80057281", pasted without its scheme.
+      .filter((word) => word && !BARE_ADDRESS.test(word))
+      .join(" ");
+    if (!words) continue;
+    const quoted = words.match(QUOTED)?.[1]?.trim();
+    const named = (quoted || words.split(" | ")[0])
+      .replace(/^[\s\-–—:,;.!?]+|[\s\-–—:,;!?]+$/g, "")
+      .trim();
+    if (named) return named;
   }
   return "";
 }

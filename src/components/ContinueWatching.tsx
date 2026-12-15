@@ -129,7 +129,9 @@ export function ContinueWatching() {
     };
   }, [seeds, isLoading, profileId, today, attempt]);
 
-  if (isLoading || seeds.length === 0) return null;
+  if (isLoading) return null;
+  // Every show in progress is on hold: no row to load, but still the way back.
+  if (seeds.length === 0) return onHold.length > 0 ? <NothingToContinue onHold={onHold} /> : null;
 
   if (isFetching && episodes.length === 0) {
     return <ContinueWatchingSkeleton />;
@@ -149,8 +151,9 @@ export function ContinueWatching() {
   }
 
   // Every tracked show is caught up: nothing to continue, and what is still
-  // coming belongs in the release calendar rather than here.
-  if (episodes.length === 0) return null;
+  // coming belongs in the release calendar rather than here. A show on hold
+  // is still named, since this row is the one place that says where it went.
+  if (episodes.length === 0) return onHold.length > 0 ? <NothingToContinue onHold={onHold} /> : null;
 
   return (
     <section aria-labelledby="continue-watching-heading">
@@ -229,21 +232,52 @@ export function ContinueWatching() {
         ))}
       </div>
 
-      {/* Where a show put on hold went – and the way back to it, since its
-          page is where the hold comes off. */}
-      {onHold.length > 0 && (
-        <p className="mt-3 text-sm text-fg-subtle">
-          {t("On hold:", "Odloženo:")}{" "}
-          {onHold.map((show, index) => (
-            <span key={show.tvId}>
-              {index > 0 && ", "}
-              <Link href={tvHref(createSlug(show.name, show.tvId))} prefetch={false} className="link rounded">
-                {show.name}
-              </Link>
-            </span>
-          ))}
-        </p>
-      )}
+      <OnHoldLine onHold={onHold} className="mt-3" />
+    </section>
+  );
+}
+
+/**
+ * Where a show put on hold went – and the way back to it, since its page is
+ * where the hold comes off. Nothing when no show is on hold.
+ */
+function OnHoldLine({ onHold, className }: { onHold: { tvId: number; name: string }[]; className?: string }) {
+  const t = useT();
+  if (onHold.length === 0) return null;
+
+  return (
+    <p className={cn("text-sm text-fg-subtle", className)}>
+      {t("On hold:", "Odloženo:")}{" "}
+      {onHold.map((show, index) => (
+        <span key={show.tvId}>
+          {index > 0 && ", "}
+          <Link href={tvHref(createSlug(show.name, show.tvId))} prefetch={false} className="link rounded">
+            {show.name}
+          </Link>
+        </span>
+      ))}
+    </p>
+  );
+}
+
+/**
+ * The row with no episodes in it – every show in progress on hold or caught
+ * up – kept to its heading and the shows on hold. Without it, putting the one
+ * series in progress on hold took the row away, and with it the only link
+ * back that said where the series went.
+ */
+function NothingToContinue({ onHold }: { onHold: { tvId: number; name: string }[] }) {
+  const t = useT();
+
+  return (
+    <section aria-labelledby="continue-watching-heading">
+      <h2 id="continue-watching-heading" className="section-title">
+        {t("Continue Watching", "Pokračovat ve sledování")}
+      </h2>
+      <p className="mt-1.5 text-sm text-fg-subtle">
+        {t("Nothing to pick up right now.", "Teď není na co navázat.")}
+      </p>
+      <OnHoldLine onHold={onHold} className="mt-3" />
     </section>
   );
 }
@@ -382,7 +416,7 @@ function UpNextCard({
         prefetch={false}
         className="group block rounded-xl"
       >
-        <div className="relative aspect-video overflow-hidden rounded-xl bg-surface-2 shadow-[var(--shadow-card)] ring-1 ring-inset ring-white/[0.06] transition-[transform,box-shadow] duration-500 ease-[var(--ease-out-expo)] group-hover:-translate-y-1 group-hover:shadow-[0_24px_48px_-20px_rgb(0_0_0/0.9)]">
+        <div className="relative aspect-video overflow-hidden rounded-xl bg-surface-2 shadow-[var(--shadow-card)] ring-1 ring-inset ring-white/[0.06] transition-[translate,box-shadow] duration-500 ease-[var(--ease-out-expo)] group-hover:-translate-y-1 group-hover:shadow-[0_24px_48px_-20px_rgb(0_0_0/0.9)]">
           {artwork ? (
             <Image
               src={artwork}

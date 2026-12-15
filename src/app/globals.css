@@ -29,10 +29,13 @@
   --color-line: oklch(1 0 0 / 0.08);
   --color-line-strong: oklch(1 0 0 / 0.16);
 
-  /* Text, from primary to the quietest that still passes AA on a surface. */
+  /* Text, from primary to the quietest that still passes AA on a surface –
+     every surface: at 0.66, subtle text on surface-3 (an active segment, a
+     pressed tab) measured 4.46:1. At 0.68 it is 4.8:1 there and 6.7:1 on the
+     canvas. */
   --color-fg: oklch(0.97 0.006 85);
   --color-fg-muted: oklch(0.8 0.01 80);
-  --color-fg-subtle: oklch(0.66 0.012 75);
+  --color-fg-subtle: oklch(0.68 0.012 75);
 
   /* The marigold accent and the ink that sits on it. */
   --color-accent: oklch(0.84 0.15 78);
@@ -963,6 +966,24 @@
     align-items: center;
     gap: 0.375rem;
     transition: opacity 0.3s ease;
+
+    /*
+     * Hidden only where a hover can bring them back. A touch screen of any
+     * width – a tablet, a phone on its side – keeps them in sight: there,
+     * hidden buttons stayed hidden for good, and a tap on the poster's corner
+     * still landed on them. The reveal rules come second, at the same
+     * specificity, so they win.
+     */
+    @media (hover: hover) {
+      &:not([data-pinned]) {
+        opacity: 0;
+      }
+      :where(.group):hover &,
+      :where(.group):focus-within &,
+      &:focus-within {
+        opacity: 1;
+      }
+    }
   }
 
   .card-play {

@@ -482,7 +482,7 @@ function ContenderButton({
       aria-busy={isSaving}
       className="group block min-w-0 rounded-2xl text-left focus-visible:outline-offset-4 aria-disabled:cursor-wait"
     >
-      <div className="relative aspect-[2/3] overflow-hidden rounded-2xl bg-surface-2 shadow-[var(--shadow-card)] ring-1 ring-inset ring-white/[0.06] transition-[transform,box-shadow] duration-500 ease-[var(--ease-out-expo)] group-hover:-translate-y-1.5 group-hover:shadow-[0_0_0_2px_var(--color-accent),0_30px_60px_-24px_rgb(0_0_0/0.9)] group-active:scale-[0.98]">
+      <div className="relative aspect-[2/3] overflow-hidden rounded-2xl bg-surface-2 shadow-[var(--shadow-card)] ring-1 ring-inset ring-white/[0.06] transition-[translate,scale,box-shadow] duration-500 ease-[var(--ease-out-expo)] group-hover:-translate-y-1.5 group-hover:shadow-[0_0_0_2px_var(--color-accent),0_30px_60px_-24px_rgb(0_0_0/0.9)] group-active:scale-[0.98]">
         {item.posterPath && (
           <Image
             src={getImageUrl(item.posterPath, "w500")}
@@ -493,7 +493,7 @@ function ContenderButton({
         )}
         {/* "This one", on hover: the pick, before it is made. */}
         <span
-          className="absolute right-3 top-3 grid size-9 scale-75 place-items-center rounded-full bg-accent text-accent-ink opacity-0 shadow-[var(--shadow-glow)] transition-[opacity,transform] duration-300 ease-[var(--ease-spring)] group-hover:scale-100 group-hover:opacity-100 sm:size-10"
+          className="absolute right-3 top-3 grid size-9 scale-75 place-items-center rounded-full bg-accent text-accent-ink opacity-0 shadow-[var(--shadow-glow)] transition-[opacity,scale] duration-300 ease-[var(--ease-spring)] group-hover:scale-100 group-hover:opacity-100 sm:size-10"
           aria-hidden="true"
         >
           <Check className="size-5" strokeWidth={2.75} />

@@ -57,6 +57,7 @@ import { getRegionCode, getRegionName } from "@/lib/region";
 import {
   absoluteLocalizedUrl,
   absoluteMediaUrl,
+  absolutePrerenderedUrl,
   genreHref,
   likeHref,
   personHref,
@@ -141,7 +142,7 @@ export function MovieContent({
   snapshot?: MovieDetailsData | null;
 } = {}) {
   const t = useT();
-  if (slug !== undefined) return <MovieDetail slug={slug} snapshot={snapshot} />;
+  if (slug !== undefined) return <MovieDetail slug={slug} snapshot={snapshot} prerendered />;
 
   return (
     <Suspense fallback={<MediaDetailSkeleton heading={t("Movie details", "Detail filmu")} />}>
@@ -158,9 +159,12 @@ function MovieDetailFromQuery() {
 function MovieDetail({
   slug,
   snapshot,
+  prerendered = false,
 }: {
   slug: string;
   snapshot: MovieDetailsData | null;
+  /** The route's own page, written under `slug`, rather than the query page. */
+  prerendered?: boolean;
 }) {
   const id = extractIdFromSlug(slug);
   const locale = useLocale();
@@ -187,12 +191,23 @@ function MovieDetail({
     [data?.id, data?.external_ids?.wikidata_id],
   );
 
+  // Where this film's page is. The prerendered page is at the slug it was built
+  // under, whatever TMDB calls the film now: a published page keeps its first
+  // slug for good (`scripts/published-titles.mjs`), and the slug of a new name
+  // the bundle did not know would be the `noindex` query page – as canonical,
+  // in the structured data and in the share link. Any other film is wherever
+  // `routes.ts` sends its name.
+  const canonicalSlugOf = (movie: MovieDetailsData) =>
+    prerendered ? slug : createSlug(movie.title, movie.id);
+  const canonicalUrlOf = (movie: MovieDetailsData) =>
+    prerendered
+      ? absolutePrerenderedUrl("movie", slug, locale)
+      : absoluteMediaUrl("movie", canonicalSlugOf(movie), locale);
+
   useDocumentTitle(
     data ? moviePageTitle(data, locale) : null,
   );
-  useCanonicalUrl(
-    data ? absoluteMediaUrl("movie", createSlug(data.title, data.id), locale) : null,
-  );
+  useCanonicalUrl(data ? canonicalUrlOf(data) : null);
 
   if (isLoading) return <MediaDetailSkeleton heading={t("Movie details", "Detail filmu")} />;
 
@@ -278,8 +293,8 @@ function MovieDetail({
     getRegionCode(region),
   );
 
-  const canonicalSlug = createSlug(details.title, details.id);
-  const pageUrl = absoluteMediaUrl("movie", canonicalSlug, locale);
+  const canonicalSlug = canonicalSlugOf(details);
+  const pageUrl = canonicalUrlOf(details);
 
   const breadcrumbItems = [
     { name: t("Home", "Domů"), url: absoluteLocalizedUrl("/", locale) },

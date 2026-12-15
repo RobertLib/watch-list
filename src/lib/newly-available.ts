@@ -112,8 +112,13 @@ function dayNumber(date: string): number {
 }
 
 /**
- * The saved titles a service added in the last `NEW_FOR_DAYS` before the
- * index's day, newest first.
+ * The saved titles a service added in the last `NEW_FOR_DAYS`, newest first.
+ *
+ * Counted back from today – or from the index's day, where a visitor's clock
+ * runs behind it: the file is only as fresh as the last deploy, and deploys
+ * can stop – a failing build, a schedule GitHub paused – while the file stays
+ * up. Counted from its own day, a month-old file would go on calling
+ * month-old arrivals new; counted from today, it falls silent.
  *
  * With platforms chosen in settings, only those count: a film that came to
  * Hulu is no news to somebody without Hulu. With none chosen, every service
@@ -124,6 +129,7 @@ export function newlyAvailable(
   watchlist: readonly WatchlistItem[],
   selectedProviderIds: readonly number[],
   isWatched: (item: WatchlistItem) => boolean = () => false,
+  now: Date = new Date(),
 ): NewlyAvailableTitle[] {
   const locale = TRACKED_REGIONS[index.region];
   if (!locale) return [];
@@ -133,7 +139,9 @@ export function newlyAvailable(
       selected.size === 0 ||
       [platform.id, ...(platform.alternateIds ?? [])].some((id) => selected.has(id)),
   );
-  const oldest = dayNumber(index.updated) - NEW_FOR_DAYS;
+  const today = Math.floor(now.getTime() / DAY_MS);
+  const fileDay = dayNumber(index.updated);
+  const oldest = (Number.isNaN(fileDay) ? today : Math.max(fileDay, today)) - NEW_FOR_DAYS;
 
   const arrived = new Map<string, { day: number; platforms: StreamingPlatform[] }>();
   for (const platform of platforms) {

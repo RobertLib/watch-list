@@ -38,7 +38,7 @@ function TVCastContent({ credits }: TVCastProps) {
             className="group block w-[7.25rem] shrink-0 snap-start rounded-xl sm:w-36 lg:w-auto"
           >
             {/* About 116–150px wide wherever it is, so w300 at 2x. */}
-            <div className="relative aspect-2/3 overflow-hidden rounded-xl bg-surface-2 shadow-[var(--shadow-card)] ring-1 ring-white/[0.06] transition-[transform,box-shadow] duration-500 ease-[var(--ease-out-expo)] group-hover:-translate-y-1 group-hover:shadow-[0_24px_48px_-20px_rgb(0_0_0/0.9)]">
+            <div className="relative aspect-2/3 overflow-hidden rounded-xl bg-surface-2 shadow-[var(--shadow-card)] ring-1 ring-white/[0.06] transition-[translate,box-shadow] duration-500 ease-[var(--ease-out-expo)] group-hover:-translate-y-1 group-hover:shadow-[0_24px_48px_-20px_rgb(0_0_0/0.9)]">
               <Image
                 src={tmdbApi.getImageUrl(actor.profile_path, "w300")}
                 alt={actor.name}

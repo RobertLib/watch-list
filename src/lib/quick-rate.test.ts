@@ -4,7 +4,9 @@ import {
   QUICK_RATE_POOL_SIZE,
   QUICK_RATE_SCORES,
   franchiseKey,
+  parseQuickRateAnswers,
   quickRateKey,
+  quickRateSaid,
   starterMediaItem,
   starterPool,
   type QuickRateTitle,
@@ -106,5 +108,36 @@ describe("CZECH_STARTERS", () => {
     const keys = CZECH_STARTERS.map(([id, mediaType]) => `${mediaType}-${id}`);
     expect(new Set(keys).size).toBe(keys.length);
     expect(keys.length).toBeGreaterThanOrEqual(30);
+  });
+});
+
+describe("parseQuickRateAnswers", () => {
+  const ref = (id: number) => ({ id, mediaType: "movie" as const, title: `Film ${id}` });
+
+  it("reads back what the page kept, and counts the ratings and the watchlist", () => {
+    const answers = [
+      { kind: "rated", ref: ref(1), value: 8, wasWatched: false },
+      { kind: "queued", ref: ref(2) },
+      { kind: "skipped", ref: ref(3) },
+    ] as const;
+    const parsed = parseQuickRateAnswers(JSON.stringify(answers));
+    expect(parsed).toEqual(answers);
+    expect(quickRateSaid(parsed)).toBe(2);
+  });
+
+  it("leaves out anything malformed, and a title answered twice keeps its first answer", () => {
+    const parsed = parseQuickRateAnswers(
+      JSON.stringify([
+        { kind: "rated", ref: ref(1), value: 7, wasWatched: false },
+        { kind: "rated", ref: ref(2), value: 10, wasWatched: true },
+        { kind: "queued", ref: ref(2) },
+        { kind: "liked", ref: ref(3) },
+        { kind: "skipped", ref: { id: -1, mediaType: "movie" } },
+        { kind: "skipped", ref: { id: 4, mediaType: "book" } },
+      ]),
+    );
+    expect(parsed).toEqual([{ kind: "rated", ref: ref(2), value: 10, wasWatched: true }]);
+    expect(parseQuickRateAnswers("{")).toEqual([]);
+    expect(parseQuickRateAnswers(null)).toEqual([]);
   });
 });

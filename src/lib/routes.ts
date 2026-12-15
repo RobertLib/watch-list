@@ -22,7 +22,7 @@ import { LOCALE_PREFIX, type Locale } from "@/i18n/locale";
 import { extractIdFromSlug } from "./utils";
 import {
   hasLikePage,
-  hasPrerenderedPage,
+  prerenderedPageSlug,
   type PrerenderedKind,
 } from "./prerendered-titles";
 import { findStreamingPlatform } from "./streaming-landing";
@@ -51,6 +51,10 @@ function withParams(path: string, params: Record<string, string | undefined>) {
  * order, a bare id typed into the address bar – would name a file that does
  * not exist; it goes to the query page, which reads any form and canonicalises
  * to the path itself.
+ *
+ * The one exception is a published title TMDB has renamed since the build
+ * first wrote it: its page stays under the old slug for good, so a slug from
+ * either name reaches that page (`prerenderedPageSlug`).
  */
 function titleHref(
   kind: PrerenderedKind,
@@ -58,13 +62,11 @@ function titleHref(
   locale: Locale = "en",
 ): string {
   const id = extractIdFromSlug(slug);
-  if (
-    id !== null &&
-    (slug === String(id) || slug.endsWith(`-${id}`)) &&
-    hasPrerenderedPage(kind, id, slug, locale)
-  ) {
-    return `${LOCALE_PREFIX[locale]}/${kind}/${slug}`;
-  }
+  const built =
+    id !== null && (slug === String(id) || slug.endsWith(`-${id}`))
+      ? prerenderedPageSlug(kind, id, slug, locale)
+      : null;
+  if (built !== null) return `${LOCALE_PREFIX[locale]}/${kind}/${built}`;
   return withParams(`${LOCALE_PREFIX[locale]}/${kind}`, { id: slug });
 }
 
@@ -105,6 +107,9 @@ export function likePath(
  * Only the best-known titles have one (`LIKE_PAGE_LIMITS`), so unlike a title
  * link this has nowhere to fall back to: a caller shows the link or does not.
  * Each language has its own list, so the caller says which it is building for.
+ *
+ * Written under the slug of the title's own page, so a renamed title's is
+ * found the way its page is (`titleHref`).
  */
 export function likeHref(
   mediaType: MediaType,
@@ -112,8 +117,9 @@ export function likeHref(
   locale: Locale = "en",
 ): string | null {
   const id = extractIdFromSlug(slug);
-  return id !== null && hasLikePage(mediaType, id, slug, locale)
-    ? likePath(mediaType, slug, locale)
+  const built = id === null ? null : prerenderedPageSlug(mediaType, id, slug, locale);
+  return id !== null && built !== null && hasLikePage(mediaType, id, built, locale)
+    ? likePath(mediaType, built, locale)
     : null;
 }
 
@@ -308,6 +314,23 @@ export function absoluteMediaUrl(
   locale: Locale = "en",
 ): string {
   return absoluteUrl(localizeHref(mediaHref(mediaType, slug), locale));
+}
+
+/**
+ * The absolute address of a prerendered title page, by the slug it was built
+ * under – for that page itself, which knows its slug from its route.
+ *
+ * Never the query page, which `absoluteMediaUrl` falls back to for a slug the
+ * list does not know: built from TMDB's current name, a renamed title's slug
+ * is one of those, and its page then named the `noindex` query page as its
+ * canonical, in its structured data and in its share link.
+ */
+export function absolutePrerenderedUrl(
+  kind: PrerenderedKind,
+  slug: string,
+  locale: Locale = "en",
+): string {
+  return absoluteUrl(`${LOCALE_PREFIX[locale]}/${kind}/${slug}`);
 }
 
 /** A page's absolute address in one language. */

@@ -174,6 +174,77 @@ export function quickRateKey(title: { id: number; mediaType: MediaType }): strin
   return `${title.mediaType}-${title.id}`;
 }
 
+/** A title as an answer remembers it: enough to take it back, and to say which it was. */
+export interface QuickRateRef {
+  id: number;
+  mediaType: MediaType;
+  title: string;
+}
+
+/**
+ * One answer on `/rate`, newest last, so that Back takes the last one. A score
+ * remembers what it wrote – the value, and whether it was the score that marked
+ * the title watched – because Back undoes only that: a score changed since, on
+ * the title's page or in another tab, is the visitor's newer word and stays.
+ */
+export type QuickRateAnswer =
+  | { kind: "rated"; ref: QuickRateRef; value: number; wasWatched: boolean }
+  | { kind: "queued"; ref: QuickRateRef }
+  | { kind: "skipped"; ref: QuickRateRef };
+
+export function quickRateRef(title: QuickRateTitle): QuickRateRef {
+  return { id: title.id, mediaType: title.mediaType, title: title.title };
+}
+
+/** Ratings and "want to watch" – what the progress counts. "Haven't seen it" says nothing. */
+export function quickRateSaid(answers: readonly QuickRateAnswer[]): number {
+  return answers.filter((answer) => answer.kind !== "skipped").length;
+}
+
+function readRef(value: unknown): QuickRateRef | null {
+  if (typeof value !== "object" || value === null) return null;
+  const { id, mediaType, title } = value as Record<string, unknown>;
+  if (typeof id !== "number" || !Number.isSafeInteger(id) || id <= 0) return null;
+  if (mediaType !== "movie" && mediaType !== "tv") return null;
+  return { id, mediaType, title: typeof title === "string" ? title : "" };
+}
+
+/**
+ * The answers a tab kept for a profile (session storage, so a reload keeps the
+ * progress and Back). Read strictly: anything malformed is left out, and a
+ * title answered twice keeps its first answer, since Back could otherwise take
+ * one title back twice.
+ */
+export function parseQuickRateAnswers(raw: string | null): QuickRateAnswer[] {
+  if (!raw) return [];
+  let stored: unknown;
+  try {
+    stored = JSON.parse(raw);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(stored)) return [];
+
+  const answers: QuickRateAnswer[] = [];
+  const seen = new Set<string>();
+  for (const entry of stored) {
+    if (typeof entry !== "object" || entry === null) continue;
+    const { kind, value, wasWatched } = entry as Record<string, unknown>;
+    const ref = readRef((entry as Record<string, unknown>).ref);
+    if (!ref || seen.has(quickRateKey(ref))) continue;
+    if (kind === "rated") {
+      if (!QUICK_RATE_SCORES.some((score) => score.value === value)) continue;
+      answers.push({ kind, ref, value: value as number, wasWatched: wasWatched === true });
+    } else if (kind === "queued" || kind === "skipped") {
+      answers.push({ kind, ref });
+    } else {
+      continue;
+    }
+    seen.add(quickRateKey(ref));
+  }
+  return answers;
+}
+
 export function movieStarter(movie: Movie): QuickRateTitle {
   return {
     id: movie.id,

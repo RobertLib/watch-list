@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MovieContent } from "./MovieContent";
 import { getMovieWikipediaContent } from "@/lib/wikipedia";
+import { encodePrerenderedTitles, encodeRenamedSlugs } from "@/lib/prerendered-titles";
+import { SITE_URL } from "@/lib/routes";
 import type { WikipediaContent } from "@/lib/wikipedia";
 import type { CastMember, MovieDetails, Video } from "@/types/tmdb";
 
@@ -219,6 +221,75 @@ describe("MovieContent snapshot", () => {
     });
 
     expect(screen.getByText("Movie not found")).toBeTruthy();
+  });
+});
+
+/**
+ * A published page keeps the slug it was first written under, and TMDB renames
+ * films. The page must go on naming its own address – as canonical, in its
+ * structured data – rather than the `noindex` query page its new name's slug
+ * would lead to.
+ */
+describe("MovieContent canonical address", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const page = `${SITE_URL}/movie/dr-strangelove-935`;
+  const renamed = (): MovieDetails => ({
+    ...film(null),
+    title: "Dr. Strangelove or: How I Learned to Stop Worrying",
+  });
+
+  /** The canonical tag, and the addresses the structured data gives the film. */
+  function addresses() {
+    const structured = [...document.querySelectorAll('script[type="application/ld+json"]')].map(
+      (script) => JSON.parse(script.textContent ?? "{}"),
+    );
+    const movie = structured.find((data) => data["@type"] === "Movie");
+    const breadcrumbs = structured.find((data) => data["@type"] === "BreadcrumbList");
+    return {
+      canonical: document.head.querySelector('link[rel="canonical"]')?.getAttribute("href"),
+      id: movie?.["@id"],
+      url: movie?.url,
+      breadcrumb: breadcrumbs?.itemListElement.at(-1).item,
+    };
+  }
+
+  it("keeps the slug the page was built under after TMDB renames the film", async () => {
+    vi.stubEnv(
+      "PRERENDERED_TITLE_IDS",
+      encodePrerenderedTitles({ movie: [{ id: 935, slug: "dr-strangelove-935" }], tv: [], person: [] }),
+    );
+    api.getMovieDetails.mockResolvedValue(renamed());
+
+    await act(async () => {
+      render(<MovieContent slug="dr-strangelove-935" snapshot={renamed()} />);
+    });
+
+    expect(addresses()).toEqual({ canonical: page, id: page, url: page, breadcrumb: page });
+  });
+
+  it("sends the query page's canonical to a renamed film's page", async () => {
+    vi.stubEnv(
+      "PRERENDERED_TITLE_IDS",
+      encodePrerenderedTitles({ movie: [{ id: 935, slug: "dr-strangelove-935" }], tv: [], person: [] }),
+    );
+    vi.stubEnv(
+      "RENAMED_TITLE_SLUGS",
+      encodeRenamedSlugs({
+        movie: [{ id: 935, slug: "dr-strangelove-935", name: renamed().title }],
+        tv: [],
+        person: [],
+      }),
+    );
+    api.getMovieDetails.mockResolvedValue(renamed());
+
+    await act(async () => {
+      render(<MovieContent />);
+    });
+
+    expect(addresses().canonical).toBe(page);
   });
 });
 

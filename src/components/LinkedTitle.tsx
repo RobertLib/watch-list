@@ -209,3 +209,26 @@ export function UnreadableLink({ link }: { link: Extract<TitleLink, { kind: "unr
     </div>
   );
 }
+
+/**
+ * Under the search for the words that came with such a link
+ * (`wordsBesideLink`): the link itself still said nothing, and the page says
+ * so, so a wrong match reads as a guess from the words and not from the link.
+ */
+export function UnreadableLinkNote({ link }: { link: Extract<TitleLink, { kind: "unreadable" | "unknown" }> }) {
+  const t = useT();
+  return (
+    <p className="mt-3 flex items-center gap-2 text-sm text-fg-subtle">
+      <Link2Off className="size-3.5 shrink-0" aria-hidden="true" />
+      {link.kind === "unreadable"
+        ? t(
+            `The ${link.source} link carries only a number ${link.source} alone can read, so this searches the words that came with it.`,
+            `Odkaz (${link.source}) nese jen číslo, se kterým umí pracovat jen ${link.source}. Hledáme proto podle slov, která přišla s ním.`,
+          )
+        : t(
+            `Links from ${link.host} aren't ones we can read yet, so this searches the words that came with it.`,
+            `Odkazy z ${link.host} zatím přečíst neumíme. Hledáme proto podle slov, která přišla s odkazem.`,
+          )}
+    </p>
+  );
+}
